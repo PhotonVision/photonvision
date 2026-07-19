@@ -299,6 +299,12 @@ public class Main {
             logger.warn("Platform does not support Rubik based machine learning!");
         }
 
+        if (Platform.isLinux() && Platform.is64Bit()) {
+            tryLoadJNI(JNITypes.NCNN_DETECTOR);
+        } else {
+            logger.warn("Platform is not supported for NCNN based machine learning!");
+        }
+
         if (Platform.isWindows() || Platform.isLinux()) {
             tryLoadJNI(JNITypes.MRCAL);
         }

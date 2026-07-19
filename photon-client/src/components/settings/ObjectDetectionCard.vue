@@ -20,18 +20,64 @@ const showRenameDialog = ref({
 const address = inject<string>("backendHost");
 
 const importModelFile = ref<File | null>(null);
+const importModelBinFile = ref<File | null>(null);
 const importLabels = ref<string | null>(null);
 const importHeight = ref<number | null>(null);
 const importWidth = ref<number | null>(null);
 const importVersion = ref<string | null>(null);
 
+const supportedBackends = computed(() => useSettingsStore().general.supportedBackends || []);
+const supportsNcnn = computed(() => supportedBackends.value.includes("NCNN"));
+const supportsRknn = computed(() => supportedBackends.value.includes("RKNN"));
+const supportsRubik = computed(() => supportedBackends.value.includes("RUBIK"));
+
+const acceptedModelExtensions = computed(() => {
+  const extensions: string[] = [];
+  if (supportsRknn.value) extensions.push(".rknn");
+  if (supportsRubik.value) extensions.push(".tflite");
+  if (supportsNcnn.value) extensions.push(".ncnn.param");
+  return extensions.join(",");
+});
+
+const importVersionItems = computed(() => {
+  if (supportsRknn.value) {
+    return ["YOLOv5", "YOLOv8", "YOLO11"];
+  }
+  return ["YOLOv8", "YOLO11"];
+});
+
+const importHelpText = computed(() => {
+  const parts: string[] = [];
+  if (supportsRknn.value) {
+    parts.push("RKNN: upload a `.rknn` YOLOv5/v8/v11 model.");
+  }
+  if (supportsRubik.value) {
+    parts.push("Rubik: upload a `.tflite` YOLOv8/v11 model.");
+  }
+  if (supportsNcnn.value) {
+    parts.push(
+      "NCNN: upload matching `.ncnn.param` and `.ncnn.bin` files that share the same basename (e.g. myModel.ncnn.param and myModel.ncnn.bin)."
+    );
+  }
+  if (parts.length === 0) {
+    return "If you're seeing this, something broke; please file a ticket and tell us the details of your situation.";
+  }
+  return "Upload a new object detection model to this device that can be used in a pipeline. " + parts.join(" ");
+});
+
 // TODO gray out the button when model is uploading
 const handleImport = async () => {
   if (importModelFile.value === null) return;
+  if (supportsNcnn.value && importModelFile.value.name.endsWith(".ncnn.param") && importModelBinFile.value === null) {
+    return;
+  }
 
   const formData = new FormData();
 
   formData.append("modelFile", importModelFile.value);
+  if (importModelBinFile.value !== null) {
+    formData.append("modelBinFile", importModelBinFile.value);
+  }
   formData.append("labels", importLabels.value?.toString() || "");
   formData.append("height", importHeight.value?.toString() || "");
   formData.append("width", importWidth.value?.toString() || "");
@@ -68,6 +114,7 @@ const handleImport = async () => {
   showImportDialog.value = false;
 
   importModelFile.value = null;
+  importModelBinFile.value = null;
   importLabels.value = null;
   importHeight.value = null;
   importWidth.value = null;
@@ -178,6 +225,7 @@ const handleBulkImport = async () => {
             @update:modelValue="
               () => {
                 importModelFile = null;
+                importModelBinFile = null;
                 importLabels = null;
                 importHeight = null;
                 importWidth = null;
@@ -188,32 +236,22 @@ const handleBulkImport = async () => {
             <v-card color="surface" dark>
               <v-card-title class="pb-0">Import New Object Detection Model</v-card-title>
               <v-card-text>
-                <span v-if="useSettingsStore().general.supportedBackends?.includes('RKNN')"
-                  >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY
-                  640x640 YOLOv5, YOLOv8, and YOLOv11 models trained and converted to `.rknn` format for RK3588 SOCs are
-                  currently supporter!</span
-                >
-                <span v-else-if="useSettingsStore().general.supportedBackends?.includes('RUBIK')"
-                  >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY
-                  640x640 YOLOv8 and YOLOv11 models trained and converted to `.tflite` format for QCS6490 compatible
-                  backends are currently supported!
-                </span>
-                <span v-else>
-                  If you're seeing this, something broke; please file a ticket and tell us the details of your
-                  situation.</span
-                >
+                <span>{{ importHelpText }}</span>
                 <div class="pa-5 pb-0">
                   <v-file-input
                     v-model="importModelFile"
                     variant="underlined"
-                    label="Model File"
-                    :accept="
-                      useSettingsStore().general.supportedBackends?.includes('RKNN')
-                        ? '.rknn'
-                        : useSettingsStore().general.supportedBackends?.includes('RUBIK')
-                          ? '.tflite'
-                          : ''
-                    "
+                    :label="`Model file ${supportsNcnn ? '(\'.ncnn.param\')' : ''}`"
+                    :accept="acceptedModelExtensions"
+                  />
+                  <v-file-input
+                    v-if="supportsNcnn"
+                    v-model="importModelBinFile"
+                    variant="underlined"
+                    label="Model Bin File (.ncnn.bin)"
+                    accept=".ncnn.bin"
+                    hint="Required when uploading an NCNN .ncnn.param model"
+                    persistent-hint
                   />
                   <v-text-field
                     v-model="importLabels"
@@ -240,6 +278,7 @@ const handleBulkImport = async () => {
                     width="100%"
                     :disabled="
                       importModelFile === null ||
+                      (supportsNcnn && importModelFile?.name?.endsWith('.ncnn.param') && importModelBinFile === null) ||
                       importLabels === null ||
                       importWidth === null ||
                       importHeight === null ||

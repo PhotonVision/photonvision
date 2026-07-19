@@ -24,13 +24,8 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.Predicate;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
@@ -40,6 +35,7 @@ import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.tflite.TFLiteJNI.TFLiteSource;
 import org.photonvision.vision.objects.Model;
+import org.photonvision.vision.objects.NcnnModel;
 import org.photonvision.vision.objects.RknnModel;
 import org.photonvision.vision.objects.TFLiteModel;
 
@@ -202,6 +198,7 @@ public class NeuralNetworkModelManager {
         switch (Platform.getCurrentPlatform()) {
             case LINUX_QCS6490 -> supportedBackends.add(Family.RUBIK);
             case LINUX_RK3588_64 -> supportedBackends.add(Family.RKNN);
+            case LINUX_AARCH64, LINUX_ARM64, LINUX_64, LINUX_RASPBIAN64 -> supportedBackends.add(Family.NCNN);
             default -> {
                 logger.warn(
                         "No supported neural network backends found for this platform: "
@@ -240,7 +237,9 @@ public class NeuralNetworkModelManager {
 
     public enum Family {
         RKNN(".rknn"),
-        RUBIK(".tflite");
+        RUBIK(".tflite"),
+        /** Canonical discovery file for an NCNN pair; matching `.ncnn.bin` must sit beside it. */
+        NCNN(NcnnModel.PARAM_EXTENSION);
 
         private final String fileExtension;
 
@@ -266,6 +265,10 @@ public class NeuralNetworkModelManager {
      */
     public List<String> getSupportedBackends() {
         return supportedBackends.stream().map(Enum::toString).toList();
+    }
+
+    public Optional<Family> findBackendSatisfying(Predicate<Family> familyPredicate) {
+        return supportedBackends.stream().filter(familyPredicate).findFirst();
     }
 
     /**
@@ -362,6 +365,9 @@ public class NeuralNetworkModelManager {
                 }
                 case RUBIK -> {
                     models.get(properties.family()).add(new TFLiteModel(properties, TFLiteSource.RUBIK));
+                }
+                case NCNN -> {
+                    models.get(properties.family()).add(new NcnnModel(properties));
                 }
             }
             logger.info(

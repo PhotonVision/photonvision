@@ -44,6 +44,9 @@ dependencies {
         wpilibNatives("org.photonvision:tflite_jni-jni:$tfliteVersion:$jniPlatform") {
             transitive = false
         }
+        wpilibNatives("org.photonvision:ncnn_jni-jni:$ncnnVersion:$jniPlatform") {
+            transitive = false
+        }
         wpilibNatives("org.photonvision:photon-libcamera-gl-driver-jni:$libcameraDriverVersion:$jniPlatform") {
             transitive = false
         }
@@ -53,6 +56,9 @@ dependencies {
         wpilibNatives("org.photonvision:tflite_jni-jni:$tfliteVersion:$jniPlatform") {
             transitive = false
         }
+        wpilibNatives("org.photonvision:ncnn_jni-jni:$ncnnVersion:$jniPlatform") {
+            transitive = false
+        }
     }
 
     implementation("org.photonvision:rknn_jni-java:$rknnVersion") {
@@ -60,6 +66,10 @@ dependencies {
     }
 
     implementation("org.photonvision:tflite_jni-java:$tfliteVersion") {
+        transitive = false
+    }
+
+    implementation("org.photonvision:ncnn_jni-java:$ncnnVersion") {
         transitive = false
     }
 
