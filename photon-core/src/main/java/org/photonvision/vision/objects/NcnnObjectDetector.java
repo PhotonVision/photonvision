@@ -40,7 +40,7 @@ public class NcnnObjectDetector implements ObjectDetector {
 
     private static Runnable cleanupAction(long ptr) {
         return () -> {
-           NcnnJNI.destroy(ptr);
+            NcnnJNI.destroy(ptr);
         };
     }
 

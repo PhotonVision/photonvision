@@ -198,7 +198,8 @@ public class NeuralNetworkModelManager {
         switch (Platform.getCurrentPlatform()) {
             case LINUX_QCS6490 -> supportedBackends.add(Family.RUBIK);
             case LINUX_RK3588_64 -> supportedBackends.add(Family.RKNN);
-            case LINUX_AARCH64, LINUX_ARM64, LINUX_64, LINUX_RASPBIAN64 -> supportedBackends.add(Family.NCNN);
+            case LINUX_AARCH64, LINUX_ARM64, LINUX_64, LINUX_RASPBIAN64 ->
+                    supportedBackends.add(Family.NCNN);
             default -> {
                 logger.warn(
                         "No supported neural network backends found for this platform: "
@@ -267,6 +268,11 @@ public class NeuralNetworkModelManager {
         return supportedBackends.stream().map(Enum::toString).toList();
     }
 
+    /**
+     * Query the list of supported backends to find one that satisfies the predicate
+     * @param familyPredicate
+     * @return The first backend that satisfies the predicate
+     */
     public Optional<Family> findBackendSatisfying(Predicate<Family> familyPredicate) {
         return supportedBackends.stream().filter(familyPredicate).findFirst();
     }

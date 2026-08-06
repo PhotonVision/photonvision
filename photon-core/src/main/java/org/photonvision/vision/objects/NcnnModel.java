@@ -51,8 +51,7 @@ public class NcnnModel implements Model {
             throw new IllegalArgumentException("Resolution must be greater than 0");
         }
 
-        if (properties.version() != Version.YOLOV8
-                && properties.version() != Version.YOLOV11) {
+        if (properties.version() != Version.YOLOV8 && properties.version() != Version.YOLOV11) {
             throw new IllegalArgumentException("Model version must be YOLOV8 or YOLOV11");
         }
 
@@ -84,22 +83,9 @@ public class NcnnModel implements Model {
                     "NCNN model path must end with " + NcnnModel.PARAM_EXTENSION + ": " + fileName);
         }
         String reqName =
-                fileName.substring(0, fileName.length() - NcnnModel.PARAM_EXTENSION.length()) + NcnnModel.BIN_EXTENSION;
+                fileName.substring(0, fileName.length() - NcnnModel.PARAM_EXTENSION.length())
+                        + NcnnModel.BIN_EXTENSION;
         return paramFilePath.resolveSibling(reqName);
-    }
-
-    /** True when both paths share the same basename and use the NCNN extensions. */
-    public static boolean isMatchingPair(String paramName, String binName) {
-        if (paramName == null || binName == null) {
-            return false;
-        }
-
-        if (!paramName.endsWith(PARAM_EXTENSION) || !binName.endsWith(BIN_EXTENSION)) {
-            return false;
-        }
-        String paramBase = paramName.substring(0, paramName.length() - PARAM_EXTENSION.length());
-        String binBase = binName.substring(0, binName.length() - BIN_EXTENSION.length());
-        return paramBase.equals(binBase);
     }
 
     @Override

@@ -36,7 +36,8 @@ public enum Platform {
             Platform::getLinuxDeviceTreeModel,
             true,
             OSType.LINUX,
-            true, false), // Raspberry Pi 3/4 with a 32-bit image
+            true,
+            false), // Raspberry Pi 3/4 with a 32-bit image
     LINUX_RASPBIAN64(
             "Linux Raspbian 64-bit",
             Platform::getLinuxDeviceTreeModel,
@@ -70,7 +71,12 @@ public enum Platform {
     WINDOWS_32("Windows x86", Platform::getUnknownModel, false, OSType.WINDOWS, false, false),
     MACOS("Mac OS", Platform::getUnknownModel, false, OSType.MACOS, false),
     LINUX_ARM32(
-            "Linux ARM32", Platform::getUnknownModel, false, OSType.LINUX, false, false), // ODROID XU4, C1+
+            "Linux ARM32",
+            Platform::getUnknownModel,
+            false,
+            OSType.LINUX,
+            false,
+            false), // ODROID XU4, C1+
     UNKNOWN("Unsupported Platform", Platform::getUnknownModel, false, OSType.UNKNOWN, false);
 
     public enum OSType {
@@ -95,7 +101,8 @@ public enum Platform {
             Supplier<String> getHardwareModel,
             boolean isPi,
             OSType osType,
-            boolean isSupported, boolean is64Bit) {
+            boolean isSupported,
+            boolean is64Bit) {
         this.description = description;
         this.hardwareModel = getHardwareModel.get();
         this.isPi = isPi;
@@ -191,7 +198,7 @@ public enum Platform {
     }
 
     public static boolean is64Bit() {
-       return currentPlatform.is64Bit;
+        return currentPlatform.is64Bit;
     }
 
     //////////////////////////////////////////////////////

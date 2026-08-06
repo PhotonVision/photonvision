@@ -629,17 +629,23 @@ public class RequestHandler {
 
             String uploadedName = modelFile.filename();
 
+            logger.error("Uploaded file name: " + uploadedName);
+
+
             // changed to avoid duplicating logic in NeuralNetworkManager.java
-            Optional<NeuralNetworkModelManager.Family> familyOpt = NeuralNetworkModelManager.getInstance().findBackendSatisfying(f -> modelFile.extension().endsWith(f.extension()));
+            Optional<NeuralNetworkModelManager.Family> familyOpt =
+                    NeuralNetworkModelManager.getInstance()
+                            .findBackendSatisfying(f -> uploadedName.endsWith(f.extension()));
 
             if (familyOpt.isEmpty()) {
-                // NOTE: I can update this to be a more descriptive error message, or revert this to how it was before.
+                // NOTE: I can update this to be a more descriptive error message, or revert this to how it
+                // was before.
                 ctx.status(400);
                 ctx.result(
                         "The uploaded file type is not supported on this platform. Supported backends: "
                                 + String.join(", ", supportedBackends));
                 logger.error(
-                        "Unsupported model upload '" + uploadedName + "' for backends " + supportedBackends);
+                        "Unsuppored model upload '" + uploadedName + "' for backends " + supportedBackends);
                 return;
             }
 
@@ -662,7 +668,13 @@ public class RequestHandler {
                     logger.error("NCNN bin upload missing required suffix: " + modelBinFile.filename());
                     return;
                 }
-                if (!NcnnModel.isMatchingPair(modelFile.filename(), modelBinFile.filename())) {
+
+                String binName = modelBinFile.filename();
+
+                String paramBase = uploadedName.substring(0, uploadedName.length() - NcnnModel.PARAM_EXTENSION.length());
+                String binBase = binName.substring(0, binName.length() - NcnnModel.BIN_EXTENSION.length());
+
+                if (!paramBase.equals(binBase)) {
                     ctx.status(400);
                     ctx.result(
                             "NCNN .ncnn.param and .ncnn.bin files must share the same basename (e.g. model.ncnn.param and model.ncnn.bin)");
