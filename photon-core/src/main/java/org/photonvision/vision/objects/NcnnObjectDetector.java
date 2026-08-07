@@ -63,15 +63,23 @@ public class NcnnObjectDetector implements ObjectDetector {
      * @param model The model to create the detector from.
      */
     public NcnnObjectDetector(NcnnModel model) {
+        int width = model.properties.resolutionWidth();
+        int height = model.properties.resolutionHeight();
+
+        if (width != height) {
+            throw new RuntimeException("Failed to create detector - make sure width and height input dimension are equal!");
+        }
+
         this.model = model;
         this.inputSize =
-                new Size(model.properties.resolutionWidth(), model.properties.resolutionHeight());
+                new Size(width, height);
 
         try {
             ptr =
                     NcnnJNI.create(
                             model.binFile.getPath(),
                             model.paramFile.getPath(),
+                            height,
                             model.properties.version().ordinal(),
                             NcnnSource.CPU.value());
         } catch (Exception e) {
