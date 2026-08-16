@@ -42,6 +42,7 @@ public class NetworkingCommands {
             autoconnect yes \
             ipv4.method auto \
             ipv4.link-local fallback \
-            ipv6.method link-local\
+            ipv4.dhcp-timeout infinity \
+            ipv6.method disabled\
             """;
 }
