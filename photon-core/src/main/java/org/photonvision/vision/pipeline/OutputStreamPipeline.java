@@ -25,7 +25,7 @@ import org.photonvision.vision.opencv.Releasable;
 import org.photonvision.vision.pipe.impl.*;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.target.TrackedTarget;
-import org.wpilib.math.util.Pair;
+import org.wpilib.util.Pair;
 
 /**
  * This is a "fake" pipeline that is just used to move identical pipe sets out of real pipelines. It
@@ -133,6 +133,12 @@ public class OutputStreamPipeline implements Releasable {
         boolean outEmpty = outMat.empty();
         if (!outEmpty)
             sumPipeNanosElapsed += pipeProfileNanos[1] = resizeImagePipe.run(outMat).nanosElapsed;
+
+        // The input stream's full-frame context image streams at the same divisor as everything else
+        var contextImage = inputAndOutputFrame.contextColorImage;
+        if (contextImage != null && !contextImage.getMat().empty()) {
+            sumPipeNanosElapsed += resizeImagePipe.run(contextImage.getMat()).nanosElapsed;
+        }
 
         // Only attempt drawing on a non-empty frame
         if (!outEmpty) {
