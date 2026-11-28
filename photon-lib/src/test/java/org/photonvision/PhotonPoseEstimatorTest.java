@@ -1023,7 +1023,9 @@ class PhotonPoseEstimatorTest {
                         true,
                         0);
         Pose3d pose = estimatedPose.get().estimatedPose;
-        System.out.println(pose);
+        assertEquals(3.58, pose.getX(), .01);
+        assertEquals(4.13, pose.getY(), .01);
+        assertEquals(0.0, pose.getZ(), .01);
     }
 
     private static class PhotonCameraInjector extends PhotonCamera {
