@@ -8,12 +8,32 @@
   "jsonUrl": "",
   "javaDependencies": [
     {
+      "groupId": "org.wpilib.thirdparty.opencv",
+      "artifactId": "opencv-java",
+      "version": "2027-4.13.0-3"
+    },
+    {
       "groupId": "org.wpilib.apriltag",
       "artifactId": "apriltag-java",
       "version": "wpilib"
     }
   ],
   "jniDependencies": [
+    {
+      "groupId": "org.wpilib.thirdparty.opencv",
+      "artifactId": "opencv-cpp",
+      "version": "2027-4.13.0-3",
+      "skipInvalidPlatforms": true,
+      "isJar": false,
+      "validPlatforms": [
+        "linuxsystemcore",
+        "linuxarm64",
+        "windowsx86-64",
+        "windowsarm64",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
     {
       "groupId": "org.wpilib.apriltag",
       "artifactId": "apriltag-cpp",
@@ -31,6 +51,24 @@
     }
   ],
   "cppDependencies": [
+    {
+      "groupId": "org.wpilib.thirdparty.opencv",
+      "artifactId": "opencv-cpp",
+      "version": "2027-4.13.0-3",
+      "libName": "opencv",
+      "headerClassifier": "headers",
+      "sourcesClassifier": "sources",
+      "sharedLibrary": true,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "linuxsystemcore",
+        "linuxarm64",
+        "windowsx86-64",
+        "windowsarm64",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
     {
       "groupId": "org.wpilib.apriltag",
       "artifactId": "apriltag-cpp",
