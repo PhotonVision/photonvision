@@ -40,8 +40,6 @@ public class OutputStreamPipeline implements Releasable {
     private final Draw3dAprilTagsPipe draw3dAprilTagsPipe = new Draw3dAprilTagsPipe();
     private final DrawCalibrationPipe drawCalibrationPipe = new DrawCalibrationPipe();
 
-    private final Draw2dArucoPipe draw2dArucoPipe = new Draw2dArucoPipe();
-    private final Draw3dArucoPipe draw3dArucoPipe = new Draw3dArucoPipe();
     private final CalculateFPSPipe calculateFPSPipe = new CalculateFPSPipe();
     private final ResizeImagePipe resizeImagePipe = new ResizeImagePipe();
 
@@ -64,12 +62,6 @@ public class OutputStreamPipeline implements Releasable {
 
         draw2dAprilTagsPipe.setParams(
                 new Draw2dAprilTagsPipe.Draw2dAprilTagsParams(
-                        settings.outputShouldDraw,
-                        settings.outputMaximumTargets,
-                        settings.streamingFrameDivisor));
-
-        draw2dArucoPipe.setParams(
-                new Draw2dArucoPipe.Draw2dArucoParams(
                         settings.outputShouldDraw,
                         settings.outputMaximumTargets,
                         settings.streamingFrameDivisor));
@@ -98,12 +90,6 @@ public class OutputStreamPipeline implements Releasable {
                         settings.targetModel,
                         settings.streamingFrameDivisor));
 
-        draw3dArucoPipe.setParams(
-                new Draw3dArucoPipe.Draw3dArucoParams(
-                        settings.outputShouldDraw,
-                        frameStaticProperties.cameraCalibration,
-                        settings.targetModel,
-                        settings.streamingFrameDivisor));
 
         resizeImagePipe.setParams(
                 new ResizeImagePipe.ResizeImageParams(settings.streamingFrameDivisor));
@@ -188,14 +174,14 @@ public class OutputStreamPipeline implements Releasable {
                         pipeProfileNanos[5] = 0;
                         pipeProfileNanos[6] = 0;
 
-                        var drawOnInputResult = draw3dArucoPipe.run(Pair.of(outMat, targetsToDraw));
+                        var drawOnInputResult = draw3dAprilTagsPipe.run(Pair.of(outMat, targetsToDraw));
                         sumPipeNanosElapsed += pipeProfileNanos[7] = drawOnInputResult.nanosElapsed;
 
                         pipeProfileNanos[8] = 0;
 
                     } else {
                         // Draw 2d ArUco markers
-                        var draw2dTargetsOnInput = draw2dArucoPipe.run(Pair.of(outMat, targetsToDraw));
+                        var draw2dTargetsOnInput = draw2dAprilTagsPipe.run(Pair.of(outMat, targetsToDraw));
                         sumPipeNanosElapsed += pipeProfileNanos[5] = draw2dTargetsOnInput.nanosElapsed;
 
                         pipeProfileNanos[6] = 0;
@@ -247,8 +233,6 @@ public class OutputStreamPipeline implements Releasable {
         draw3dAprilTagsPipe.release();
         drawCalibrationPipe.release();
 
-        draw2dArucoPipe.release();
-        draw3dArucoPipe.release();
         calculateFPSPipe.release();
         resizeImagePipe.release();
     }
