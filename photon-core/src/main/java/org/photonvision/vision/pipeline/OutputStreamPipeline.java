@@ -165,10 +165,10 @@ public class OutputStreamPipeline implements Releasable {
                 sumPipeNanosElapsed += pipeProfileNanos[7] = drawOnInputResult.nanosElapsed;
 
                 pipeProfileNanos[8] = 0;
-            } else if (settings instanceof AprilTagPipelineSettings apriltagSettings) {
+            } else if (settings instanceof AprilTagPipelineSettings) {
                 // If we are doing fiducials (AprilTag or ArUco)...
-                if (apriltagSettings.solvePNPEnabled) {
-                    // Draw 3d ArUco markers (camera is calibrated and running in 3d mode)
+                if (settings.solvePNPEnabled) {
+                    // Draw 3d fiducial markers (camera is calibrated and running in 3d mode)
                     pipeProfileNanos[5] = 0;
                     pipeProfileNanos[6] = 0;
 
@@ -178,7 +178,7 @@ public class OutputStreamPipeline implements Releasable {
                     pipeProfileNanos[8] = 0;
 
                 } else {
-                    // Draw 2d ArUco markers
+                    // Draw 2d fiducial markers
                     var draw2dTargetsOnInput = draw2dAprilTagsPipe.run(Pair.of(outMat, targetsToDraw));
                     sumPipeNanosElapsed += pipeProfileNanos[5] = draw2dTargetsOnInput.nanosElapsed;
 
