@@ -24,6 +24,8 @@
 
 package frc.robot;
 
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
 import org.wpilib.math.controller.SimpleMotorFeedforward;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -34,8 +36,6 @@ import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.util.Units;
-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
-import org.wpilib.vision.apriltag.AprilTagFields;
 
 public class Constants {
     public static class Vision {
@@ -45,8 +45,7 @@ public class Constants {
                 new Transform3d(new Translation3d(0.5, 0.0, 0.5), new Rotation3d(0, 0, 0));
 
         // The layout of the AprilTags on the field
-        public static final AprilTagFieldLayout kTagLayout =
-                AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+        public static final Field kTagLayout = Field.loadField(Fields.DEFAULT_FIELD);
 
         // The standard deviations of our vision estimated poses, which affect correction rate
         // (Fake values. Experiment and determine estimation noise on an actual robot.)
@@ -68,8 +67,7 @@ public class Constants {
         public static final double kDriveGearRatio = 6.75; // 6.75:1 SDS MK4 L2 ratio
         public static final double kSteerGearRatio = 12.8; // 12.8:1
 
-        public static final double kDriveDistPerPulse =
-                kWheelCircumference / 1024 / kDriveGearRatio;
+        public static final double kDriveDistPerPulse = kWheelCircumference / 1024 / kDriveGearRatio;
         public static final double kSteerRadPerPulse = 2 * Math.PI / 1024;
 
         public enum ModuleConstants {

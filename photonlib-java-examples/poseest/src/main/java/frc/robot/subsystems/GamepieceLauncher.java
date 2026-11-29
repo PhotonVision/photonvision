@@ -24,13 +24,13 @@
 
 package frc.robot.subsystems;
 
-import org.wpilib.hardware.motor.PWMSparkMax;
-import org.wpilib.math.system.plant.DCMotor;
-import org.wpilib.math.system.plant.LinearSystemId;
+import org.wpilib.drivers.motor.PWMSparkMax;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
 import org.wpilib.math.util.Units;
 import org.wpilib.simulation.FlywheelSim;
-import org.wpilib.smartdashboard.SmartDashboard;
 import org.wpilib.system.RobotController;
+import org.wpilib.telemetry.Telemetry;
 
 public class GamepieceLauncher {
     private final PWMSparkMax motor;
@@ -49,13 +49,12 @@ public class GamepieceLauncher {
     }
 
     public void periodic() {
-        double maxRPM =
-                Units.radiansPerSecondToRotationsPerMinute(DCMotor.getFalcon500(1).freeSpeed);
+        double maxRPM = Units.radiansPerSecondToRotationsPerMinute(DCMotor.getFalcon500(1).freeSpeed);
         curMotorCmd = curDesSpd / maxRPM;
         curMotorCmd = Math.clamp(curMotorCmd, 0.0, 1.0);
-        motor.set(curMotorCmd);
+        motor.setThrottle(curMotorCmd);
 
-        SmartDashboard.putNumber("GPLauncher Des Spd (RPM)", curDesSpd);
+        Telemetry.log("GPLauncher Des Spd (RPM)", curDesSpd);
     }
 
     // -- SIMULATION SUPPORT
@@ -68,8 +67,7 @@ public class GamepieceLauncher {
         motorSim = DCMotor.getFalcon500(1);
         launcherSim =
                 new FlywheelSim(
-                        LinearSystemId.createFlywheelSystem(
-                                motorSim, flywheelMoiKgM2, flywheelGearRatio),
+                        Models.flywheelFromPhysicalConstants(motorSim, flywheelMoiKgM2, flywheelGearRatio),
                         motorSim);
     }
 
@@ -77,6 +75,6 @@ public class GamepieceLauncher {
         launcherSim.setInputVoltage(curMotorCmd * RobotController.getBatteryVoltage());
         launcherSim.update(0.02);
         var spd = launcherSim.getAngularVelocity();
-        SmartDashboard.putNumber("GPLauncher Act Spd (RPM)", spd);
+        Telemetry.log("GPLauncher Act Spd (RPM)", spd);
     }
 }

@@ -24,11 +24,11 @@
 
 #pragma once
 
-#include <wpi/hardware/motor/PWMSparkMax.hpp>
+#include <wpi/drivers/motor/PWMSparkMax.hpp>
 #include <wpi/hardware/rotation/Encoder.hpp>
 #include <wpi/math/controller/PIDController.hpp>
-#include <wpi/math/kinematics/wpi/math/kinematics/SwerveModulePosition.hpppp>
-#include <wpi/math/kinematics/wpi/math/kinematics/SwerveModuleState.hpppp>
+#include <wpi/math/kinematics/SwerveModulePosition.hpp>
+#include <wpi/math/kinematics/SwerveModuleVelocity.hpp>
 #include <wpi/simulation/EncoderSim.hpp>
 #include <wpi/units/current.hpp>
 
@@ -38,10 +38,10 @@ class SwerveModule {
  public:
   explicit SwerveModule(const constants::Swerve::ModuleConstants& consts);
   void Periodic();
-  void SetDesiredState(wpi::math::SwerveModuleState newState,
+  void SetDesiredState(wpi::math::SwerveModuleVelocity newState,
                        bool shouldBeOpenLoop, bool steerInPlace);
   wpi::math::Rotation2d GetAbsoluteHeading() const;
-  wpi::math::SwerveModuleState GetState() const;
+  wpi::math::SwerveModuleVelocity GetState() const;
   wpi::math::SwerveModulePosition GetPosition() const;
   wpi::units::volt_t GetDriveVoltage() const;
   wpi::units::volt_t GetSteerVoltage() const;
@@ -64,7 +64,7 @@ class SwerveModule {
   wpi::PWMSparkMax steerMotor;
   wpi::Encoder steerEncoder;
 
-  wpi::math::SwerveModuleState desiredState{};
+  wpi::math::SwerveModuleVelocity desiredState{};
   bool openLoop{false};
 
   wpi::math::PIDController drivePIDController{constants::Swerve::kDriveKP,

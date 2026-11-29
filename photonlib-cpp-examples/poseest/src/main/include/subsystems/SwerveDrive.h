@@ -24,11 +24,10 @@
 
 #pragma once
 
-#include <frc/ADXRS450_Gyro.h>
-#include <frc/SPI.h>
-#include <frc/simulation/OnboardIMUSim.h>
+#include <wpi/hardware/imu/OnboardIMU.hpp>
+#include <wpi/simulation/OnboardIMUSim.hpp>
 #include <wpi/math/estimator/SwerveDrivePoseEstimator.hpp>
-#include <wpi/math/kinematics/wpi/math/kinematics/SwerveDriveKinematics.hpppp>
+#include <wpi/math/kinematics/SwerveDriveKinematics.hpp>
 
 #include "SwerveDriveSim.h"
 #include "SwerveModule.h"
@@ -40,10 +39,10 @@ class SwerveDrive {
   void Drive(wpi::units::meters_per_second_t vx,
              wpi::units::meters_per_second_t vy,
              wpi::units::radians_per_second_t omega);
-  void SetChassisSpeeds(const wpi::math::ChassisSpeeds& targetChassisSpeeds,
+  void SetChassisSpeeds(const wpi::math::ChassisVelocities& targetChassisSpeeds,
                         bool openLoop, bool steerInPlace);
   void SetModuleStates(
-      const std::array<wpi::math::SwerveModuleState, 4>& desiredStates,
+      const std::array<wpi::math::SwerveModuleVelocity, 4>& desiredStates,
       bool openLoop, bool steerInPlace);
   void Stop();
   void AddVisionMeasurement(const wpi::math::Pose2d& visionMeasurement,
@@ -55,8 +54,8 @@ class SwerveDrive {
   wpi::math::Pose2d GetPose() const;
   wpi::math::Rotation2d GetHeading() const;
   wpi::math::Rotation2d GetGyroYaw() const;
-  wpi::math::ChassisSpeeds GetChassisSpeeds() const;
-  std::array<wpi::math::SwerveModuleState, 4> GetModuleStates() const;
+  wpi::math::ChassisVelocities GetChassisSpeeds() const;
+  std::array<wpi::math::SwerveModuleVelocity, 4> GetModuleStates() const;
   std::array<wpi::math::SwerveModulePosition, 4> GetModulePositions() const;
   std::array<wpi::math::Pose2d, 4> GetModulePoses() const;
   void Log();
@@ -76,9 +75,9 @@ class SwerveDrive {
       swerveMods[2].GetModuleConstants().centerOffset,
       swerveMods[3].GetModuleConstants().centerOffset,
   };
-  wpi::ADXRS450_Gyro gyro{wpi::SPI::Port::kOnboardCS0};
+  mutable wpi::OnboardIMU gyro{wpi::OnboardIMU::FLAT};
   wpi::math::SwerveDrivePoseEstimator<4> poseEstimator;
-  wpi::math::ChassisSpeeds targetChassisSpeeds{};
+  wpi::math::ChassisVelocities targetChassisSpeeds{};
 
   wpi::sim::OnboardIMUSim gyroSim;
   SwerveDriveSim swerveDriveSim;

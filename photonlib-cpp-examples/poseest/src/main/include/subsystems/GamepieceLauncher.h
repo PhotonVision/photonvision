@@ -27,11 +27,11 @@
 #include <cmath>
 #include <numbers>
 
-#include <wpi/hardware/motor/PWMSparkMax.hpp>
-#include <wpi/math/system/plant/DCMotor.hpp>
-#include <wpi/math/system/plant/LinearSystemId.hpp>
+#include <wpi/drivers/motor/PWMSparkMax.hpp>
+#include <wpi/math/system/DCMotor.hpp>
+#include <wpi/math/system/Models.hpp>
 #include <wpi/simulation/FlywheelSim.hpp>
-#include <wpi/smartdashboard/SmartDashboard.hpp>
+#include <wpi/telemetry/Telemetry.hpp>
 #include <wpi/system/RobotController.hpp>
 #include <wpi/units/angle.hpp>
 #include <wpi/units/moment_of_inertia.hpp>

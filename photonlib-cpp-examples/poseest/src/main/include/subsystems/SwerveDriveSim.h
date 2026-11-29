@@ -27,9 +27,9 @@
 #include <random>
 
 #include <wpi/math/controller/SimpleMotorFeedforward.hpp>
-#include <wpi/math/kinematics/wpi/math/kinematics/SwerveDriveKinematics.hpppp>
+#include <wpi/math/kinematics/SwerveDriveKinematics.hpp>
 #include <wpi/math/system/LinearSystem.hpp>
-#include <wpi/math/system/plant/DCMotor.hpp>
+#include <wpi/math/system/DCMotor.hpp>
 #include <wpi/units/voltage.hpp>
 
 static constexpr int numModules{4};
@@ -71,7 +71,7 @@ class SwerveDriveSim {
   std::array<wpi::math::SwerveModulePosition, numModules>
   GetNoisyModulePositions(wpi::units::meter_t driveStdDev,
                           wpi::units::radian_t steerStdDev);
-  std::array<wpi::math::SwerveModuleState, numModules> GetModuleStates();
+  std::array<wpi::math::SwerveModuleVelocity, numModules> GetModuleStates();
   std::array<Eigen::Matrix<double, 2, 1>, numModules> GetDriveStates() const;
   std::array<Eigen::Matrix<double, 2, 1>, numModules> GetSteerStates() const;
   wpi::units::radians_per_second_t GetOmega() const;

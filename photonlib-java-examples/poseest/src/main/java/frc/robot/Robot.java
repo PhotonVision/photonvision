@@ -27,11 +27,11 @@ package frc.robot;
 import frc.robot.subsystems.GamepieceLauncher;
 import frc.robot.subsystems.drivetrain.SwerveDrive;
 import org.wpilib.driverstation.XboxController;
+import org.wpilib.framework.TimedRobot;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.opmode.TimedRobot;
 import org.wpilib.simulation.BatterySim;
 import org.wpilib.simulation.RoboRioSim;
 
@@ -43,8 +43,7 @@ public class Robot extends TimedRobot {
 
     private XboxController controller;
 
-    @Override
-    public void robotInit() {
+    public Robot() {
         drivetrain = new SwerveDrive();
         vision = new Vision(drivetrain::addVisionMeasurement);
 
@@ -69,8 +68,7 @@ public class Robot extends TimedRobot {
         // You probably don't want this on a real robot, just delete it.
         if (controller.getBButtonPressed()) {
             var disturbance =
-                    new Transform2d(
-                            new Translation2d(1.0, 1.0), new Rotation2d(0.17 * 2 * Math.PI));
+                    new Transform2d(new Translation2d(1.0, 1.0), new Rotation2d(0.17 * 2 * Math.PI));
             drivetrain.resetPose(drivetrain.getPose().plus(disturbance), false);
         }
 
@@ -100,8 +98,7 @@ public class Robot extends TimedRobot {
 
         // Calculate whether the gamepiece launcher runs based on our global pose estimate.
         var curPose = drivetrain.getPose();
-        var shouldRun =
-                (curPose.getY() > 2.0 && curPose.getX() < 4.0); // Close enough to blue speaker
+        var shouldRun = (curPose.getY() > 2.0 && curPose.getX() < 4.0); // Close enough to blue speaker
         gpLauncher.setRunning(shouldRun);
     }
 

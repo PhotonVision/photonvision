@@ -133,12 +133,12 @@ Eigen::Matrix<double, 2, 1> SwerveDriveSim::CalculateX(
 void SwerveDriveSim::Update(wpi::units::second_t dt) {
   Eigen::Matrix<double, 2, 2> driveDiscA;
   Eigen::Matrix<double, 2, 1> driveDiscB;
-  wpi::math::DiscretizeABAB<2, 1>(drivePlant.A(), drivePlant.B(), dt,
+  wpi::math::DiscretizeAB<2, 1>(drivePlant.A(), drivePlant.B(), dt,
                                   &driveDiscA, &driveDiscB);
 
   Eigen::Matrix<double, 2, 2> steerDiscA;
   Eigen::Matrix<double, 2, 1> steerDiscB;
-  wpi::math::DiscretizeABAB<2, 1>(steerPlant.A(), steerPlant.B(), dt,
+  wpi::math::DiscretizeAB<2, 1>(steerPlant.A(), steerPlant.B(), dt,
                                   &steerDiscA, &steerDiscB);
 
   std::array<wpi::math::SwerveModulePosition, 4> moduleDeltas;
@@ -156,8 +156,8 @@ void SwerveDriveSim::Update(wpi::units::second_t dt) {
         wpi::math::Rotation2d{wpi::units::radian_t{currentSteerStatePos}}};
   }
 
-  wpi::Twist2d twist = kinematics.ToTwist2d(moduleDeltas);
-  pose = pose.Exp(twist);
+  wpi::math::Twist2d twist = kinematics.ToTwist2d(moduleDeltas);
+  pose = pose + twist.Exp();
   omega = twist.dtheta / dt;
 }
 
@@ -180,7 +180,7 @@ void SwerveDriveSim::Reset(const wpi::math::Pose2d& pose,
   this->pose = pose;
   driveStates = moduleDriveStates;
   steerStates = moduleSteerStates;
-  omega = kinematics.ToChassisSpeeds(GetModuleStates()).omega;
+  omega = kinematics.ToChassisVelocities(GetModuleStates()).omega;
 }
 
 wpi::math::Pose2d SwerveDriveSim::GetPose() const { return pose; }
@@ -210,11 +210,11 @@ SwerveDriveSim::GetNoisyModulePositions(wpi::units::meter_t driveStdDev,
   return positions;
 }
 
-std::array<wpi::math::SwerveModuleState, numModules>
+std::array<wpi::math::SwerveModuleVelocity, numModules>
 SwerveDriveSim::GetModuleStates() {
-  std::array<wpi::math::SwerveModuleState, numModules> states;
+  std::array<wpi::math::SwerveModuleVelocity, numModules> states;
   for (int i = 0; i < numModules; i++) {
-    states[i] = wpi::math::SwerveModuleState{
+    states[i] = wpi::math::SwerveModuleVelocity{
         wpi::units::meters_per_second_t{driveStates[i](1, 0)},
         wpi::math::Rotation2d{wpi::units::radian_t{steerStates[i](0, 0)}}};
   }

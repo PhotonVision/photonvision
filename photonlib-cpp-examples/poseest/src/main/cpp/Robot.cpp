@@ -27,7 +27,6 @@
 #include <wpi/simulation/BatterySim.hpp>
 #include <wpi/simulation/RoboRioSim.hpp>
 
-void Robot::RobotInit() {}
 
 void Robot::RobotPeriodic() {
   launcher.periodic();
@@ -37,19 +36,19 @@ void Robot::RobotPeriodic() {
   drivetrain.Log();
 }
 
-void Robot::DisabledInit() {}
+void Robot::DisabledStart() {}
 
 void Robot::DisabledPeriodic() { drivetrain.Stop(); }
 
-void Robot::DisabledExit() {}
+void Robot::DisabledEnd() {}
 
-void Robot::AutonomousInit() {}
+void Robot::AutonomousStart() {}
 
 void Robot::AutonomousPeriodic() {}
 
-void Robot::AutonomousExit() {}
+void Robot::AutonomousEnd() {}
 
-void Robot::TeleopInit() {
+void Robot::TeleopStart() {
   wpi::math::Pose2d pose{1_m, 1_m, wpi::math::Rotation2d{}};
   drivetrain.ResetPose(pose, true);
 }
@@ -74,13 +73,13 @@ void Robot::TeleopPeriodic() {
   launcher.setRunning(shouldRun);
 }
 
-void Robot::TeleopExit() {}
+void Robot::TeleopEnd() {}
 
-void Robot::TestInit() {}
+void Robot::UtilityStart() {}
 
-void Robot::TestPeriodic() {}
+void Robot::UtilityPeriodic() {}
 
-void Robot::TestExit() {}
+void Robot::UtilityEnd() {}
 
 void Robot::SimulationPeriodic() {
   launcher.simulationPeriodic();
