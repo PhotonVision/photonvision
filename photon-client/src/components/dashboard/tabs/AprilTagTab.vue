@@ -177,7 +177,7 @@ const interactiveCols = computed(() =>
       <pv-switch
         v-model="currentPipelineSettings.useAruco3"
         label="ArUco3"
-        tooltip="Use ArUco3 markers."
+        tooltip="Enable the faster ArUco3 detector. Trades some accuracy for speed."
         :switch-cols="interactiveCols"
         @update:modelValue="
           (value: boolean | undefined) =>
@@ -188,8 +188,10 @@ const interactiveCols = computed(() =>
         v-model="currentPipelineSettings.aruco3MinMarkerSideRatio"
         :slider-cols="interactiveCols"
         label="ArUco3 Min Marker Side Ratio"
+        tooltip="Smallest marker side as a fraction of the largest image dimension. Higher values filter noise but reduce detection range."
         :min="0.01"
         :max="0.5"
+        :disabled="!currentPipelineSettings.useAruco3"
         :step="0.01"
         @update:modelValue="
           (value: number) =>
@@ -200,8 +202,10 @@ const interactiveCols = computed(() =>
         v-model="currentPipelineSettings.aruco3MinCanonicalImgSide"
         :slider-cols="interactiveCols"
         label="ArUco3 Min Canonical Image Side"
+        tooltip="Minimum side length of the undistorted marker image, in pixels. Higher values reject distant or skewed markers."
         :min="16"
         :max="256"
+        :disabled="!currentPipelineSettings.useAruco3"
         :step="1"
         @update:modelValue="
           (value: number) =>
