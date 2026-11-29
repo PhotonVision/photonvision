@@ -20,6 +20,8 @@ package org.photonvision.vision.pipeline;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.UnaryOperator;
 import org.opencv.core.Mat;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.objdetect.Objdetect;
@@ -48,6 +50,7 @@ import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe.MultiTargetPNPPipePa
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.target.TrackedTarget;
 import org.photonvision.vision.target.TrackedTarget.TargetCalculationParameters;
+import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.CoordinateSystem;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -206,8 +209,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
     @Override
     protected CVPipelineResult process(Frame frame, AprilTagPipelineSettings settings) {
-        long sumPipeNanosElapsed = 0L;
-
+        AtomicLong sumPipeNanosElapsed = new AtomicLong();
         if (frame.type != FrameThresholdType.GREYSCALE) {
             // We asked for a GREYSCALE frame, but didn't get one -- best we can do is give up
             return new CVPipelineResult(frame.sequenceID, 0, 0, List.of(), frame);
@@ -228,7 +230,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
             CVPipeResult<List<AprilTagDetection>> tagDetectionPipeResult =
                     arucoDetectionPipe.run(frame.processedImage);
-            sumPipeNanosElapsed += tagDetectionPipeResult.nanosElapsed;
+            sumPipeNanosElapsed.addAndGet(tagDetectionPipeResult.nanosElapsed);
 
             targetList = new ArrayList<>();
             for (AprilTagDetection detection : tagDetectionPipeResult.output) {
@@ -247,7 +249,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
             multiTagResult = Optional.empty();
             if (settings.solvePNPEnabled && settings.doMultiTarget) {
                 var multiTagOutput = multiTagPNPPipe.run(targetList);
-                sumPipeNanosElapsed += multiTagOutput.nanosElapsed;
+                sumPipeNanosElapsed.addAndGet(multiTagOutput.nanosElapsed);
                 multiTagResult = multiTagOutput.output;
             }
 
@@ -258,76 +260,39 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 // TODO global state again ew
                 var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
 
-                for (AprilTagDetection detection : tagDetectionPipeResult.output) {
-                    AprilTagPoseEstimate tagPoseEstimate = null;
-                    // Do single-tag estimation when "always enabled" or if a tag was not used for multitag
-                    if (settings.doSingleTargetAlways
-                            || !(multiTagResult.isPresent()
-                                    && multiTagResult.get().fiducialIDsUsed.contains((short) detection.getId()))) {
-                        var poseResult = arucoPoseEstimatorPipe.run(detection);
-                        sumPipeNanosElapsed += poseResult.nanosElapsed;
-                        // ArucoPoseEstimatorPipe returns poses in OpenCV (EDN) coordinates. TrackedTarget's
-                        // AprilTagDetection constructor applies convertApriltagtoOpenCV internally; since that
-                        // conversion is self-inverse, pre-convert so the stored pose stays in OpenCV coords,
-                        // matching prior ArucoDetectionResult behavior.
-                        var rawPose = poseResult.output;
-                        tagPoseEstimate =
-                                new AprilTagPoseEstimate(
-                                        MathUtils.convertApriltagtoOpenCV(rawPose.pose1),
-                                        MathUtils.convertApriltagtoOpenCV(rawPose.pose2),
-                                        rawPose.error1,
-                                        rawPose.error2);
-                    }
-
-                    // If single-tag estimation was not done, this is a multi-target tag from the layout
-                    if (tagPoseEstimate == null && multiTagResult.isPresent()) {
-                        // compute this tag's camera-to-tag transform using the multitag result
-                        var tagPose = field.getTagPose(detection.getId());
-                        if (tagPose.isPresent()) {
-                            var camToTag =
-                                    new Transform3d(
-                                            new Pose3d().plus(multiTagResult.get().estimatedPose.best), tagPose.get());
-                            // match expected OpenCV coordinate system
-                            camToTag =
-                                    CoordinateSystem.convert(
-                                            camToTag, CoordinateSystem.NWU(), CoordinateSystem.EDN());
-
-                            tagPoseEstimate = new AprilTagPoseEstimate(camToTag, camToTag, 0, 0);
-                        }
-                    }
-
-                    // populate the target list
-                    // Challenge here is that TrackedTarget functions with OpenCV Contour
-                    TrackedTarget target =
-                            new TrackedTarget(
-                                    detection,
-                                    tagPoseEstimate,
-                                    new TargetCalculationParameters(
-                                            false, null, null, null, null, frameStaticProperties));
-
-                    var correctedBestPose =
-                            MathUtils.convertOpenCVtoPhotonTransform(target.getBestCameraToTarget3d());
-                    var correctedAltPose =
-                            MathUtils.convertOpenCVtoPhotonTransform(target.getAltCameraToTarget3d());
-
-                    target.setBestCameraToTarget3d(
-                            new Transform3d(correctedBestPose.getTranslation(), correctedBestPose.getRotation()));
-                    target.setAltCameraToTarget3d(
-                            new Transform3d(correctedAltPose.getTranslation(), correctedAltPose.getRotation()));
-
-                    targetList.add(target);
-                }
+                targetList.addAll(
+                        processSingleTagDetections(
+                                tagDetectionPipeResult.output,
+                                settings,
+                                multiTagResult,
+                                field,
+                                detection -> {
+                                    var poseResult = arucoPoseEstimatorPipe.run(detection);
+                                    sumPipeNanosElapsed.addAndGet(poseResult.nanosElapsed);
+                                    // ArucoPoseEstimatorPipe returns poses in OpenCV (EDN)
+                                    // coordinates. TrackedTarget's AprilTagDetection constructor
+                                    // applies convertApriltagtoOpenCV internally; since that conversion
+                                    // is self-inverse, pre-convert so the stored pose stays in OpenCV
+                                    // coords, matching prior ArucoDetectionResult behavior.
+                                    var rawPose = poseResult.output;
+                                    return new AprilTagPoseEstimate(
+                                            MathUtils.convertApriltagtoOpenCV(rawPose.pose1),
+                                            MathUtils.convertApriltagtoOpenCV(rawPose.pose2),
+                                            rawPose.error1,
+                                            rawPose.error2);
+                                },
+                                pose -> pose));
             }
         } else {
             CVPipeResult<List<AprilTagDetection>> tagDetectionPipeResult =
                     aprilTagDetectionPipe.run(frame.processedImage);
-            sumPipeNanosElapsed += tagDetectionPipeResult.nanosElapsed;
+            sumPipeNanosElapsed.addAndGet(tagDetectionPipeResult.nanosElapsed);
 
             List<AprilTagDetection> detections = tagDetectionPipeResult.output;
             List<AprilTagDetection> usedDetections = new ArrayList<>();
-            targetList = new ArrayList<>();
 
             // Filter out detections based on pipeline settings
+            targetList = new ArrayList<>();
             for (AprilTagDetection detection : detections) {
                 // TODO this should be in a pipe, not in the top level here (Matt)
                 if (detection.getDecisionMargin() < settings.decisionMargin) continue;
@@ -338,21 +303,19 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 // Populate target list for multitag
                 // (TODO: Address circular dependencies. Multitag only requires corners and IDs, this should
                 // not be necessary.)
-                TrackedTarget target =
+                targetList.add(
                         new TrackedTarget(
                                 detection,
                                 null,
                                 new TargetCalculationParameters(
-                                        false, null, null, null, null, frameStaticProperties));
-
-                targetList.add(target);
+                                        false, null, null, null, null, frameStaticProperties)));
             }
 
             // Do multi-tag pose estimation
             multiTagResult = Optional.empty();
             if (settings.solvePNPEnabled && settings.doMultiTarget) {
                 var multiTagOutput = multiTagPNPPipe.run(targetList);
-                sumPipeNanosElapsed += multiTagOutput.nanosElapsed;
+                sumPipeNanosElapsed.addAndGet(multiTagOutput.nanosElapsed);
                 multiTagResult = multiTagOutput.output;
             }
 
@@ -363,59 +326,18 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 // TODO global state again ew
                 var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
 
-                for (AprilTagDetection detection : usedDetections) {
-                    AprilTagPoseEstimate tagPoseEstimate = null;
-                    // Do single-tag estimation when "always enabled" or if a tag was not used for multitag
-                    if (settings.doSingleTargetAlways
-                            || !(multiTagResult.isPresent()
-                                    && multiTagResult.get().fiducialIDsUsed.contains((short) detection.getId()))) {
-                        var poseResult = singleTagPoseEstimatorPipe.run(detection);
-                        sumPipeNanosElapsed += poseResult.nanosElapsed;
-                        tagPoseEstimate = poseResult.output;
-                    }
-
-                    // If single-tag estimation was not done, this is a multi-target tag from the layout
-                    if (tagPoseEstimate == null && multiTagResult.isPresent()) {
-                        // compute this tag's camera-to-tag transform using the multitag result
-                        var tagPose = field.getTagPose(detection.getId());
-                        if (tagPose.isPresent()) {
-                            var camToTag =
-                                    new Transform3d(
-                                            new Pose3d().plus(multiTagResult.get().estimatedPose.best), tagPose.get());
-                            // match expected AprilTag coordinate system
-                            camToTag =
-                                    CoordinateSystem.convert(
-                                            camToTag, CoordinateSystem.NWU(), CoordinateSystem.EDN());
-                            // (AprilTag expects Z axis going into tag)
-                            camToTag =
-                                    new Transform3d(
-                                            camToTag.getTranslation(),
-                                            new Rotation3d(0, Math.PI, 0).rotateBy(camToTag.getRotation()));
-                            tagPoseEstimate = new AprilTagPoseEstimate(camToTag, camToTag, 0, 0);
-                        }
-                    }
-
-                    // populate the target list
-                    // Challenge here is that TrackedTarget functions with OpenCV Contour
-                    TrackedTarget target =
-                            new TrackedTarget(
-                                    detection,
-                                    tagPoseEstimate,
-                                    new TargetCalculationParameters(
-                                            false, null, null, null, null, frameStaticProperties));
-
-                    var correctedBestPose =
-                            MathUtils.convertOpenCVtoPhotonTransform(target.getBestCameraToTarget3d());
-                    var correctedAltPose =
-                            MathUtils.convertOpenCVtoPhotonTransform(target.getAltCameraToTarget3d());
-
-                    target.setBestCameraToTarget3d(
-                            new Transform3d(correctedBestPose.getTranslation(), correctedBestPose.getRotation()));
-                    target.setAltCameraToTarget3d(
-                            new Transform3d(correctedAltPose.getTranslation(), correctedAltPose.getRotation()));
-
-                    targetList.add(target);
-                }
+                targetList.addAll(
+                        processSingleTagDetections(
+                                usedDetections,
+                                settings,
+                                multiTagResult,
+                                field,
+                                detection -> singleTagPoseEstimatorPipe.run(detection).output,
+                                pose ->
+                                        // (AprilTag expects Z axis going into tag)
+                                        new Transform3d(
+                                                pose.getTranslation(),
+                                                new Rotation3d(0, Math.PI, 0).rotateBy(pose.getRotation()))));
             }
         }
 
@@ -429,7 +351,84 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         var fps = fpsResult.output;
 
         return new CVPipelineResult(
-                frame.sequenceID, sumPipeNanosElapsed, fps, targetList, multiTagResult, frame);
+                frame.sequenceID, sumPipeNanosElapsed.get(), fps, targetList, multiTagResult, frame);
+    }
+
+    /**
+     * Runs single-tag pose estimation for each detection and builds the corresponding {@link
+     * TrackedTarget}s, falling back to a layout-derived multi-target pose when single-tag estimation
+     * was skipped.
+     *
+     * @param detections detections to estimate poses for
+     * @param settings pipeline settings
+     * @param multiTagResult optional multi-tag pose result, used to derive poses for tags already
+     *     used
+     * @param field the field layout, used to look up tag poses for multi-target fallbacks
+     * @param estimatePose per-detection pose estimator (also accumulates pipe nanos into {@code
+     *     sumPipeNanosElapsed})
+     * @param poseAdjust applied to each final camera-to-tag pose before wrapping in {@link
+     *     AprilTagPoseEstimate}; identity for Aruco, AprilTag-specific Z correction for AprilTag
+     */
+    private List<TrackedTarget> processSingleTagDetections(
+            List<AprilTagDetection> detections,
+            AprilTagPipelineSettings settings,
+            Optional<MultiTargetPNPResult> multiTagResult,
+            Field field,
+            java.util.function.Function<AprilTagDetection, AprilTagPoseEstimate> estimatePose,
+            UnaryOperator<Transform3d> poseAdjust) {
+        List<TrackedTarget> targets = new ArrayList<>();
+        // TODO global state again ew
+        // var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
+
+        for (AprilTagDetection detection : detections) {
+            AprilTagPoseEstimate tagPoseEstimate = null;
+            // Do single-tag estimation when "always enabled" or if a tag was not used for multitag
+            if (settings.doSingleTargetAlways
+                    || !(multiTagResult.isPresent()
+                            && multiTagResult.get().fiducialIDsUsed.contains((short) detection.getId()))) {
+                tagPoseEstimate = estimatePose.apply(detection);
+            }
+
+            // If single-tag estimation was not done, this is a multi-target tag from the layout
+            if (tagPoseEstimate == null && multiTagResult.isPresent()) {
+                // compute this tag's camera-to-tag transform using the multitag result
+                var tagPose = field.getTagPose(detection.getId());
+                if (tagPose.isPresent()) {
+                    var camToTag =
+                            new Transform3d(
+                                    new Pose3d().plus(multiTagResult.get().estimatedPose.best), tagPose.get());
+                    // match expected OpenCV coordinate system
+                    camToTag =
+                            CoordinateSystem.convert(camToTag, CoordinateSystem.NWU(), CoordinateSystem.EDN());
+
+                    tagPoseEstimate =
+                            new AprilTagPoseEstimate(
+                                    poseAdjust.apply(camToTag), poseAdjust.apply(camToTag), 0, 0);
+                }
+            }
+
+            // populate the target list
+            // Challenge here is that TrackedTarget functions with OpenCV Contour
+            TrackedTarget target =
+                    new TrackedTarget(
+                            detection,
+                            tagPoseEstimate,
+                            new TargetCalculationParameters(
+                                    false, null, null, null, null, frameStaticProperties));
+
+            var correctedBestPose =
+                    MathUtils.convertOpenCVtoPhotonTransform(target.getBestCameraToTarget3d());
+            var correctedAltPose =
+                    MathUtils.convertOpenCVtoPhotonTransform(target.getAltCameraToTarget3d());
+
+            target.setBestCameraToTarget3d(
+                    new Transform3d(correctedBestPose.getTranslation(), correctedBestPose.getRotation()));
+            target.setAltCameraToTarget3d(
+                    new Transform3d(correctedAltPose.getTranslation(), correctedAltPose.getRotation()));
+
+            targets.add(target);
+        }
+        return targets;
     }
 
     private void drawThresholdFrame(Mat greyMat, Mat outputMat, int windowSize, double constant) {
