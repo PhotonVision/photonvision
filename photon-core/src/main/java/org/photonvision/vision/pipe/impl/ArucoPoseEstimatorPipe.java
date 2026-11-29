@@ -27,6 +27,7 @@ import org.opencv.core.MatOfPoint3f;
 import org.opencv.core.Point3;
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.pipe.CVPipe;
+import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
@@ -59,7 +60,9 @@ public class ArucoPoseEstimatorPipe
     }
 
     private Rotation3d rvecToRotation3d(Mat mat) {
-        return new Rotation3d(mat.get(0, 0)[0], mat.get(1, 0)[0], mat.get(2, 0)[0]);
+        double[] rvec = new double[3];
+        mat.get(0, 0, rvec);
+        return new Rotation3d(VecBuilder.fill(rvec[0], rvec[1], rvec[2]));
     }
 
     @Override
