@@ -18,6 +18,10 @@
 package org.photonvision.vision.processes;
 
 import io.javalin.websocket.WsContext;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -27,7 +31,7 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import org.opencv.core.Size;
 import org.photonvision.common.configuration.CameraConfiguration;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.CVPipelineResultConsumer;
 import org.photonvision.common.dataflow.DataChangeService;
 import org.photonvision.common.dataflow.DataChangeService.SubscriberHandle;
@@ -41,6 +45,7 @@ import org.photonvision.common.hardware.HardwareManager;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.common.util.SerializationUtils;
+import org.photonvision.common.util.file.FileUtils;
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.camera.CameraQuirk;
 import org.photonvision.vision.camera.CameraType;
@@ -74,8 +79,7 @@ public class VisionModule implements AutoCloseable {
     private final VisionModuleChangeSubscriber changeSubscriber;
     private final SubscriberHandle changeSubscriberHandle;
     private final LinkedList<CVPipelineResultConsumer> resultConsumers = new LinkedList<>();
-    // Raw result consumers run before any drawing has been done by the
-    // OutputStreamPipeline
+    // Raw result consumers run before any drawing has been done by the OutputStreamPipeline
     private final LinkedList<BiConsumer<Frame, List<TrackedTarget>>> streamResultConsumers =
             new LinkedList<>();
     private final NTDataPublisher ntConsumer;
@@ -98,6 +102,10 @@ public class VisionModule implements AutoCloseable {
     MJPGFrameConsumer outputVideoStreamer;
 
     boolean mismatch;
+
+    // The most recently computed calibration, kept for inspection from the UI
+    private volatile CameraCalibrationCoefficients pendingCalibration = null;
+    private volatile Path pendingImageDir = null;
 
     public VisionModule(
             PipelineManager pipelineManager,
@@ -162,7 +170,8 @@ public class VisionModule implements AutoCloseable {
                         this::setFPSLimit,
                         this::getEnabled,
                         this::setEnabled);
-        uiDataConsumer = new UIDataPublisher(visionSource.getSettables().getConfiguration().uniqueName);
+        uiDataConsumer =
+                new UIDataPublisher(visionSource.getSettables().getConfiguration().uniqueName);
         statusLEDsConsumer =
                 new StatusLEDConsumer(visionSource.getSettables().getConfiguration().uniqueName);
         resultConsumers.add(ntConsumer);
@@ -170,7 +179,8 @@ public class VisionModule implements AutoCloseable {
         resultConsumers.add(statusLEDsConsumer);
         resultConsumers.add(
                 (result) ->
-                        lastPipelineResultBestTarget = result.hasTargets() ? result.targets.get(0) : null);
+                        lastPipelineResultBestTarget =
+                                result.hasTargets() ? result.targets.get(0) : null);
         resultConsumers.addAll(extraConsumers);
 
         // Sync VisionModule state with the first pipeline index
@@ -178,19 +188,21 @@ public class VisionModule implements AutoCloseable {
 
         // Set vendor FOV
         if (isVendorCamera()) {
-            var fov = ConfigManager.getInstance().getConfig().getHardwareConfig().vendorFOV;
+            var fov = ConfigProvider.getInstance().getConfig().getHardwareConfig().vendorFOV;
             logger.info("Setting FOV of vendor camera to " + fov);
             visionSource.getSettables().setFOV(fov);
         }
 
-        // Configure LED's if supported by the underlying hardware
-        if (HardwareManager.getInstance().visionLED != null && this.camShouldControlLEDs()) {
+        // Configure LED's if supported by the underlying hardware.
+        if (this.camShouldControlLEDs()) {
             HardwareManager.getInstance()
                     .visionLED
                     .ifPresent(
                             (visionLED) ->
                                     visionLED.setPipelineModeSupplier(
-                                            () -> pipelineManager.getCurrentPipelineSettings().ledMode));
+                                            () ->
+                                                    pipelineManager.getCurrentPipelineSettings()
+                                                            .ledMode));
             setVisionLEDs(pipelineManager.getCurrentPipelineSettings().ledMode);
         }
 
@@ -219,10 +231,12 @@ public class VisionModule implements AutoCloseable {
         String camHostname = CameraServerJNI.getHostname();
         inputVideoStreamer =
                 new MJPGFrameConsumer(
-                        camHostname + "_Port_" + inputStreamPort + "_Input_MJPEG_Server", inputStreamPort);
+                        camHostname + "_Port_" + inputStreamPort + "_Input_MJPEG_Server",
+                        inputStreamPort);
         outputVideoStreamer =
                 new MJPGFrameConsumer(
-                        camHostname + "_Port_" + outputStreamPort + "_Output_MJPEG_Server", outputStreamPort);
+                        camHostname + "_Port_" + outputStreamPort + "_Output_MJPEG_Server",
+                        outputStreamPort);
     }
 
     private void recreateStreamResultConsumers() {
@@ -259,7 +273,9 @@ public class VisionModule implements AutoCloseable {
         }
 
         public void updateData(
-                Frame inputOutputFrame, AdvancedPipelineSettings settings, List<TrackedTarget> targets) {
+                Frame inputOutputFrame,
+                AdvancedPipelineSettings settings,
+                List<TrackedTarget> targets) {
             synchronized (frameLock) {
                 if (shouldRun && this.latestFrame != null) {
                     logger.trace("Fell behind; releasing last unused Mats");
@@ -296,7 +312,8 @@ public class VisionModule implements AutoCloseable {
                 }
                 if (shouldRun) {
                     try {
-                        CVPipelineResult osr = outputStreamPipeline.process(m_frame, settings, targets);
+                        CVPipelineResult osr =
+                                outputStreamPipeline.process(m_frame, settings, targets);
                         consumeResults(m_frame, targets);
                     } catch (Exception e) {
                         // Never die
@@ -342,7 +359,8 @@ public class VisionModule implements AutoCloseable {
 
     public void setFov(double fov) {
         var settables = visionSource.getSettables();
-        logger.trace(() -> "Setting " + settables.getConfiguration().nickname + ") FOV (" + fov + ")");
+        logger.trace(
+                () -> "Setting " + settables.getConfiguration().nickname + ") FOV (" + fov + ")");
 
         // Only set FOV if we have no vendor JSON, and we aren't using a PiCAM
         if (isVendorCamera()) {
@@ -370,12 +388,19 @@ public class VisionModule implements AutoCloseable {
         pipelineManager.setDriverMode(isDriverMode);
         setVisionLEDs(!isDriverMode);
         setPipeline(
-                isDriverMode ? PipelineManager.DRIVERMODE_INDEX : pipelineManager.getRequestedIndex());
+                isDriverMode
+                        ? PipelineManager.DRIVERMODE_INDEX
+                        : pipelineManager.getRequestedIndex());
         saveAndBroadcastAll();
     }
 
     public void startCalibration(UICalibrationData data) {
+        if (pendingCalibration != null) pendingCalibration.release();
+        pendingCalibration = null;
+        deletePendingImageDir();
+
         var settings = pipelineManager.calibration3dPipeline.getSettings();
+        settings.autoCalibrate = data.autoCalibrate;
 
         var videoMode = visionSource.getSettables().getAllVideoModes().get(data.videoModeIndex);
         var resolution = new Size(videoMode.width, videoMode.height);
@@ -423,25 +448,123 @@ public class VisionModule implements AutoCloseable {
         pipelineManager.calibration3dPipeline.takeSnapshot();
     }
 
-    public CameraCalibrationCoefficients endCalibration() {
-        var ret =
-                pipelineManager.calibration3dPipeline.tryCalibration(
-                        ConfigManager.getInstance()
-                                .getCalibrationImageSavePathWithRes(
-                                        pipelineManager.calibration3dPipeline.getSettings().resolution,
-                                        visionSource.getCameraConfiguration().uniqueName));
-        pipelineManager.setCalibrationMode(false);
+    /**
+     * Computes a calibration from the currently collected snapshots without committing it.
+     *
+     * @return The computed calibration result, or null if the computation failed
+     */
+    public CameraCalibrationCoefficients computeCalibration() {
+        if (pipelineManager.getCurrentPipelineIndex() != PipelineManager.CAL_3D_INDEX) {
+            throw new IllegalStateException("Camera is not in calibration mode");
+        }
 
-        setPipeline(pipelineManager.getRequestedIndex());
+        final Path imageSavePath;
+        try {
+            imageSavePath =
+                    ConfigProvider.getInstance()
+                            .createPreliminaryCalibrationImageDir(
+                                    visionSource.getCameraConfiguration().uniqueName);
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Could not create a temporary directory for preliminary calibration images", e);
+        }
+
+        var ret = pipelineManager.calibration3dPipeline.tryCalibration(imageSavePath);
+        if (ret != null) {
+            // Only replace the previous pending result once the new solve has succeeded
+            deletePendingImageDir();
+            pendingImageDir = imageSavePath;
+            if (pendingCalibration != null) pendingCalibration.release();
+            pendingCalibration = ret;
+        } else {
+            FileUtils.deleteDirectory(imageSavePath);
+        }
+        return ret;
+    }
+
+    /**
+     * Calls {@link #computeCalibration()} and commits the calibration.
+     *
+     * @return The committed calibration, or null if the computation failed
+     */
+    public CameraCalibrationCoefficients commitCalibration() {
+        var ret = computeCalibration();
+
+        pendingCalibration = null;
+        var imageDir = pendingImageDir;
+        pendingImageDir = null;
 
         if (ret != null) {
             logger.debug("Saving calibration...");
+            movePendingSnapshotImages(ret, imageDir);
             visionSource.getSettables().addCalibration(ret);
         } else {
             logger.error("Calibration failed...");
+            // We only want to release the pending calibration when compute fails
+            // since the endingCalibration and the ret object are the same
+            if (pendingCalibration != null) pendingCalibration.release();
         }
+        if (imageDir != null) {
+            FileUtils.deleteDirectory(imageDir);
+        }
+
+        pipelineManager.setCalibrationMode(false);
+        setPipeline(pipelineManager.getRequestedIndex());
         saveAndBroadcastAll();
         return ret;
+    }
+
+    /**
+     * Moves a committed calibration's snapshot images from their temporary directory to the
+     * persistent calibration image directory, updating the observations to point at the new
+     * locations.
+     */
+    private void movePendingSnapshotImages(CameraCalibrationCoefficients cal, Path tempImageDir) {
+        if (tempImageDir == null) return;
+
+        var persistentDir =
+                ConfigProvider.getInstance()
+                        .getCalibrationImageSavePathWithRes(
+                                cal.resolution, visionSource.getCameraConfiguration().uniqueName);
+
+        for (var observation : cal.observations) {
+            if (observation.snapshotDataLocation == null) continue;
+
+            var target = persistentDir.resolve(observation.snapshotName);
+            try {
+                Files.move(
+                        observation.snapshotDataLocation,
+                        target,
+                        StandardCopyOption.REPLACE_EXISTING);
+                observation.snapshotDataLocation = target;
+            } catch (IOException e) {
+                logger.error("Failed to move calibration snapshot image to " + target, e);
+            }
+        }
+    }
+
+    /** Aborts the calibration session and discards pending information. */
+    public void cancelCalibration() {
+        logger.info("Calibration canceled -- not computing or saving a result");
+        if (pendingCalibration != null) pendingCalibration.release();
+        pendingCalibration = null;
+        deletePendingImageDir();
+
+        pipelineManager.setCalibrationMode(false);
+        setPipeline(pipelineManager.getRequestedIndex());
+        saveAndBroadcastAll();
+    }
+
+    private void deletePendingImageDir() {
+        var dir = pendingImageDir;
+        pendingImageDir = null;
+        if (dir != null) {
+            FileUtils.deleteDirectory(dir);
+        }
+    }
+
+    public CameraCalibrationCoefficients getPendingCalibration() {
+        return pendingCalibration;
     }
 
     boolean setPipeline(int index) {
@@ -486,8 +609,10 @@ public class VisionModule implements AutoCloseable {
 
                     if (cameraQuirks.hasQuirk(CameraQuirk.AwbRedBlueGain)) {
                         // If the AWB gains are disabled for some reason, re-enable it
-                        if (pipelineSettings.cameraRedGain == -1) pipelineSettings.cameraRedGain = 11;
-                        if (pipelineSettings.cameraBlueGain == -1) pipelineSettings.cameraBlueGain = 20;
+                        if (pipelineSettings.cameraRedGain == -1)
+                            pipelineSettings.cameraRedGain = 11;
+                        if (pipelineSettings.cameraBlueGain == -1)
+                            pipelineSettings.cameraBlueGain = 20;
                         settables.setRedGain(Math.max(0, pipelineSettings.cameraRedGain));
                         settables.setBlueGain(Math.max(0, pipelineSettings.cameraBlueGain));
                     } else {
@@ -501,31 +626,33 @@ public class VisionModule implements AutoCloseable {
 
                     setVisionLEDs(pipelineSettings.ledMode);
 
-                    settables.getConfiguration().currentPipelineIndex = pipelineManager.getRequestedIndex();
+                    settables.getConfiguration().currentPipelineIndex =
+                            pipelineManager.getRequestedIndex();
                 });
 
         return true;
     }
 
     private boolean camShouldControlLEDs() {
-        // Heuristic - if the camera has a known FOV or is a piCam, assume it's in use
-        // for
-        // vision processing, and should command stuff to the LED's.
-        // TODO: Make LED control a property of the camera itself and controllable in
-        // the UI.
+        // Heuristic - if the camera has a known FOV or is a piCam, assume it's in use for vision
+        // processing, and should command stuff to the LED's.
+        // TODO: Make LED control a property of the camera itself and controllable in the UI.
         return isVendorCamera();
     }
 
     private void setVisionLEDs(boolean on) {
         if (camShouldControlLEDs()) {
-            HardwareManager.getInstance().visionLED.ifPresent((visionLED) -> visionLED.setState(on));
+            HardwareManager.getInstance()
+                    .visionLED
+                    .ifPresent((visionLED) -> visionLED.setState(on));
         }
     }
 
     public void saveModule() {
-        ConfigManager.getInstance()
+        ConfigProvider.getInstance()
                 .saveModule(
-                        getStateAsCameraConfig(), visionSource.getSettables().getConfiguration().uniqueName);
+                        getStateAsCameraConfig(),
+                        visionSource.getSettables().getConfiguration().uniqueName);
     }
 
     public void saveAndBroadcastAll() {
@@ -534,7 +661,8 @@ public class VisionModule implements AutoCloseable {
                 .publishEvent(
                         new OutgoingUIEvent<>(
                                 "fullsettings",
-                                UIPhotonConfiguration.programStateToUi(ConfigManager.getInstance().getConfig())));
+                                UIPhotonConfiguration.programStateToUi(
+                                        ConfigProvider.getInstance().getConfig())));
     }
 
     void saveAndBroadcastSelective(WsContext originContext, String propertyName, Object value) {
@@ -620,7 +748,7 @@ public class VisionModule implements AutoCloseable {
                         .toList();
 
         ret.isFovConfigurable =
-                !(ConfigManager.getInstance().getConfig().getHardwareConfig().hasPresetFOV());
+                !(ConfigProvider.getInstance().getConfig().getHardwareConfig().hasPresetFOV());
 
         ret.isConnected = visionSource.getFrameProvider().isConnected();
         ret.hasConnected = visionSource.getFrameProvider().hasConnected();
@@ -771,6 +899,9 @@ public class VisionModule implements AutoCloseable {
         outputVideoStreamer.close();
         inputFrameSaver.close();
         outputFrameSaver.close();
+
+        deletePendingImageDir();
+        if (pendingCalibration != null) pendingCalibration.release();
 
         changeSubscriberHandle.stop();
         setVisionLEDs(false);

@@ -32,9 +32,7 @@ import org.photonvision.common.hardware.VisionLEDMode;
 import org.photonvision.common.networktables.PacketSubscriber;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.timesync.TimeSyncSingleton;
-import org.wpilib.driverstation.Alert;
 import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.numbers.*;
@@ -51,6 +49,8 @@ import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.PubSubOption;
 import org.wpilib.networktables.StringSubscriber;
 import org.wpilib.system.Timer;
+import org.wpilib.util.Alert;
+import org.wpilib.util.UsageReporting;
 
 /** Represents a camera that is connected to PhotonVision. */
 public class PhotonCamera implements AutoCloseable {
@@ -117,9 +117,9 @@ public class PhotonCamera implements AutoCloseable {
 
     /**
      * Sets whether or not coprocessor version checks will occur. Setting this to true will silence
-     * all console warnings about coproccessor connection, so be careful when enabling this and ensure
-     * all your coprocessors are communicating to the robot properly and everything has matching
-     * versions.
+     * all console warnings about coproccessor connection, so be careful when enabling this and
+     * ensure all your coprocessors are communicating to the robot properly and everything has
+     * matching versions.
      *
      * @param enabled Whether or not to enable coprocessor version checks
      */
@@ -139,8 +139,12 @@ public class PhotonCamera implements AutoCloseable {
         name = cameraName;
         disconnectAlert =
                 new Alert(
-                        PHOTON_ALERT_GROUP, "PhotonCamera '" + name + "' is disconnected.", Alert.Level.MEDIUM);
-        timesyncAlert = new Alert(PHOTON_ALERT_GROUP, "", Alert.Level.MEDIUM);
+                        PHOTON_ALERT_GROUP,
+                        "disconnected-" + InstanceCount,
+                        "PhotonCamera '" + name + "' is disconnected.",
+                        Alert.Level.MEDIUM);
+        timesyncAlert =
+                new Alert(PHOTON_ALERT_GROUP, "timesync-" + InstanceCount, "", Alert.Level.MEDIUM);
         rootPhotonTable = instance.getTable(kTableName);
         this.cameraTable = rootPhotonTable.getSubTable(cameraName);
         path = cameraTable.getPath();
@@ -176,10 +180,11 @@ public class PhotonCamera implements AutoCloseable {
 
         // Existing is enough to make this multisubscriber do its thing
         topicNameSubscriber =
-                new MultiSubscriber(instance, new String[] {"/photonvision/"}, PubSubOption.TOPICS_ONLY);
+                new MultiSubscriber(
+                        instance, new String[] {"/photonvision/"}, PubSubOption.TOPICS_ONLY);
 
         InstanceCount++;
-        HAL.reportUsage("PhotonVision/PhotonCamera", InstanceCount, "");
+        UsageReporting.reportUsage("PhotonVision/PhotonCamera", Integer.toString(InstanceCount));
 
         // HACK - start a TimeSyncServer, if we haven't yet.
         TimeSyncSingleton.load();
@@ -195,11 +200,12 @@ public class PhotonCamera implements AutoCloseable {
     }
 
     /**
-     * The list of pipeline results sent by PhotonVision since the last call to getAllUnreadResults().
-     * Calling this function clears the internal FIFO queue, and multiple calls to
-     * getAllUnreadResults() will return different (potentially empty) result arrays. Be careful to
-     * call this exactly ONCE per loop of your robot code! FIFO depth is limited to 20 changes, so
-     * make sure to call this frequently enough to avoid old results being discarded, too!
+     * The list of pipeline results sent by PhotonVision since the last call to
+     * getAllUnreadResults(). Calling this function clears the internal FIFO queue, and multiple
+     * calls to getAllUnreadResults() will return different (potentially empty) result arrays. Be
+     * careful to call this exactly ONCE per loop of your robot code! FIFO depth is limited to 20
+     * changes, so make sure to call this frequently enough to avoid old results being discarded,
+     * too!
      *
      * @return The list of pipeline results
      */
@@ -207,8 +213,8 @@ public class PhotonCamera implements AutoCloseable {
         verifyVersion();
         updateDisconnectAlert();
 
-        // Grab the latest results. We don't care about the timestamps from NT - the metadata header has
-        // this, latency compensated by the Time Sync Client
+        // Grab the latest results. We don't care about the timestamps from NT - the metadata header
+        // has this, latency compensated by the Time Sync Client
         var changes = resultSubscriber.getAllChanges();
         List<PhotonPipelineResult> ret = new ArrayList<>(changes.size());
         for (var c : changes) {
@@ -234,8 +240,8 @@ public class PhotonCamera implements AutoCloseable {
         verifyVersion();
         updateDisconnectAlert();
 
-        // Grab the latest result. We don't care about the timestamp from NT - the metadata header has
-        // this, latency compensated by the Time Sync Client
+        // Grab the latest result. We don't care about the timestamp from NT - the metadata header
+        // has this, latency compensated by the Time Sync Client
         var ret = resultSubscriber.get();
 
         if (ret.timestamp == 0) return new PhotonPipelineResult();
@@ -252,12 +258,12 @@ public class PhotonCamera implements AutoCloseable {
     }
 
     private void checkTimeSyncOrWarn(PhotonPipelineResult result) {
-        if (result.metadata.timeSinceLastPong > 5L * 1000000L) {
+        if (result.metadata.timeSinceLastPong > 5L * 1000000000L) {
             String warningText =
                     "PhotonVision coprocessor at path "
                             + path
                             + " is not connected to the TimeSyncServer? It's been "
-                            + String.format("%.2f", result.metadata.timeSinceLastPong / 1e6)
+                            + String.format("%.2f", result.metadata.timeSinceLastPong / 1e9)
                             + "s since the coprocessor last heard a pong.";
 
             timesyncAlert.setText(warningText);
@@ -333,9 +339,9 @@ public class PhotonCamera implements AutoCloseable {
     }
 
     /**
-     * Request the camera to save a new image file from the input camera stream with overlays. Images
-     * take up space in the filesystem of the PhotonCamera. Calling it frequently will fill up disk
-     * space and eventually cause the system to stop working. Clear out images in
+     * Request the camera to save a new image file from the input camera stream with overlays.
+     * Images take up space in the filesystem of the PhotonCamera. Calling it frequently will fill
+     * up disk space and eventually cause the system to stop working. Clear out images in
      * /opt/photonvision/photonvision_config/imgSaves frequently to prevent issues.
      */
     public void takeInputSnapshot() {
@@ -439,8 +445,8 @@ public class PhotonCamera implements AutoCloseable {
      * Returns the camera calibration's distortion coefficients, in OPENCV8 form. Higher-order terms
      * are set to 0
      *
-     * @return The distortion coefficients in a 8x1 matrix, if they are published by the camera. Empty
-     *     otherwise.
+     * @return The distortion coefficients in a 8x1 matrix, if they are published by the camera.
+     *     Empty otherwise.
      */
     public Optional<Matrix<N8, N1>> getDistCoeffs() {
         var distCoeffs = cameraDistortionSubscriber.get();
@@ -455,8 +461,8 @@ public class PhotonCamera implements AutoCloseable {
     }
 
     /**
-     * Gets the NetworkTable representing this camera's subtable. You probably don't ever need to call
-     * this.
+     * Gets the NetworkTable representing this camera's subtable. You probably don't ever need to
+     * call this.
      */
     public final NetworkTable getCameraTable() {
         return cameraTable;
@@ -499,7 +505,8 @@ public class PhotonCamera implements AutoCloseable {
         // Check for connection status. Warn if disconnected.
         else if (!isConnected()) {
             DriverStationErrors.reportWarning(
-                    "PhotonVision coprocessor at path " + path + " is not sending new data.", false);
+                    "PhotonVision coprocessor at path " + path + " is not sending new data.",
+                    false);
         }
 
         String versionString = versionEntry.get("");
@@ -518,9 +525,8 @@ public class PhotonCamera implements AutoCloseable {
         } else if (!local_uuid.equals(remote_uuid)) {
             // Error on a verified version mismatch
             // But stay silent otherwise
-
-            // spotless:off
-            String bfw = """
+            String bfw =
+                    """
 
 
 
@@ -542,7 +548,6 @@ public class PhotonCamera implements AutoCloseable {
                     >>> !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                     >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
                     """;
-            // spotless:on
 
             DriverStationErrors.reportWarning(bfw, false);
             String versionMismatchMessage =

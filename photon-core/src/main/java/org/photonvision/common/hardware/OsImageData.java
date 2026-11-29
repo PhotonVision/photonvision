@@ -24,7 +24,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 
@@ -37,18 +37,22 @@ import org.photonvision.common.logging.Logger;
 public class OsImageData {
     private static final Logger logger = new Logger(OsImageData.class, LogGroup.General);
 
-    private static File imageMetadataFile =
-            ConfigManager.getInstance().getImageMetadataPath().toFile();
+    private static File imageMetadataFile = ConfigProvider.getImageMetadataPath().toFile();
 
     public static final Optional<ImageMetadata> IMAGE_METADATA = getImageMetadata();
 
     @Json(naming = Json.Naming.LowerUnderscore)
     public static record ImageMetadata(
-            String buildDate, String commitSha, String commitTag, String imageName, String imageSource) {}
+            String buildDate,
+            String commitSha,
+            String commitTag,
+            String imageName,
+            String imageSource) {}
 
     private static Optional<ImageMetadata> getImageMetadata() {
         if (!imageMetadataFile.exists()) {
-            logger.warn("Photon cannot locate OS image metadata at " + imageMetadataFile.toString());
+            logger.warn(
+                    "Photon cannot locate OS image metadata at " + imageMetadataFile.toString());
             return Optional.empty();
         }
 

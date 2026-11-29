@@ -23,7 +23,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.function.Consumer;
 import org.opencv.imgcodecs.Imgcodecs;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.networktables.NetworkTablesManager;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
@@ -39,7 +39,8 @@ public class FileSaveFrameConsumer implements Consumer<CVMat> {
     private final Logger logger = new Logger(FileSaveFrameConsumer.class, LogGroup.General);
 
     // Formatters to generate unique, timestamped file names
-    private static final String FILE_PATH = ConfigManager.getInstance().getImageSavePath().toString();
+    private static final String FILE_PATH =
+            ConfigProvider.getInstance().getImageSavePath().toString();
     static final String FILE_EXTENSION = ".jpg";
     private static final String NT_SUFFIX = "SaveImgCmd";
 
@@ -69,7 +70,8 @@ public class FileSaveFrameConsumer implements Consumer<CVMat> {
 
         this.rootTable = NetworkTablesManager.getInstance().kRootTable;
 
-        NetworkTable fmsTable = NetworkTablesManager.getInstance().getNTInst().getTable("FMSInfo");
+        NetworkTable fmsTable =
+                NetworkTablesManager.getInstance().getNTInst().getTable("DriverStation");
         this.ntEventName = fmsTable.getStringTopic("EventName").subscribe("UNKNOWN");
         this.ntMatchNum = fmsTable.getIntegerTopic("MatchNumber").subscribe(0);
         this.ntMatchType = fmsTable.getIntegerTopic("MatchType").subscribe(0);
@@ -136,7 +138,8 @@ public class FileSaveFrameConsumer implements Consumer<CVMat> {
         this.cameraNickname = newCameraNickname;
         this.subTable = rootTable.getSubTable(this.cameraNickname);
         this.subTable.getEntry(ntEntryName).setInteger(savedImagesCount);
-        this.saveFrameEntry = subTable.getIntegerTopic(ntEntryName).getEntry(-1); // Default negative
+        this.saveFrameEntry =
+                subTable.getIntegerTopic(ntEntryName).getEntry(-1); // Default negative
     }
 
     public void overrideTakeSnapshot() {
