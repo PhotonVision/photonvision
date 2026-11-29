@@ -171,7 +171,6 @@ const resetCurrentBuffer = () => {
                   <td class="text-center"><div class="cell-inner"></div></td>
                   <td class="text-center"><div class="cell-inner"></div></td>
                   <td class="text-center"><div class="cell-inner"></div></td>
-                  <td class="text-center"><div class="cell-inner"></div></td>
                 </template>
                 <template
                   v-if="
