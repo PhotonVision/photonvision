@@ -27,10 +27,10 @@ import org.opencv.core.MatOfPoint3f;
 import org.opencv.core.Point3;
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.pipe.CVPipe;
-import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
@@ -124,7 +124,7 @@ public class ArucoPoseEstimatorPipe
             var tagSize = newParams.tagSize();
 
             // This order is relevant for SOLVEPNP_IPPE_SQUARE
-            // The expected 2d correspondences with a tag facing the camera would be (BR, BL, TL, TR)
+            // The expected 2d correspondences with a tag facing the camera is (BR, BL, TL, TR)
             objectPoints.fromArray(
                     new Point3(-tagSize / 2, tagSize / 2, 0),
                     new Point3(tagSize / 2, tagSize / 2, 0),

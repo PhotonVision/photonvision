@@ -143,7 +143,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 // TODO global state ew
                 var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
                 multiTagPNPPipe.setParams(
-                        new MultiTargetPNPPipeParams(frameStaticProperties.cameraCalibration, field, tagModel));
+                        new MultiTargetPNPPipeParams(
+                                frameStaticProperties.cameraCalibration, field, tagModel));
             }
         }
     }
@@ -196,13 +197,15 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
             var cameraMatrix = frameStaticProperties.cameraCalibration.getCameraIntrinsicsMat();
             if (cameraMatrix != null && cameraMatrix.rows() > 0) {
                 var estimatorParams =
-                        new ArucoPoseEstimatorPipeParams(frameStaticProperties.cameraCalibration, tagWidth);
+                        new ArucoPoseEstimatorPipeParams(
+                                frameStaticProperties.cameraCalibration, tagWidth);
                 arucoPoseEstimatorPipe.setParams(estimatorParams);
 
                 // TODO global state ew
                 var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
                 multiTagPNPPipe.setParams(
-                        new MultiTargetPNPPipeParams(frameStaticProperties.cameraCalibration, field, tagModel));
+                        new MultiTargetPNPPipeParams(
+                                frameStaticProperties.cameraCalibration, field, tagModel));
             }
         }
     }
@@ -235,7 +238,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
             targetList = new ArrayList<>();
             for (AprilTagDetection detection : tagDetectionPipeResult.output) {
                 // Populate target list for multitag
-                // (TODO: Address circular dependencies. Multitag only requires corners and IDs, this should
+                // (TODO: Address circular dependencies. Multitag only requires corners and IDs,
+                // this should
                 // not be necessary.)
                 targetList.add(
                         new TrackedTarget(
@@ -271,8 +275,10 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                     sumPipeNanosElapsed.addAndGet(poseResult.nanosElapsed);
                                     // ArucoPoseEstimatorPipe returns poses in OpenCV (EDN)
                                     // coordinates. TrackedTarget's AprilTagDetection constructor
-                                    // applies convertApriltagtoOpenCV internally; since that conversion
-                                    // is self-inverse, pre-convert so the stored pose stays in OpenCV
+                                    // applies convertApriltagtoOpenCV internally; since that
+                                    // conversion
+                                    // is self-inverse, pre-convert so the stored pose stays in
+                                    // OpenCV
                                     // coords, matching prior ArucoDetectionResult behavior.
                                     var rawPose = poseResult.output;
                                     return new AprilTagPoseEstimate(
@@ -301,7 +307,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 usedDetections.add(detection);
 
                 // Populate target list for multitag
-                // (TODO: Address circular dependencies. Multitag only requires corners and IDs, this should
+                // (TODO: Address circular dependencies. Multitag only requires corners and IDs,
+                // this should
                 // not be necessary.)
                 targetList.add(
                         new TrackedTarget(
@@ -337,13 +344,16 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                         // (AprilTag expects Z axis going into tag)
                                         new Transform3d(
                                                 pose.getTranslation(),
-                                                new Rotation3d(0, Math.PI, 0).rotateBy(pose.getRotation()))));
+                                                new Rotation3d(0, Math.PI, 0)
+                                                        .rotateBy(pose.getRotation()))));
             }
         }
 
         if (targetList.size() > Packet.MAX_ARRAY_LEN) {
             logger.error(
-                    "We have " + targetList.size() + " targets! Arbitrarily dropping some on the floor");
+                    "We have "
+                            + targetList.size()
+                            + " targets! Arbitrarily dropping some on the floor");
             targetList = targetList.subList(0, Packet.MAX_ARRAY_LEN);
         }
 
@@ -351,13 +361,18 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         var fps = fpsResult.output;
 
         return new CVPipelineResult(
-                frame.sequenceID, sumPipeNanosElapsed.get(), fps, targetList, multiTagResult, frame);
+                frame.sequenceID,
+                sumPipeNanosElapsed.get(),
+                fps,
+                targetList,
+                multiTagResult,
+                frame);
     }
 
     /**
      * Runs single-tag pose estimation for each detection and builds the corresponding {@link
-     * TrackedTarget}s, falling back to a layout-derived multi-target pose when single-tag estimation
-     * was skipped.
+     * TrackedTarget}s, falling back to a layout-derived multi-target pose when single-tag
+     * estimation was skipped.
      *
      * @param detections detections to estimate poses for
      * @param settings pipeline settings
@@ -385,7 +400,10 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
             // Do single-tag estimation when "always enabled" or if a tag was not used for multitag
             if (settings.doSingleTargetAlways
                     || !(multiTagResult.isPresent()
-                            && multiTagResult.get().fiducialIDsUsed.contains((short) detection.getId()))) {
+                            && multiTagResult
+                                    .get()
+                                    .fiducialIDsUsed
+                                    .contains((short) detection.getId()))) {
                 tagPoseEstimate = estimatePose.apply(detection);
             }
 
@@ -396,10 +414,12 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 if (tagPose.isPresent()) {
                     var camToTag =
                             new Transform3d(
-                                    new Pose3d().plus(multiTagResult.get().estimatedPose.best), tagPose.get());
+                                    new Pose3d().plus(multiTagResult.get().estimatedPose.best),
+                                    tagPose.get());
                     // match expected OpenCV coordinate system
                     camToTag =
-                            CoordinateSystem.convert(camToTag, CoordinateSystem.NWU(), CoordinateSystem.EDN());
+                            CoordinateSystem.convert(
+                                    camToTag, CoordinateSystem.NWU(), CoordinateSystem.EDN());
 
                     tagPoseEstimate =
                             new AprilTagPoseEstimate(
@@ -422,9 +442,11 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                     MathUtils.convertOpenCVtoPhotonTransform(target.getAltCameraToTarget3d());
 
             target.setBestCameraToTarget3d(
-                    new Transform3d(correctedBestPose.getTranslation(), correctedBestPose.getRotation()));
+                    new Transform3d(
+                            correctedBestPose.getTranslation(), correctedBestPose.getRotation()));
             target.setAltCameraToTarget3d(
-                    new Transform3d(correctedAltPose.getTranslation(), correctedAltPose.getRotation()));
+                    new Transform3d(
+                            correctedAltPose.getTranslation(), correctedAltPose.getRotation()));
 
             targets.add(target);
         }

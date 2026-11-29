@@ -117,8 +117,8 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
                 ? !threshWinSizes.equals(other.threshWinSizes)
                 : other.threshWinSizes != null) return false;
         if (threshStepSize != other.threshStepSize) return false;
-        if (Double.doubleToLongBits(threshConstant) != Double.doubleToLongBits(other.threshConstant))
-            return false;
+        if (Double.doubleToLongBits(threshConstant)
+                != Double.doubleToLongBits(other.threshConstant)) return false;
         if (debugThreshold != other.debugThreshold) return false;
         if (useCornerRefinement != other.useCornerRefinement) return false;
         if (refineNumIterations != other.refineNumIterations) return false;
