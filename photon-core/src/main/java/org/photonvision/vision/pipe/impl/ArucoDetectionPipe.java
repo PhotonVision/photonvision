@@ -26,10 +26,10 @@ import org.opencv.core.Size;
 import org.opencv.core.TermCriteria;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.objdetect.Objdetect;
-import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.photonvision.vision.aruco.PhotonArucoDetector;
 import org.photonvision.vision.opencv.CVMat;
 import org.photonvision.vision.pipe.CVPipe;
+import org.wpilib.vision.apriltag.AprilTagDetection;
 
 public class ArucoDetectionPipe
         extends CVPipe<CVMat, List<AprilTagDetection>, ArucoDetectionPipeParams> {
@@ -103,15 +103,16 @@ public class ArucoDetectionPipe
                     corners[i * 2] = xCorners[i];
                     corners[i * 2 + 1] = yCorners[i];
                 }
-                var updated = new AprilTagDetection(
-                        detection.getFamily(),
-                        detection.getId(),
-                        detection.getHamming(),
-                        detection.getDecisionMargin(),
-                        detection.getHomography(),
-                        detection.getCenterX(),
-                        detection.getCenterY(),
-                        corners);
+                var updated =
+                        new AprilTagDetection(
+                                detection.getFamily(),
+                                detection.getId(),
+                                detection.getHamming(),
+                                detection.getDecisionMargin(),
+                                detection.getHomography(),
+                                detection.getCenterX(),
+                                detection.getCenterY(),
+                                corners);
                 detections[detIdx] = updated;
             }
         }

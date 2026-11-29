@@ -17,7 +17,6 @@
 
 package org.photonvision.vision.aruco;
 
-import org.wpilib.vision.apriltag.AprilTagDetection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -28,6 +27,7 @@ import org.opencv.objdetect.Objdetect;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.vision.opencv.Releasable;
+import org.wpilib.vision.apriltag.AprilTagDetection;
 
 /** This class wraps an {@link ArucoDetector} for convenience. */
 public class PhotonArucoDetector implements Releasable {
