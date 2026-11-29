@@ -546,7 +546,7 @@ jobs:
             root_location: 'offset=569376768'
             shrink_image: 'no'
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04-arm
     name: "Build image - ${{ matrix.image_suffix }}"
 
     steps:
