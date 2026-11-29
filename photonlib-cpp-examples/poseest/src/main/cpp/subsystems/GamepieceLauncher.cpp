@@ -41,7 +41,7 @@ void GamepieceLauncher::periodic() {
                   60 / (2 * std::numbers::pi);
   curMotorCmd = curDesSpd / maxRPM;
   curMotorCmd = std::clamp(curMotorCmd, 0.0, 1.0);
-  motor->Set(curMotorCmd);
+  motor->SetThrottle(curMotorCmd);
 
   wpi::telemetry::Log("GPLauncher Des Spd (RPM)", curDesSpd);
 }

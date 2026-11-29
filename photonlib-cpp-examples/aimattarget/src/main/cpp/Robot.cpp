@@ -33,19 +33,19 @@ void Robot::RobotPeriodic() {
   drivetrain.Log();
 }
 
-void Robot::DisabledStart() {}
+void Robot::DisabledInit() {}
 
 void Robot::DisabledPeriodic() { drivetrain.Stop(); }
 
-void Robot::DisabledEnd() {}
+void Robot::DisabledExit() {}
 
-void Robot::AutonomousStart() {}
+void Robot::AutonomousInit() {}
 
 void Robot::AutonomousPeriodic() {}
 
-void Robot::AutonomousEnd() {}
+void Robot::AutonomousExit() {}
 
-void Robot::TeleopStart() {
+void Robot::TeleopInit() {
   wpi::math::Pose2d pose{1_m, 1_m, wpi::math::Rotation2d{}};
   drivetrain.ResetPose(pose, true);
 }
@@ -92,13 +92,13 @@ void Robot::TeleopPeriodic() {
   drivetrain.Drive(forward, strafe, turn);
 }
 
-void Robot::TeleopEnd() {}
+void Robot::TeleopExit() {}
 
-void Robot::UtilityStart() {}
+void Robot::UtilityInit() {}
 
 void Robot::UtilityPeriodic() {}
 
-void Robot::UtilityEnd() {}
+void Robot::UtilityExit() {}
 
 void Robot::SimulationPeriodic() {
   drivetrain.SimulationPeriodic();
@@ -118,6 +118,6 @@ void Robot::SimulationPeriodic() {
       wpi::units::math::max(0.1_V, loadedBattVolts));
 }
 
-#ifndef RUNNING_FRC_TESTS
+#ifndef RUNNING_WPILIB_TESTS
 int main() { return wpi::StartRobot<Robot>(); }
 #endif

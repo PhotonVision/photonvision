@@ -55,7 +55,7 @@ class GamepieceLauncher {
 
   wpi::math::DCMotor m_gearbox = wpi::math::DCMotor::Falcon500(1);
   wpi::math::LinearSystem<1, 1, 1> m_plant{
-      wpi::math::LinearSystemId::FlywheelSystem(m_gearbox,
+      wpi::math::Models::FlywheelFromPhysicalConstants(m_gearbox,
                                                 kFlywheelMomentOfInertia, 1.0)};
 
   wpi::sim::FlywheelSim launcherSim{m_plant, m_gearbox};

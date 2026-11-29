@@ -35,18 +35,18 @@
 class Robot : public wpi::TimedRobot {
  public:
   void RobotPeriodic() override;
-  void DisabledStart() override;
+  void DisabledInit() override;
   void DisabledPeriodic() override;
-  void DisabledEnd() override;
-  void AutonomousStart() override;
+  void DisabledExit() override;
+  void AutonomousInit() override;
   void AutonomousPeriodic() override;
-  void AutonomousEnd() override;
-  void TeleopStart() override;
+  void AutonomousExit() override;
+  void TeleopInit() override;
   void TeleopPeriodic() override;
-  void TeleopEnd() override;
-  void UtilityStart() override;
+  void TeleopExit() override;
+  void UtilityInit() override;
   void UtilityPeriodic() override;
-  void UtilityEnd() override;
+  void UtilityExit() override;
   void SimulationPeriodic() override;
 
  private:
