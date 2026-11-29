@@ -51,8 +51,6 @@ public class ArucoDetectionPipeParams {
      */
     public double refinementMinErrorPx = 0.005;
 
-    public boolean debugRefineWindow = false;
-
     /**
      * If the 'Aruco3' speedup should be used. This is similar to AprilTag's 'decimate' value, but
      * automatically determined with the given parameters.

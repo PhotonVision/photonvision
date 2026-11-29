@@ -92,10 +92,6 @@ public class ArucoDetectionPipe
                     var pt = cornerPoints[i];
                     xCorners[i] = pt.x;
                     yCorners[i] = pt.y;
-                    // If we want to debug the refinement window, draw a rectangle on the image
-                    if (params.debugRefineWindow) {
-                        drawCornerRefineWindow(imgMat, pt, halfWindowLength);
-                    }
                 }
                 // Update the detection's corners in place
                 double[] corners = new double[8];
@@ -147,12 +143,6 @@ public class ArucoDetectionPipe
 
     public PhotonArucoDetector getPhotonDetector() {
         return photonDetector;
-    }
-
-    private void drawCornerRefineWindow(Mat outputMat, Point corner, int windowSize) {
-        var rectTopLeft = new Point(corner.x - windowSize / 2, corner.y - windowSize / 2);
-        var rectBottomRight = new Point(corner.x + windowSize / 2, corner.y + windowSize / 2);
-        Imgproc.rectangle(outputMat, rectTopLeft, rectBottomRight, new Scalar(0, 255, 0));
     }
 
     @Override
