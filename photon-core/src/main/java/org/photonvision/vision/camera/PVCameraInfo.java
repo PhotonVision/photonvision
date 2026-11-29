@@ -18,12 +18,7 @@
 package org.photonvision.vision.camera;
 
 import io.avaje.jsonb.Json;
-import io.avaje.jsonb.JsonType;
-import io.avaje.jsonb.Jsonb;
-import io.avaje.jsonb.Types;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import org.wpilib.vision.camera.UsbCameraInfo;
 
@@ -53,8 +48,9 @@ public sealed interface PVCameraInfo {
 
     /**
      * If the camera is a USB camera this method returns a unique descriptor of the USB port this
-     * camera is attached to. EG "/dev/v4l/by-path/platform-fc800000.usb-usb-0:1.3:1.0-video-index0".
-     * If the camera is a CSI camera this method returns the path of the camera.
+     * camera is attached to. EG
+     * "/dev/v4l/by-path/platform-fc800000.usb-usb-0:1.3:1.0-video-index0". If the camera is a CSI
+     * camera this method returns the path of the camera.
      *
      * <p>If we are on Windows, this will return the opaque path as described by
      * MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_SYMBOLIC_LINK (see
@@ -82,7 +78,12 @@ public sealed interface PVCameraInfo {
 
     public static final class PVUsbCameraInfo extends UsbCameraInfo implements PVCameraInfo {
         public PVUsbCameraInfo(
-                int dev, String path, String name, String[] otherPaths, int vendorId, int productId) {
+                int dev,
+                String path,
+                String name,
+                String[] otherPaths,
+                int vendorId,
+                int productId) {
             super(dev, path, name, otherPaths, vendorId, productId);
         }
 
@@ -103,8 +104,8 @@ public sealed interface PVCameraInfo {
         @Override
         public String uniquePath() {
             return Arrays.stream(super.otherPaths)
-                    .sorted() // Must sort to ensure a consistent unique path as we can get more than one
-                    // by-path and their order changes at random?
+                    .sorted() // Must sort to ensure a consistent unique path as we can get more
+                    // than one by-path and their order changes at random?
                     .filter(path -> path.contains("/by-path/"))
                     .findFirst()
                     .orElse(path());
@@ -126,7 +127,7 @@ public sealed interface PVCameraInfo {
             if (obj == null) return false;
             if (!(obj instanceof PVUsbCameraInfo info)) return false;
 
-            return super.name.equals(info.name)
+            return name().equals(info.name())
                     && super.vendorId == info.vendorId
                     && super.productId == info.productId
                     && uniquePath().equals(info.uniquePath());
@@ -271,7 +272,13 @@ public sealed interface PVCameraInfo {
 
         @Override
         public String toString() {
-            return "PVFileCameraInfo[type=" + type() + ", filename=" + name + ", path='" + path + "']";
+            return "PVFileCameraInfo[type="
+                    + type()
+                    + ", filename="
+                    + name
+                    + ", path='"
+                    + path
+                    + "']";
         }
     }
 
@@ -285,26 +292,5 @@ public sealed interface PVCameraInfo {
 
     public static PVCameraInfo fromFileInfo(String path, String baseName) {
         return new PVFileCameraInfo(path, baseName);
-    }
-
-    // MIGRATION: 2026
-    public static String remapConfigJson(String configJson, String cameraType) {
-        final JsonType<Map<String, Object>> objMapJsonb =
-                Jsonb.instance().type(Types.mapOf(Object.class));
-
-        Map<String, Object> cameraMigration = objMapJsonb.fromJson(configJson);
-
-        @SuppressWarnings("unchecked")
-        var cameraMigrationIn = (Map<String, Object>) cameraMigration.get("matchedCameraInfo");
-
-        @SuppressWarnings("unchecked")
-        var cameraData = (Map<String, Object>) cameraMigrationIn.get(cameraType);
-
-        Map<String, Object> cameraMigrationOut = new HashMap<>();
-        cameraMigrationOut.putAll(cameraData);
-        cameraMigrationOut.put("type", "PVCameraInfo." + cameraType);
-
-        cameraMigration.put("matchedCameraInfo", cameraMigrationOut);
-        return objMapJsonb.toJson(cameraMigration);
     }
 }

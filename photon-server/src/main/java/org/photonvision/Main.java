@@ -27,7 +27,7 @@ import org.opencv.core.Size;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.common.LoadJNI.JNITypes;
 import org.photonvision.common.configuration.CameraConfiguration;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.configuration.NeuralNetworkModelManager;
 import org.photonvision.common.dataflow.networktables.NetworkTablesManager;
 import org.photonvision.common.hardware.HardwareManager;
@@ -77,7 +77,8 @@ public class Main implements Callable<Integer> {
 
     @Option(
             names = {"-t", "--test-mode"},
-            description = "Run in test mode with 2019 and 2020 WPI field images in place of cameras")
+            description =
+                    "Run in test mode with 2019 and 2020 WPI field images in place of cameras")
     private boolean testMode;
 
     @Option(
@@ -87,7 +88,8 @@ public class Main implements Callable<Integer> {
 
     @Option(
             names = {"-c", "--clear-config"},
-            description = "Clears PhotonVision pipeline and networking settings. Preserves log files")
+            description =
+                    "Clears PhotonVision pipeline and networking settings. Preserves log files")
     private boolean clearConfig;
 
     @Option(
@@ -102,17 +104,19 @@ public class Main implements Callable<Integer> {
     private Optional<Platform> platform;
 
     private static void addTestModeSources() {
-        ConfigManager.getInstance().load();
+        ConfigProvider.getInstance().load();
 
         CameraConfiguration camConf2026 =
-                ConfigManager.getInstance().getConfig().getCameraConfigurations().get("WPI2026");
+                ConfigProvider.getInstance().getConfig().getCameraConfigurations().get("WPI2026");
         if (camConf2026 == null) {
             camConf2026 =
                     new CameraConfiguration(
                             PVCameraInfo.fromFileInfo(
                                     TestUtils.getResourcesFolderPath(true)
                                             .resolve("testimages")
-                                            .resolve(TestUtils.WPI2026Images.kBlueOutpostFuelSpread.path)
+                                            .resolve(
+                                                    TestUtils.WPI2026Images.kBlueOutpostFuelSpread
+                                                            .path)
                                             .toString(),
                                     "WPI2026"));
 
@@ -134,7 +138,8 @@ public class Main implements Callable<Integer> {
 
             JsonMatOfDouble testCameraMatrix =
                     new JsonMatOfDouble(3, 3, new double[] {fx, 0, cx, 0, fy, cy, 0, 0, 1});
-            JsonMatOfDouble testDistortion = new JsonMatOfDouble(1, 5, new double[] {0, 0, 0, 0, 0});
+            JsonMatOfDouble testDistortion =
+                    new JsonMatOfDouble(1, 5, new double[] {0, 0, 0, 0, 0});
 
             camConf2026.calibrations.add(
                     new CameraCalibrationCoefficients(
@@ -145,7 +150,8 @@ public class Main implements Callable<Integer> {
                             List.of(),
                             new Size(),
                             1,
-                            CameraLensModel.LENSMODEL_OPENCV));
+                            CameraLensModel.LENSMODEL_OPENCV,
+                            null));
 
             logger.info("Added test camera calibration for WPI2026 " + camConf2026.calibrations);
 
@@ -166,8 +172,8 @@ public class Main implements Callable<Integer> {
 
         var cameraConfigs = List.of(camConf2026);
 
-        ConfigManager.getInstance().unloadCameraConfigs();
-        cameraConfigs.stream().forEach(ConfigManager.getInstance()::addCameraConfiguration);
+        ConfigProvider.getInstance().unloadCameraConfigs();
+        cameraConfigs.stream().forEach(ConfigProvider.getInstance()::addCameraConfiguration);
         VisionSourceManager.getInstance().registerLoadedConfigs(cameraConfigs);
     }
 
@@ -201,7 +207,9 @@ public class Main implements Callable<Integer> {
                         + PhotonVersion.versionString
                         + " on platform "
                         + Platform.getPlatformName()
-                        + (Platform.isRaspberryPi() ? (" (Pi " + PiVersion.getPiVersion() + ")") : ""));
+                        + (Platform.isRaspberryPi()
+                                ? (" (Pi " + PiVersion.getPiVersion() + ")")
+                                : ""));
 
         if (OsImageData.IMAGE_METADATA.isPresent()) {
             logger.info("PhotonVision image data: " + OsImageData.IMAGE_METADATA.get());
@@ -222,7 +230,7 @@ public class Main implements Callable<Integer> {
         }
 
         if (clearConfig) {
-            ConfigManager.getInstance().clearConfig();
+            ConfigProvider.getInstance().clearConfig();
         }
 
         if (platform.isPresent()) {
@@ -250,7 +258,7 @@ public class Main implements Callable<Integer> {
         }
         logger.info("WPILib and photon-targeting JNI libraries loaded.");
 
-        if (!HAL.initialize(500, 0)) {
+        if (!HAL.initialize()) {
             logger.error("Failed to initialize the HAL! Giving up :(");
             return 1;
         }
@@ -271,9 +279,7 @@ public class Main implements Callable<Integer> {
             logger.warn("Platform does not support Rubik based machine learning!");
         }
 
-        if (Platform.isWindows() || Platform.isLinux()) {
-            tryLoadJNI(JNITypes.MRCAL);
-        }
+        tryLoadJNI(JNITypes.MRCAL);
 
         CVMat.enablePrint(false);
         PipelineProfiler.enablePrint(false);
@@ -284,9 +290,9 @@ public class Main implements Callable<Integer> {
         // Add CSCore->Photon logger
         PvCSCoreLogger.getInstance();
 
-        logger.debug("Loading ConfigManager...");
-        ConfigManager.getInstance().load(); // init config manager
-        ConfigManager.getInstance().requestSave();
+        logger.debug("Loading ConfigProvider...");
+        ConfigProvider.getInstance().load(); // init config manager
+        ConfigProvider.getInstance().requestSave();
 
         logger.info("Loading ML models...");
         var modelManager = NeuralNetworkModelManager.getInstance();
@@ -296,14 +302,15 @@ public class Main implements Callable<Integer> {
         logger.debug("Loading NetworkManager...");
         NetworkManager.getInstance().reinitialize();
 
+        var conf = ConfigProvider.getInstance().getConfig();
+
         logger.debug("Loading NetworkTablesManager...");
-        NetworkTablesManager.getInstance()
-                .setConfig(ConfigManager.getInstance().getConfig().getNetworkConfig());
+        NetworkTablesManager.getInstance().setConfig(conf.getNetworkConfig());
         NetworkTablesManager.getInstance().registerTimedTasks();
 
         logger.debug("Loading HardwareManager...");
         // Force load the hardware manager
-        HardwareManager.getInstance();
+        HardwareManager.initialize(conf.getHardwareConfig(), conf.getHardwareSettings());
 
         if (smoketest) {
             logger.info("PhotonVision base functionality loaded -- smoketest complete");
@@ -320,7 +327,10 @@ public class Main implements Callable<Integer> {
             logger.debug("Loading VisionSourceManager...");
             VisionSourceManager.getInstance()
                     .registerLoadedConfigs(
-                            ConfigManager.getInstance().getConfig().getCameraConfigurations().values());
+                            ConfigProvider.getInstance()
+                                    .getConfig()
+                                    .getCameraConfigurations()
+                                    .values());
         } else {
             addTestModeSources();
         }

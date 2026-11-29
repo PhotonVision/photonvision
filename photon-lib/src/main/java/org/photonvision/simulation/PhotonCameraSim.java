@@ -47,14 +47,14 @@ import org.photonvision.targeting.MultiTargetPNPResult;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 import org.photonvision.targeting.PnpResult;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.util.Pair;
 import org.wpilib.system.RobotController;
+import org.wpilib.util.Pair;
 import org.wpilib.util.PixelFormat;
 import org.wpilib.util.WPIUtilJNI;
-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
-import org.wpilib.vision.apriltag.AprilTagFields;
 import org.wpilib.vision.camera.CvSource;
 import org.wpilib.vision.camera.OpenCvLoader;
 import org.wpilib.vision.camera.VideoSource.ConnectionStrategy;
@@ -76,6 +76,7 @@ public class PhotonCameraSim implements AutoCloseable {
     /** This simulated camera's {@link SimCameraProperties} */
     public final SimCameraProperties prop;
 
+    /** The next time, in nanoseconds, this camera should publish a frame to NT */
     private long nextNTEntryTime = WPIUtilJNI.now();
 
     private double maxSightRangeMeters = Double.MAX_VALUE;
@@ -83,7 +84,7 @@ public class PhotonCameraSim implements AutoCloseable {
     private double minTargetAreaPercent;
     private PhotonTargetSortMode sortMode = PhotonTargetSortMode.Largest;
 
-    private final AprilTagFieldLayout tagLayout;
+    private final Field tagLayout;
 
     // video stream simulation
     private final CvSource videoSimRaw;
@@ -131,7 +132,7 @@ public class PhotonCameraSim implements AutoCloseable {
      * @param prop Properties of this camera such as FOV and FPS
      */
     public PhotonCameraSim(PhotonCamera camera, SimCameraProperties prop) {
-        this(camera, prop, AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField));
+        this(camera, prop, Field.loadField(Fields.DEFAULT_FIELD));
     }
 
     /**
@@ -142,17 +143,17 @@ public class PhotonCameraSim implements AutoCloseable {
      *
      * @param camera The camera to be simulated
      * @param prop Properties of this camera such as FOV and FPS
-     * @param tagLayout The {@link AprilTagFieldLayout} used to solve for tag positions.
+     * @param tagLayout The {@link Field} used to solve for tag positions.
      */
-    public PhotonCameraSim(
-            PhotonCamera camera, SimCameraProperties prop, AprilTagFieldLayout tagLayout) {
+    public PhotonCameraSim(PhotonCamera camera, SimCameraProperties prop, Field tagLayout) {
         this.cam = camera;
         this.prop = prop;
         this.tagLayout = tagLayout;
         setMinTargetAreaPixels(kDefaultMinAreaPx);
 
         videoSimRaw =
-                CameraServer.putVideo(camera.getName() + "-raw", prop.getResWidth(), prop.getResHeight());
+                CameraServer.putVideo(
+                        camera.getName() + "-raw", prop.getResWidth(), prop.getResHeight());
         videoSimRaw.setPixelFormat(PixelFormat.GRAY);
         videoSimProcessed =
                 CameraServer.putVideo(
@@ -169,18 +170,18 @@ public class PhotonCameraSim implements AutoCloseable {
      *
      * @param camera The camera to be simulated
      * @param prop Properties of this camera such as FOV and FPS
-     * @param minTargetAreaPercent The minimum percentage (0 - 100) a detected target must take up of
-     *     the camera's image to be processed. Match this with your contour filtering settings in the
-     *     PhotonVision GUI.
-     * @param maxSightRangeMeters Maximum distance at which the target is illuminated to your camera.
-     *     Note that minimum target area of the image is separate from this.
+     * @param minTargetAreaPercent The minimum percentage (0 - 100) a detected target must take up
+     *     of the camera's image to be processed. Match this with your contour filtering settings in
+     *     the PhotonVision GUI.
+     * @param maxSightRangeMeters Maximum distance at which the target is illuminated to your
+     *     camera. Note that minimum target area of the image is separate from this.
      */
     public PhotonCameraSim(
             PhotonCamera camera,
             SimCameraProperties prop,
             double minTargetAreaPercent,
             double maxSightRangeMeters) {
-        this(camera, prop, AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField));
+        this(camera, prop, Field.loadField(Fields.DEFAULT_FIELD));
         this.minTargetAreaPercent = minTargetAreaPercent;
         this.maxSightRangeMeters = maxSightRangeMeters;
     }
@@ -191,11 +192,11 @@ public class PhotonCameraSim implements AutoCloseable {
      *
      * @param camera The camera to be simulated
      * @param prop Properties of this camera such as FOV and FPS
-     * @param minTargetAreaPercent The minimum percentage (0 - 100) a detected target must take up of
-     *     the camera's image to be processed. Match this with your contour filtering settings in the
-     *     PhotonVision GUI.
-     * @param maxSightRangeMeters Maximum distance at which the target is illuminated to your camera.
-     *     Note that minimum target area of the image is separate from this.
+     * @param minTargetAreaPercent The minimum percentage (0 - 100) a detected target must take up
+     *     of the camera's image to be processed. Match this with your contour filtering settings in
+     *     the PhotonVision GUI.
+     * @param maxSightRangeMeters Maximum distance at which the target is illuminated to your
+     *     camera. Note that minimum target area of the image is separate from this.
      * @param tagLayout AprilTag field layout to use for multi-tag estimation
      */
     public PhotonCameraSim(
@@ -203,8 +204,8 @@ public class PhotonCameraSim implements AutoCloseable {
             SimCameraProperties prop,
             double minTargetAreaPercent,
             double maxSightRangeMeters,
-            AprilTagFieldLayout tagLayout) {
-        this(camera, prop);
+            Field tagLayout) {
+        this(camera, prop, tagLayout);
         this.minTargetAreaPercent = minTargetAreaPercent;
         this.maxSightRangeMeters = maxSightRangeMeters;
     }
@@ -229,8 +230,8 @@ public class PhotonCameraSim implements AutoCloseable {
     }
 
     /**
-     * Returns the minimum number of pixels a detected target must take up in the camera's image to be
-     * processed.
+     * Returns the minimum number of pixels a detected target must take up in the camera's image to
+     * be processed.
      *
      * @return The number of pixels
      */
@@ -283,7 +284,8 @@ public class PhotonCameraSim implements AutoCloseable {
                 && (!target.getModel().isPlanar
                         || Math.abs(rel.targToCamAngle.getDegrees())
                                 < 90) // camera is behind planar target and it should be occluded
-                && (rel.camToTarg.getTranslation().getNorm() <= maxSightRangeMeters)); // target is too far
+                && (rel.camToTarg.getTranslation().getNorm()
+                        <= maxSightRangeMeters)); // target is too far
     }
 
     /**
@@ -304,12 +306,12 @@ public class PhotonCameraSim implements AutoCloseable {
 
     /**
      * Determine if this camera should process a new frame based on performance metrics and the time
-     * since the last update. This returns an Optional which is either empty if no update should occur
-     * or a Long of the timestamp in microseconds of when the frame which should be received by NT. If
-     * a timestamp is returned, the last frame update time becomes that timestamp.
+     * since the last update. This returns an Optional which is either empty if no update should
+     * occur or a Long of the timestamp in nanoseconds of when the frame which should be received by
+     * NT. If a timestamp is returned, the last frame update time becomes that timestamp.
      *
-     * @return Optional long which is empty while blocked or the NT entry timestamp in microseconds if
-     *     ready
+     * @return Optional long which is empty while blocked or the NT entry timestamp in nanoseconds
+     *     if ready
      */
     public Optional<Long> consumeNextEntryTime() {
         // check if this camera is ready for another frame update
@@ -319,7 +321,7 @@ public class PhotonCameraSim implements AutoCloseable {
         // prepare next latest update
         while (now >= nextNTEntryTime) {
             timestamp = nextNTEntryTime;
-            long frameTime = (long) (prop.estMsUntilNextFrame() * 1e3);
+            long frameTime = (long) (prop.estMsUntilNextFrame() * 1e6);
             nextNTEntryTime += frameTime;
 
             // if frame time is very small, avoid blocking
@@ -356,8 +358,8 @@ public class PhotonCameraSim implements AutoCloseable {
     }
 
     /**
-     * Sets the maximum distance at which the target is illuminated to your camera. Note that minimum
-     * target area of the image is separate from this.
+     * Sets the maximum distance at which the target is illuminated to your camera. Note that
+     * minimum target area of the image is separate from this.
      *
      * @param rangeMeters The distance in meters
      */
@@ -422,8 +424,10 @@ public class PhotonCameraSim implements AutoCloseable {
         targets = new ArrayList<>(targets);
         targets.sort(
                 (t1, t2) -> {
-                    double dist1 = t1.getPose().getTranslation().getDistance(cameraPose.getTranslation());
-                    double dist2 = t2.getPose().getTranslation().getDistance(cameraPose.getTranslation());
+                    double dist1 =
+                            t1.getPose().getTranslation().getDistance(cameraPose.getTranslation());
+                    double dist2 =
+                            t2.getPose().getTranslation().getDistance(cameraPose.getTranslation());
                     if (dist1 == dist2) return 0;
                     return dist1 < dist2 ? 1 : -1;
                 });
@@ -452,16 +456,18 @@ public class PhotonCameraSim implements AutoCloseable {
             var fieldCorners = tgt.getFieldVertices();
             if (tgt.getModel().isSpherical) { // target is spherical
                 var model = tgt.getModel();
-                // orient the model to the camera (like a sprite/decal) so it appears similar regardless of
-                // view
+                // orient the model to the camera (like a sprite/decal) so it appears similar
+                // regardless of view
                 fieldCorners =
                         model.getFieldVertices(
                                 TargetModel.getOrientedPose(
-                                        tgt.getPose().getTranslation(), cameraPose.getTranslation()));
+                                        tgt.getPose().getTranslation(),
+                                        cameraPose.getTranslation()));
             }
             // project 3d target points into 2d image points
             var imagePoints =
-                    OpenCVHelp.projectPoints(prop.getIntrinsics(), prop.getDistCoeffs(), camRt, fieldCorners);
+                    OpenCVHelp.projectPoints(
+                            prop.getIntrinsics(), prop.getDistCoeffs(), camRt, fieldCorners);
             // spherical targets need a rotated rectangle of their midpoints for visualization
             if (tgt.getModel().isSpherical) {
                 var center = OpenCVHelp.avgPoint(imagePoints);
@@ -489,7 +495,9 @@ public class PhotonCameraSim implements AutoCloseable {
                 var rect =
                         new RotatedRect(
                                 new Point(center.x, center.y),
-                                new Size(imagePoints[r].x - lc.x, imagePoints[b].y - imagePoints[t].y),
+                                new Size(
+                                        imagePoints[r].x - lc.x,
+                                        imagePoints[b].y - imagePoints[t].y),
                                 Math.toDegrees(-angles[r]));
                 // set target corners to rect corners
                 Point[] points = new Point[4];
@@ -511,10 +519,12 @@ public class PhotonCameraSim implements AutoCloseable {
             double areaPercent = prop.getContourAreaPercent(noisyTargetCorners);
 
             // projected target can't be detected, skip to next
-            if (!(canSeeCorners(noisyTargetCorners) && areaPercent >= minTargetAreaPercent)) continue;
+            if (!(canSeeCorners(noisyTargetCorners) && areaPercent >= minTargetAreaPercent))
+                continue;
 
             var pnpSim = new PnpResult();
-            if (tgt.fiducialID >= 0 && tgt.getFieldVertices().size() == 4) { // single AprilTag solvePNP
+            if (tgt.fiducialID >= 0
+                    && tgt.getFieldVertices().size() == 4) { // single AprilTag solvePNP
                 pnpSim =
                         OpenCVHelp.solvePNP_SQUARE(
                                         prop.getIntrinsics(),
@@ -574,8 +584,8 @@ public class PhotonCameraSim implements AutoCloseable {
                     VideoSimUtil.warp36h11TagImage(tgt.fiducialID, corn, true, videoSimFrameRaw);
                 } else if (!tgt.getModel().isSpherical) { // non-spherical targets
                     var contour = corn;
-                    if (!tgt.getModel()
-                            .isPlanar) { // visualization cant handle non-convex projections of 3d models
+                    if (!tgt.getModel().isPlanar) {
+                        // visualization can't handle non-convex projections of 3d models
                         contour = OpenCVHelp.getConvexHull(contour);
                     }
                     VideoSimUtil.drawPoly(contour, -1, new Scalar(255), true, videoSimFrameRaw);
@@ -584,7 +594,7 @@ public class PhotonCameraSim implements AutoCloseable {
                 }
             }
             videoSimRaw.putFrame(videoSimFrameRaw);
-        } else videoSimRaw.setConnectionStrategy(ConnectionStrategy.kForceClose);
+        } else videoSimRaw.setConnectionStrategy(ConnectionStrategy.FORCE_CLOSE);
         // draw/annotate target detection outline on processed view
         if (videoSimProcEnabled) {
             Imgproc.cvtColor(videoSimFrameRaw, videoSimFrameProcessed, Imgproc.COLOR_GRAY2BGR);
@@ -606,7 +616,8 @@ public class PhotonCameraSim implements AutoCloseable {
                     // bounding rectangle
                     Imgproc.rectangle(
                             videoSimFrameProcessed,
-                            OpenCVHelp.getBoundingRect(OpenCVHelp.cornersToPoints(tgt.getDetectedCorners())),
+                            OpenCVHelp.getBoundingRect(
+                                    OpenCVHelp.cornersToPoints(tgt.getDetectedCorners())),
                             new Scalar(0, 0, 255),
                             (int) VideoSimUtil.getScaledThickness(1, videoSimFrameProcessed),
                             Imgproc.LINE_AA);
@@ -620,16 +631,19 @@ public class PhotonCameraSim implements AutoCloseable {
                 }
             }
             videoSimProcessed.putFrame(videoSimFrameProcessed);
-        } else videoSimProcessed.setConnectionStrategy(ConnectionStrategy.kForceClose);
+        } else videoSimProcessed.setConnectionStrategy(ConnectionStrategy.FORCE_CLOSE);
 
         // calculate multitag results
         Optional<MultiTargetPNPResult> multitagResult = Optional.empty();
-        // TODO: Implement ATFL subscribing in backend
-        // var tagLayout = cam.getAprilTagFieldLayout();
+        // TODO: Implement field subscribing in backend
+        // var tagLayout = cam.getFieldLayout();
         var visibleLayoutTags = VisionEstimation.getVisibleLayoutTags(detectableTgts, tagLayout);
         if (visibleLayoutTags.size() > 1) {
             List<Short> usedIDs =
-                    visibleLayoutTags.stream().map(t -> (short) t.ID).sorted().collect(Collectors.toList());
+                    visibleLayoutTags.stream()
+                            .map(t -> (short) t.getID())
+                            .sorted()
+                            .collect(Collectors.toList());
             var pnpResult =
                     VisionEstimation.estimateCamPosePNP(
                             prop.getIntrinsics(),
@@ -649,14 +663,15 @@ public class PhotonCameraSim implements AutoCloseable {
         }
 
         // put this simulated data to NT
-        var now = RobotController.getMonotonicTime();
+        // metadata timestamps are in nanoseconds per the packet format's convention
+        long nowNanos = RobotController.getMonotonicTime();
         var ret =
                 new PhotonPipelineResult(
                         heartbeatCounter,
-                        now - (long) (latencyMillis * 1000),
-                        now,
+                        nowNanos - (long) (latencyMillis * 1e6),
+                        nowNanos,
                         // Pretend like we heard a pong recently
-                        1000L + (long) ((Math.random() - 0.5) * 50),
+                        1_000_000L + (long) ((Math.random() - 0.5) * 50_000),
                         detectableTgts,
                         multitagResult);
         return ret;
@@ -673,12 +688,12 @@ public class PhotonCameraSim implements AutoCloseable {
     }
 
     /**
-     * Simulate one processed frame of vision data, putting one result to NT. Image capture timestamp
-     * overrides {@link PhotonPipelineResult#getTimestampSeconds() getTimestampSeconds()} for more
-     * precise latency simulation.
+     * Simulate one processed frame of vision data, putting one result to NT. Image capture
+     * timestamp overrides {@link PhotonPipelineResult#getTimestampSeconds() getTimestampSeconds()}
+     * for more precise latency simulation.
      *
      * @param result The pipeline result to submit
-     * @param receiveTimestamp The (sim) timestamp when this result was read by NT in microseconds
+     * @param receiveTimestamp The (sim) timestamp when this result was read by NT in nanoseconds
      */
     public void submitProcessedFrame(PhotonPipelineResult result, long receiveTimestamp) {
         ts.latencyMillisEntry.set(result.metadata.getLatencyMillis(), receiveTimestamp);
