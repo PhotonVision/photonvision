@@ -51,8 +51,7 @@ void SwerveDrive::Drive(wpi::units::meters_per_second_t vx,
                         wpi::units::meters_per_second_t vy,
                         wpi::units::radians_per_second_t omega) {
   wpi::math::ChassisVelocities newChassisSpeeds =
-      wpi::math::ChassisVelocities{vx, vy, omega}.ToRobotRelative(
-          GetHeading());
+      wpi::math::ChassisVelocities{vx, vy, omega}.ToRobotRelative(GetHeading());
   SetChassisSpeeds(newChassisSpeeds, true, false);
 }
 
@@ -67,9 +66,11 @@ void SwerveDrive::SetChassisSpeeds(
 void SwerveDrive::SetModuleStates(
     const std::array<wpi::math::SwerveModuleVelocity, 4>& desiredStates,
     bool openLoop, bool steerInPlace) {
-  std::array<wpi::math::SwerveModuleVelocity, 4> desaturatedStates = desiredStates;
-  desaturatedStates = wpi::math::SwerveDriveKinematics<4>::DesaturateWheelVelocities(
-      desaturatedStates, constants::Swerve::kMaxLinearSpeed);
+  std::array<wpi::math::SwerveModuleVelocity, 4> desaturatedStates =
+      desiredStates;
+  desaturatedStates =
+      wpi::math::SwerveDriveKinematics<4>::DesaturateWheelVelocities(
+          desaturatedStates, constants::Swerve::kMaxLinearSpeed);
   for (int i = 0; i < swerveMods.size(); i++) {
     swerveMods[i].SetDesiredState(desaturatedStates[i], openLoop, steerInPlace);
   }
@@ -155,7 +156,7 @@ void SwerveDrive::Log() {
   wpi::telemetry::Log(table + "X", pose.X().to<double>());
   wpi::telemetry::Log(table + "Y", pose.Y().to<double>());
   wpi::telemetry::Log(table + "Heading",
-                                 pose.Rotation().Degrees().to<double>());
+                      pose.Rotation().Degrees().to<double>());
   wpi::math::ChassisVelocities chassisSpeeds = GetChassisSpeeds();
   wpi::telemetry::Log(table + "VX", chassisSpeeds.vx.to<double>());
   wpi::telemetry::Log(table + "VY", chassisSpeeds.vy.to<double>());
@@ -163,10 +164,8 @@ void SwerveDrive::Log() {
       table + "Omega Degrees",
       chassisSpeeds.omega.convert<wpi::units::degrees_per_second>()
           .to<double>());
-  wpi::telemetry::Log(table + "Target VX",
-                                 targetChassisSpeeds.vx.to<double>());
-  wpi::telemetry::Log(table + "Target VY",
-                                 targetChassisSpeeds.vy.to<double>());
+  wpi::telemetry::Log(table + "Target VX", targetChassisSpeeds.vx.to<double>());
+  wpi::telemetry::Log(table + "Target VY", targetChassisSpeeds.vy.to<double>());
   wpi::telemetry::Log(
       table + "Target Omega Degrees",
       targetChassisSpeeds.omega.convert<wpi::units::degrees_per_second>()

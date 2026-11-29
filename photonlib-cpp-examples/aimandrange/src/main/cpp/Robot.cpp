@@ -28,7 +28,6 @@
 #include <wpi/simulation/BatterySim.hpp>
 #include <wpi/simulation/RoboRioSim.hpp>
 
-
 void Robot::RobotPeriodic() {
   drivetrain.Periodic();
   drivetrain.Log();

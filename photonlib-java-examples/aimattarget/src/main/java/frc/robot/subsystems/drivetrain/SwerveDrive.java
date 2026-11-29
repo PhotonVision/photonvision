@@ -114,15 +114,16 @@ public class SwerveDrive {
     }
 
     /**
-     * Basic drive control. A target field-relative ChassisVelocities (vx, vy, omega) is converted to
-     * specific swerve module states.
+     * Basic drive control. A target field-relative ChassisVelocities (vx, vy, omega) is converted
+     * to specific swerve module states.
      *
      * @param vx X velocity (forwards/backwards)
      * @param vy Y velocity (strafe left/right)
      * @param omega Angular velocity (rotation CCW+)
      */
     public void drive(double vx, double vy, double omega) {
-        var targetChassisSpeeds = new ChassisVelocities(vx, vy, omega).toRobotRelative(getHeading());
+        var targetChassisSpeeds =
+                new ChassisVelocities(vx, vy, omega).toRobotRelative(getHeading());
         setChassisSpeeds(targetChassisSpeeds, true, false);
     }
 
@@ -152,7 +153,8 @@ public class SwerveDrive {
      */
     public void setModuleStates(
             SwerveModuleVelocity[] desiredStates, boolean openLoop, boolean steerInPlace) {
-        desiredStates = SwerveDriveKinematics.desaturateWheelVelocities(desiredStates, kMaxLinearSpeed);
+        desiredStates =
+                SwerveDriveKinematics.desaturateWheelVelocities(desiredStates, kMaxLinearSpeed);
         for (int i = 0; i < swerveMods.length; i++) {
             swerveMods[i].setDesiredState(desiredStates[i], openLoop, steerInPlace);
         }
@@ -230,8 +232,8 @@ public class SwerveDrive {
     }
 
     /**
-     * Get the SwerveModulePosition of each swerve module (position, angle). The returned array order
-     * matches the kinematics module order.
+     * Get the SwerveModulePosition of each swerve module (position, angle). The returned array
+     * order matches the kinematics module order.
      */
     public SwerveModulePosition[] getModulePositions() {
         return new SwerveModulePosition[] {
@@ -254,7 +256,8 @@ public class SwerveDrive {
                     getPose()
                             .transformBy(
                                     new Transform2d(
-                                            module.getModuleConstants().centerOffset, module.getAbsoluteHeading()));
+                                            module.getModuleConstants().centerOffset,
+                                            module.getAbsoluteHeading()));
         }
         return modulePoses;
     }

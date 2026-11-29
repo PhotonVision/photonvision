@@ -24,10 +24,10 @@
 
 #pragma once
 
-#include <wpi/simulation/OnboardIMUSim.hpp>
 #include <wpi/hardware/imu/OnboardIMU.hpp>
 #include <wpi/math/estimator/SwerveDrivePoseEstimator.hpp>
 #include <wpi/math/kinematics/SwerveDriveKinematics.hpp>
+#include <wpi/simulation/OnboardIMUSim.hpp>
 
 #include "SwerveDriveSim.h"
 #include "SwerveModule.h"

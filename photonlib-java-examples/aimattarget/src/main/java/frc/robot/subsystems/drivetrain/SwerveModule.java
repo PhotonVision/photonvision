@@ -141,7 +141,8 @@ public class SwerveModule {
     }
 
     /**
-     * Constants about this module, like motor IDs, encoder angle offset, and translation from center.
+     * Constants about this module, like motor IDs, encoder angle offset, and translation from
+     * center.
      */
     public ModuleConstants getModuleConstants() {
         return moduleConstants;
@@ -152,10 +153,13 @@ public class SwerveModule {
 
         String table = "Module " + moduleConstants.moduleNum + "/";
         Telemetry.log(
-                table + "Steer Degrees", Math.toDegrees(MathUtil.angleModulus(state.angle.getRadians())));
-        Telemetry.log(table + "Steer Target Degrees", Math.toDegrees(steerPidController.getSetpoint()));
+                table + "Steer Degrees",
+                Math.toDegrees(MathUtil.angleModulus(state.angle.getRadians())));
+        Telemetry.log(
+                table + "Steer Target Degrees", Math.toDegrees(steerPidController.getSetpoint()));
         Telemetry.log(table + "Drive Velocity Feet", Units.metersToFeet(state.velocity));
-        Telemetry.log(table + "Drive Velocity Target Feet", Units.metersToFeet(desiredState.velocity));
+        Telemetry.log(
+                table + "Drive Velocity Target Feet", Units.metersToFeet(desiredState.velocity));
         Telemetry.log(table + "Drive Current", driveCurrentSim);
         Telemetry.log(table + "Steer Current", steerCurrentSim);
     }

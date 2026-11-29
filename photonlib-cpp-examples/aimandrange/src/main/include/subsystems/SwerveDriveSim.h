@@ -28,8 +28,8 @@
 
 #include <wpi/math/controller/SimpleMotorFeedforward.hpp>
 #include <wpi/math/kinematics/SwerveDriveKinematics.hpp>
-#include <wpi/math/system/LinearSystem.hpp>
 #include <wpi/math/system/DCMotor.hpp>
+#include <wpi/math/system/LinearSystem.hpp>
 #include <wpi/units/voltage.hpp>
 
 static constexpr int numModules{4};

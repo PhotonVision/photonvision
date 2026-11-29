@@ -133,13 +133,13 @@ Eigen::Matrix<double, 2, 1> SwerveDriveSim::CalculateX(
 void SwerveDriveSim::Update(wpi::units::second_t dt) {
   Eigen::Matrix<double, 2, 2> driveDiscA;
   Eigen::Matrix<double, 2, 1> driveDiscB;
-  wpi::math::DiscretizeAB<2, 1>(drivePlant.A(), drivePlant.B(), dt,
-                                  &driveDiscA, &driveDiscB);
+  wpi::math::DiscretizeAB<2, 1>(drivePlant.A(), drivePlant.B(), dt, &driveDiscA,
+                                &driveDiscB);
 
   Eigen::Matrix<double, 2, 2> steerDiscA;
   Eigen::Matrix<double, 2, 1> steerDiscB;
-  wpi::math::DiscretizeAB<2, 1>(steerPlant.A(), steerPlant.B(), dt,
-                                  &steerDiscA, &steerDiscB);
+  wpi::math::DiscretizeAB<2, 1>(steerPlant.A(), steerPlant.B(), dt, &steerDiscA,
+                                &steerDiscB);
 
   std::array<wpi::math::SwerveModulePosition, 4> moduleDeltas;
 

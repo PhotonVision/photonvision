@@ -31,8 +31,8 @@
 #include <wpi/math/system/DCMotor.hpp>
 #include <wpi/math/system/Models.hpp>
 #include <wpi/simulation/FlywheelSim.hpp>
-#include <wpi/telemetry/Telemetry.hpp>
 #include <wpi/system/RobotController.hpp>
+#include <wpi/telemetry/Telemetry.hpp>
 #include <wpi/units/angle.hpp>
 #include <wpi/units/moment_of_inertia.hpp>
 
@@ -55,8 +55,8 @@ class GamepieceLauncher {
 
   wpi::math::DCMotor m_gearbox = wpi::math::DCMotor::Falcon500(1);
   wpi::math::LinearSystem<1, 1, 1> m_plant{
-      wpi::math::Models::FlywheelFromPhysicalConstants(m_gearbox,
-                                                kFlywheelMomentOfInertia, 1.0)};
+      wpi::math::Models::FlywheelFromPhysicalConstants(
+          m_gearbox, kFlywheelMomentOfInertia, 1.0)};
 
   wpi::sim::FlywheelSim launcherSim{m_plant, m_gearbox};
 

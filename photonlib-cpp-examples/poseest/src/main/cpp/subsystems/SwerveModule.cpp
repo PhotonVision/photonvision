@@ -27,8 +27,8 @@
 #include <string>
 
 #include <wpi/math/util/MathUtil.hpp>
-#include <wpi/telemetry/Telemetry.hpp>
 #include <wpi/system/RobotController.hpp>
+#include <wpi/telemetry/Telemetry.hpp>
 
 SwerveModule::SwerveModule(const constants::Swerve::ModuleConstants& consts)
     : moduleConstants(consts),
@@ -77,7 +77,7 @@ wpi::math::Rotation2d SwerveModule::GetAbsoluteHeading() const {
 
 wpi::math::SwerveModuleVelocity SwerveModule::GetState() const {
   return wpi::math::SwerveModuleVelocity{driveEncoder.GetRate() * 1_mps,
-                                      GetAbsoluteHeading()};
+                                         GetAbsoluteHeading()};
 }
 
 wpi::math::SwerveModulePosition SwerveModule::GetPosition() const {
@@ -111,24 +111,22 @@ void SwerveModule::Log() {
   std::string table =
       "Module " + std::to_string(moduleConstants.moduleNum) + "/";
   wpi::telemetry::Log(table + "Steer Degrees",
-                                 wpi::math::AngleModulus(state.angle.Radians())
-                                     .convert<wpi::units::degrees>()
-                                     .to<double>());
-  wpi::telemetry::Log(
-      table + "Steer Target Degrees",
-      wpi::units::radian_t{steerPIDController.GetSetpoint()}
-          .convert<wpi::units::degrees>()
-          .to<double>());
+                      wpi::math::AngleModulus(state.angle.Radians())
+                          .convert<wpi::units::degrees>()
+                          .to<double>());
+  wpi::telemetry::Log(table + "Steer Target Degrees",
+                      wpi::units::radian_t{steerPIDController.GetSetpoint()}
+                          .convert<wpi::units::degrees>()
+                          .to<double>());
   wpi::telemetry::Log(
       table + "Drive Velocity Feet",
       state.velocity.convert<wpi::units::feet_per_second>().to<double>());
   wpi::telemetry::Log(
       table + "Drive Velocity Target Feet",
-      desiredState.velocity.convert<wpi::units::feet_per_second>().to<double>());
-  wpi::telemetry::Log(table + "Drive Current",
-                                 driveCurrentSim.to<double>());
-  wpi::telemetry::Log(table + "Steer Current",
-                                 steerCurrentSim.to<double>());
+      desiredState.velocity.convert<wpi::units::feet_per_second>()
+          .to<double>());
+  wpi::telemetry::Log(table + "Drive Current", driveCurrentSim.to<double>());
+  wpi::telemetry::Log(table + "Steer Current", steerCurrentSim.to<double>());
 }
 
 void SwerveModule::SimulationUpdate(
