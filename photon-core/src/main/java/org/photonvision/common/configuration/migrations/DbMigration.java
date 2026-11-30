@@ -437,12 +437,12 @@ public class DbMigration {
             };
     private static MigrationFunction update2026ArucoPipeline =
             (conn) -> {
-                // Fetch all camera data first, then close the result set before making modifications
+                // Fetch all camera data first, then close the result set before making
+                // modifications
                 var cameraDataList = new ArrayList<Map<String, String>>();
 
                 try {
-                    var query =
-                            conn.prepareStatement("SELECT unique_name, contents FROM cameras;");
+                    var query = conn.prepareStatement("SELECT unique_name, contents FROM cameras;");
                     var result = query.executeQuery();
                     while (result.next()) {
                         var cameraData = new HashMap<String, String>();
@@ -542,8 +542,7 @@ public class DbMigration {
                             statement.executeUpdate();
                         } catch (JsonException | UncheckedIOException e) {
                             throw new MigrationException(
-                                    "Cannot serialize migrated JSON to database for "
-                                            + uniqueName,
+                                    "Cannot serialize migrated JSON to database for " + uniqueName,
                                     e);
                         } catch (SQLException e) {
                             throw new MigrationException(
