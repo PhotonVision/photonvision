@@ -421,6 +421,19 @@ public class SQLConfigTest {
             }
         }
         assertTrue(found, "Expected an AprilTagPipelineSettings with Aruco algorithm");
+
+        // The extant AprilTag pipeline (saved before the algorithm field existed) should have its
+        // algorithm set to AprilTag during the Aruco migration.
+        boolean extantFound = false;
+        for (CVPipelineSettings ps : cc.pipelineSettings) {
+            if (ps instanceof AprilTagPipelineSettings ats
+                    && ats.pipelineType == PipelineType.AprilTag
+                    && ats.algorithm == FiducialAlgorithm.AprilTag) {
+                assertEquals(FiducialAlgorithm.AprilTag, ats.algorithm);
+                extantFound = true;
+            }
+        }
+        assertTrue(extantFound, "Expected an extant AprilTag pipeline with AprilTag algorithm");
         ConfigProvider.INSTANCE = null;
     }
 }

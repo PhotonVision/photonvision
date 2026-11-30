@@ -506,6 +506,34 @@ public class DbMigration {
                                         + uniqueName);
                     }
 
+                    // Set the AprilTag fiducial algorithm for extant AprilTag pipelines that were
+                    // saved before the algorithm field existed. AprilTag pipelines that already
+                    // have
+                    // the field (including those migrated above from Aruco) are left unchanged.
+                    for (JsonNode pipelineNode : pipelineSettings.elements()) {
+                        if (!(pipelineNode instanceof JsonObject)) {
+                            continue;
+                        }
+                        JsonObject pipeline = (JsonObject) pipelineNode;
+                        if (!pipeline.containsKey("type")) {
+                            continue;
+                        }
+
+                        if (!"AprilTagPipelineSettings".equals(pipeline.get("type").text())) {
+                            continue;
+                        }
+                        if (pipeline.containsKey("algorithm")) {
+                            continue;
+                        }
+
+                        pipeline.add("algorithm", "AprilTag");
+
+                        modified = true;
+                        logger.debug(
+                                "Set AprilTag algorithm on extant AprilTag pipeline for camera "
+                                        + uniqueName);
+                    }
+
                     if (modified) {
                         var sqlString =
                                 "REPLACE INTO cameras (unique_name, contents) VALUES (?, ?);";
