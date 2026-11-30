@@ -499,32 +499,6 @@ public class DbMigration {
                         pipeline.add("pipelineType", "AprilTag");
                         pipeline.add("algorithm", "Aruco");
 
-                        // Add AprilTag-only settings with defaults if not already present
-                        if (!pipeline.containsKey("decimate")) {
-                            pipeline.add("decimate", 1);
-                        }
-                        if (!pipeline.containsKey("blur")) {
-                            pipeline.add("blur", 0);
-                        }
-                        if (!pipeline.containsKey("threads")) {
-                            pipeline.add("threads", 4);
-                        }
-                        if (!pipeline.containsKey("debug")) {
-                            pipeline.add("debug", false);
-                        }
-                        if (!pipeline.containsKey("refineEdges")) {
-                            pipeline.add("refineEdges", true);
-                        }
-                        if (!pipeline.containsKey("numIterations")) {
-                            pipeline.add("numIterations", 40);
-                        }
-                        if (!pipeline.containsKey("hammingDist")) {
-                            pipeline.add("hammingDist", 0);
-                        }
-                        if (!pipeline.containsKey("decisionMargin")) {
-                            pipeline.add("decisionMargin", 35);
-                        }
-
                         modified = true;
                         logger.debug(
                                 "Migrated Aruco pipeline to AprilTag pipeline with Aruco algorithm "
