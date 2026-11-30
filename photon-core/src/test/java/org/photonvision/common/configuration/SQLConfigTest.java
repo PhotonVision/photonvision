@@ -20,6 +20,7 @@ package org.photonvision.common.configuration;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -57,6 +58,7 @@ import org.photonvision.vision.camera.PVCameraInfo;
 import org.photonvision.vision.opencv.CVMat;
 import org.photonvision.vision.pipeline.AdvancedPipelineSettings;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
+import org.photonvision.vision.pipeline.FiducialAlgorithm;
 import org.photonvision.vision.pipeline.CVPipelineSettings;
 import org.photonvision.vision.pipeline.ColoredShapePipelineSettings;
 import org.photonvision.vision.pipeline.ObjectDetectionPipelineSettings;
@@ -282,6 +284,44 @@ public class SQLConfigTest {
             }
         }
 
+        ConfigProvider.INSTANCE = null;
+    }
+
+    @Test
+    public void testArucoToAprilTagPipelineMigration() throws IOException {
+        var folder = tmpDir.resolve("202704-arucopipeline");
+        FileUtils.copyDirectory(
+                TestUtils.getConfigDirectoriesPath(false).resolve("202704-arucopipeline").toFile(),
+                folder.toFile());
+
+        var provider = new ConfigProvider(folder);
+        provider.load();
+
+        var cameras = provider.getConfig().getCameraConfigurations();
+        assertEquals(1, cameras.size());
+        var cc = cameras.values().iterator().next();
+        boolean found = false;
+        for (CVPipelineSettings ps : cc.pipelineSettings) {
+            if (ps instanceof AprilTagPipelineSettings ats
+                    && ats.algorithm == FiducialAlgorithm.Aruco) {
+                assertEquals(PipelineType.AprilTag, ats.pipelineType);
+                assertEquals(FiducialAlgorithm.Aruco, ats.algorithm);
+                assertEquals(36, ats.tagFamily.name().equals("kTag36h11") ? 36 : 16);
+                assertEquals(11, ats.threshWinSizes.getFirst());
+                assertEquals(91, ats.threshWinSizes.getSecond());
+                assertEquals(40, ats.threshStepSize);
+                assertEquals(10.0, ats.threshConstant);
+                assertFalse(ats.debugThreshold);
+                assertTrue(ats.useCornerRefinement);
+                assertFalse(ats.useAruco3);
+                assertEquals(0.02, ats.aruco3MinMarkerSideRatio, 0.0);
+                assertEquals(32, ats.aruco3MinCanonicalImgSide);
+                assertFalse(ats.doMultiTarget);
+                assertFalse(ats.doSingleTargetAlways);
+                found = true;
+            }
+        }
+        assertTrue(found, "Expected an AprilTagPipelineSettings with Aruco algorithm");
         ConfigProvider.INSTANCE = null;
     }
 
