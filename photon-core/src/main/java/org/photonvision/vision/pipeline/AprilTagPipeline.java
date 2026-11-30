@@ -112,11 +112,11 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         config.quadDecimate = settings.decimate;
 
         var quadParams = new AprilTagDetector.QuadThresholdParameters();
-        // 5 was the default minClusterPixels in WPILib prior to 2025
-        // increasing it causes detection problems when decimate > 1
+        // 5 was the default minClusterPixels in WPILib prior to 2025 increasing it causes detection
+        // problems when decimate > 1
         quadParams.minClusterPixels = 5;
-        // these are the same as the values in WPILib 2025
-        // setting them here to prevent upstream changes from changing behavior of the detector
+        // these are the same as the values in WPILib 2025 setting them here to prevent upstream
+        // changes from changing behavior of the detector
         quadParams.maxNumMaxima = 10;
         quadParams.criticalAngle = 45 * Math.PI / 180.0;
         quadParams.maxLineFitMSE = 10.0f;
@@ -153,8 +153,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         var params = new ArucoDetectionPipeParams();
         // sanitize and record settings
 
-        // for now, hard code tag width based on enum value
-        // 2023/other: best guess is 6in
+        // for now, hard code tag width based on enum value 2023/other: best guess is 6in
         double tagWidth = Units.inchesToMeters(6);
         TargetModel tagModel = TargetModel.kAprilTag16h5;
 
@@ -238,9 +237,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
             targetList = new ArrayList<>();
             for (AprilTagDetection detection : tagDetectionPipeResult.output) {
                 // Populate target list for multitag
-                // (TODO: Address circular dependencies. Multitag only requires corners and IDs,
-                // this should
-                // not be necessary.)
+                // TODO: Address circular dependencies. Multitag only requires corners and IDs, this
+                // should not be necessary.
                 targetList.add(
                         new TrackedTarget(
                                 detection,
@@ -276,10 +274,9 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                     // ArucoPoseEstimatorPipe returns poses in OpenCV (EDN)
                                     // coordinates. TrackedTarget's AprilTagDetection constructor
                                     // applies convertApriltagtoOpenCV internally; since that
-                                    // conversion
-                                    // is self-inverse, pre-convert so the stored pose stays in
-                                    // OpenCV
-                                    // coords, matching prior ArucoDetectionResult behavior.
+                                    // conversion is self-inverse, pre-convert so the stored pose
+                                    // stays in OpenCV coords, matching prior ArucoDetectionResult
+                                    // behavior.
                                     var rawPose = poseResult.output;
                                     return new AprilTagPoseEstimate(
                                             MathUtils.convertApriltagtoOpenCV(rawPose.pose1),
@@ -307,9 +304,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 usedDetections.add(detection);
 
                 // Populate target list for multitag
-                // (TODO: Address circular dependencies. Multitag only requires corners and IDs,
-                // this should
-                // not be necessary.)
+                // TODO: Address circular dependencies. Multitag only requires corners and IDs, this should not be necessary.
                 targetList.add(
                         new TrackedTarget(
                                 detection,
