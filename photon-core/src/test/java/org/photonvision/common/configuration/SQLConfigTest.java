@@ -382,4 +382,17 @@ public class SQLConfigTest {
                 "C:\\Users\\matth\\Documents\\GitHub\\photonvision\\test\\photonvision_config\\calibration\\1414304b-6812-487a-ab5c-89ee70704fae\\imgs\\1280x720\\img0.png",
                 camCfg.calibrations.get(0).observations.get(0).snapshotDataLocation.toString());
     }
+
+    @Test
+    public void testV2027ArucoPipelineMigration() throws IOException {
+        var configName = "202704-arucopipeline";
+        var folder = tmpDir.resolve(configName);
+        FileUtils.copyDirectory(TestUtils.getConfigDirectoriesPath(false).resolve(configName).toFile(), folder.toFile());
+
+        var cfgManager = new ConfigProvider(folder);
+        cfgManager.load();
+
+        // Add tests for proper migration of the pipeline here
+
+    }
 }
