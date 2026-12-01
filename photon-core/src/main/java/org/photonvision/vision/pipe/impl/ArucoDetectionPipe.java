@@ -111,8 +111,8 @@ public class ArucoDetectionPipe
                                 detection.getHamming(),
                                 detection.getDecisionMargin(),
                                 detection.getHomography(),
-                                detection.getCenterX(),
-                                detection.getCenterY(),
+                                (xCorners[0] + xCorners[1] + xCorners[2] + xCorners[3]) / 4.0,
+                                (yCorners[0] + yCorners[1] + yCorners[2] + yCorners[3]) / 4.0,
                                 corners);
                 detections[detIdx] = updated;
             }

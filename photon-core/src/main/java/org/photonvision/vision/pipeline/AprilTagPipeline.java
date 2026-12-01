@@ -332,7 +332,11 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                 settings,
                                 multiTagResult,
                                 field,
-                                detection -> singleTagPoseEstimatorPipe.run(detection).output));
+                                detection -> {
+                                    var poseResult = singleTagPoseEstimatorPipe.run(detection);
+                                    sumPipeNanosElapsed.addAndGet(poseResult.nanosElapsed);
+                                    return poseResult.output;
+                                }));
             }
         }
 
