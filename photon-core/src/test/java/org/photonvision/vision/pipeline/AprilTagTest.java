@@ -217,7 +217,8 @@ public class AprilTagTest {
                                 TestUtils.WPI2020Image.FOV)) {
             frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
             var settings = pipeline.getSettings();
-            settings.decisionMargin = Integer.MAX_VALUE; // Only the AprilTag detector uses this limit.
+            settings.decisionMargin =
+                    Integer.MAX_VALUE; // Only the AprilTag detector uses this limit.
             settings.solvePNPEnabled = true;
 
             try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
