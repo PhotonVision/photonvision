@@ -18,64 +18,31 @@
 package org.photonvision.vision.pipe.impl;
 
 import java.util.List;
-import org.photonvision.vision.apriltag.AprilTagFamily;
-import org.photonvision.vision.opencv.CVMat;
+import org.opencv.core.Mat;
+import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
+import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.pipe.CVPipe;
+import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.wpilib.vision.apriltag.AprilTagDetection;
-import org.wpilib.vision.apriltag.AprilTagDetector;
+import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
-public class AprilTagDetectionPipe
-        extends CVPipe<
-                CVMat, List<AprilTagDetection>, AprilTagDetectionPipe.AprilTagDetectionPipeParams> {
-    private AprilTagDetector m_detector = new AprilTagDetector();
+/** Detects AprilTags and provides the corresponding single-tag pose estimator. */
+public abstract class AprilTagDetectionPipe<P> extends CVPipe<Frame, List<AprilTagDetection>, P> {
+    public abstract void configure(AprilTagPipelineSettings settings);
 
-    public AprilTagDetectionPipe() {
-        super();
+    public abstract void configurePoseEstimator(
+            AprilTagPipelineSettings settings,
+            CameraCalibrationCoefficients calibration,
+            double tagWidth);
 
-        m_detector.addFamily("tag16h5");
-        m_detector.addFamily("tag36h11");
-    }
-
-    @Override
-    protected List<AprilTagDetection> process(CVMat in) {
-        if (in.getMat().empty()) {
-            return List.of();
-        }
-
-        if (m_detector == null) {
-            throw new RuntimeException("Apriltag detector was released!");
-        }
-
-        var ret = m_detector.detect(in.getMat());
-
-        if (ret == null) {
-            return List.of();
-        }
-
-        return List.of(ret);
-    }
+    /** Returns the pose in EDN coordinates with the tag's Z axis pointing inward. */
+    public abstract CVPipeResult<AprilTagPoseEstimate> estimatePose(AprilTagDetection detection);
 
     @Override
-    public void setParams(AprilTagDetectionPipeParams newParams) {
-        if (this.params == null || !this.params.equals(newParams)) {
-            m_detector.setConfig(newParams.detectorParams());
-            m_detector.setQuadThresholdParameters(newParams.quadParams());
-
-            m_detector.clearFamilies();
-            m_detector.addFamily(newParams.family().getNativeName());
-        }
-
-        super.setParams(newParams);
+    protected final List<AprilTagDetection> process(Frame frame) {
+        var image = frame.processedImage.getMat();
+        return image.empty() ? List.of() : detect(image);
     }
 
-    @Override
-    public void release() {
-        m_detector.close();
-        m_detector = null;
-    }
-
-    public static record AprilTagDetectionPipeParams(
-            AprilTagFamily family,
-            AprilTagDetector.Config detectorParams,
-            AprilTagDetector.QuadThresholdParameters quadParams) {}
+    protected abstract List<AprilTagDetection> detect(Mat image);
 }

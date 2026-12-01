@@ -18,19 +18,24 @@
 package org.photonvision.vision.pipe.impl;
 
 import java.util.List;
+import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
 import org.opencv.core.Size;
 import org.opencv.core.TermCriteria;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.objdetect.Objdetect;
+import org.photonvision.common.util.math.MathUtils;
 import org.photonvision.vision.aruco.PhotonArucoDetector;
-import org.photonvision.vision.opencv.CVMat;
-import org.photonvision.vision.pipe.CVPipe;
+import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
+import org.photonvision.vision.frame.Frame;
+import org.photonvision.vision.pipe.impl.ArucoPoseEstimatorPipe.ArucoPoseEstimatorPipeParams;
+import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.wpilib.vision.apriltag.AprilTagDetection;
+import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
-public class ArucoDetectionPipe
-        extends CVPipe<CVMat, List<AprilTagDetection>, ArucoDetectionPipeParams> {
+public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipeParams> {
+    private final ArucoPoseEstimatorPipe poseEstimator = new ArucoPoseEstimatorPipe();
     // ArucoDetector wrapper class
     private final PhotonArucoDetector photonDetector = new PhotonArucoDetector();
 
@@ -40,17 +45,79 @@ public class ArucoDetectionPipe
     private static final double kRefineWindowMarkerRatio = 0.03;
 
     private final MatOfPoint2f cornersMat = new MatOfPoint2f();
+    private boolean debugThreshold;
 
     @Override
-    protected List<AprilTagDetection> process(CVMat in) {
-        var imgMat = in.getMat();
+    public void configure(AprilTagPipelineSettings settings) {
+        var newParams = new ArucoDetectionPipeParams();
+        newParams.tagFamily =
+                switch (settings.tagFamily) {
+                    case kTag36h11 -> Objdetect.DICT_APRILTAG_36h11;
+                    case kTag16h5 -> Objdetect.DICT_APRILTAG_16h5;
+                };
 
-        // Sanity check -- image should not be empty
-        if (imgMat.empty()) {
-            // give up is best we can do here
-            return List.of();
+        newParams.threshMinSize = Math.max(3, settings.threshWinSizes.getFirst());
+        settings.threshWinSizes.setFirst(newParams.threshMinSize);
+        newParams.threshStepSize = Math.max(2, settings.threshStepSize);
+        settings.threshStepSize = newParams.threshStepSize;
+        newParams.threshMaxSize =
+                Math.max(newParams.threshMinSize, settings.threshWinSizes.getSecond());
+        settings.threshWinSizes.setSecond(newParams.threshMaxSize);
+        newParams.threshConstant = settings.threshConstant;
+
+        newParams.useCornerRefinement = settings.useCornerRefinement;
+        newParams.refinementMaxIterations = settings.refineNumIterations;
+        newParams.refinementMinErrorPx = settings.refineMinErrorPx;
+        newParams.useAruco3 = settings.useAruco3;
+        newParams.aruco3MinMarkerSideRatio = settings.aruco3MinMarkerSideRatio;
+        newParams.aruco3MinCanonicalImgSide = settings.aruco3MinCanonicalImgSide;
+        setParams(newParams);
+        debugThreshold = settings.debugThreshold;
+    }
+
+    @Override
+    public void configurePoseEstimator(
+            AprilTagPipelineSettings settings,
+            CameraCalibrationCoefficients calibration,
+            double tagWidth) {
+        poseEstimator.setParams(new ArucoPoseEstimatorPipeParams(calibration, tagWidth));
+    }
+
+    @Override
+    public CVPipeResult<AprilTagPoseEstimate> estimatePose(AprilTagDetection detection) {
+        var result = poseEstimator.run(detection);
+        var pose = result.output;
+        // The estimator returns OpenCV poses. Convert to the AprilTag convention so
+        // TrackedTarget's inverse conversion restores the original poses.
+        result.output =
+                new AprilTagPoseEstimate(
+                        MathUtils.convertApriltagtoOpenCV(pose.pose1),
+                        MathUtils.convertApriltagtoOpenCV(pose.pose2),
+                        pose.error1,
+                        pose.error2);
+        return result;
+    }
+
+    @Override
+    public CVPipeResult<List<AprilTagDetection>> run(Frame frame) {
+        // Draw the first thresholding step to the color image, outside detection timing.
+        if (debugThreshold) {
+            int windowSize = params.threshMinSize;
+            if (windowSize % 2 == 0) windowSize++;
+            Imgproc.adaptiveThreshold(
+                    frame.processedImage.getMat(),
+                    frame.colorImage.getMat(),
+                    255,
+                    Imgproc.ADAPTIVE_THRESH_MEAN_C,
+                    Imgproc.THRESH_BINARY_INV,
+                    windowSize,
+                    params.threshConstant);
         }
+        return super.run(frame);
+    }
 
+    @Override
+    protected List<AprilTagDetection> detect(Mat imgMat) {
         var detections = photonDetector.detect(imgMat);
         // manually do corner refinement ourselves
         if (params.useCornerRefinement) {
@@ -155,5 +222,6 @@ public class ArucoDetectionPipe
     public void release() {
         photonDetector.release();
         cornersMat.release();
+        poseEstimator.release();
     }
 }
