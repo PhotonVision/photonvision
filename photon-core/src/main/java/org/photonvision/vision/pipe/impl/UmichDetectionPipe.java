@@ -19,6 +19,7 @@ package org.photonvision.vision.pipe.impl;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.photonvision.vision.apriltag.AprilTagFamily;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.pipe.CVPipe;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
@@ -29,10 +30,7 @@ public class UmichDetectionPipe
         extends CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> {
     private AprilTagDetector m_detector = new AprilTagDetector();
 
-    public UmichDetectionPipe() {
-        m_detector.addFamily("tag16h5");
-        m_detector.addFamily("tag36h11");
-    }
+    private AprilTagFamily configuredFamily;
 
     @Override
     protected List<AprilTagDetection> process(Frame frame) {
@@ -77,8 +75,11 @@ public class UmichDetectionPipe
 
         m_detector.setConfig(config);
         m_detector.setQuadThresholdParameters(quadParams);
-        m_detector.clearFamilies();
-        m_detector.addFamily(settings.tagFamily.getNativeName());
+        if (configuredFamily != settings.tagFamily) {
+            m_detector.clearFamilies();
+            m_detector.addFamily(settings.tagFamily.getNativeName());
+            configuredFamily = settings.tagFamily;
+        }
 
         super.setParams(settings);
     }
