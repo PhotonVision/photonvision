@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.UnaryOperator;
 import org.opencv.core.Mat;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.objdetect.Objdetect;
@@ -53,7 +52,6 @@ import org.photonvision.vision.target.TrackedTarget.TargetCalculationParameters;
 import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.CoordinateSystem;
 import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.util.Units;
 import org.wpilib.vision.apriltag.AprilTagDetection;
@@ -283,8 +281,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                             MathUtils.convertApriltagtoOpenCV(rawPose.pose2),
                                             rawPose.error1,
                                             rawPose.error2);
-                                },
-                                pose -> pose));
+                                }));
             }
         } else {
             CVPipeResult<List<AprilTagDetection>> tagDetectionPipeResult =
@@ -335,13 +332,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                 settings,
                                 multiTagResult,
                                 field,
-                                detection -> singleTagPoseEstimatorPipe.run(detection).output,
-                                pose ->
-                                        // (AprilTag expects Z axis going into tag)
-                                        new Transform3d(
-                                                pose.getTranslation(),
-                                                new Rotation3d(0, Math.PI, 0)
-                                                        .rotateBy(pose.getRotation()))));
+                                detection -> singleTagPoseEstimatorPipe.run(detection).output));
             }
         }
 
@@ -377,16 +368,13 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
      * @param field the field layout, used to look up tag poses for multi-target fallbacks
      * @param estimatePose per-detection pose estimator (also accumulates pipe nanos into {@code
      *     sumPipeNanosElapsed})
-     * @param poseAdjust applied to each final camera-to-tag pose before wrapping in {@link
-     *     AprilTagPoseEstimate}; identity for Aruco, AprilTag-specific Z correction for AprilTag
      */
     private List<TrackedTarget> processSingleTagDetections(
             List<AprilTagDetection> detections,
             AprilTagPipelineSettings settings,
             Optional<MultiTargetPNPResult> multiTagResult,
             Field field,
-            java.util.function.Function<AprilTagDetection, AprilTagPoseEstimate> estimatePose,
-            UnaryOperator<Transform3d> poseAdjust) {
+            java.util.function.Function<AprilTagDetection, AprilTagPoseEstimate> estimatePose) {
         List<TrackedTarget> targets = new ArrayList<>();
         // TODO global state again ew
         // var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
@@ -412,14 +400,15 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                             new Transform3d(
                                     new Pose3d().plus(multiTagResult.get().estimatedPose.best),
                                     tagPose.get());
-                    // match expected OpenCV coordinate system
-                    camToTag =
-                            CoordinateSystem.convert(
-                                    camToTag, CoordinateSystem.NWU(), CoordinateSystem.EDN());
-
-                    tagPoseEstimate =
-                            new AprilTagPoseEstimate(
-                                    poseAdjust.apply(camToTag), poseAdjust.apply(camToTag), 0, 0);
+                    // Match the AprilTag estimator's convention: EDN with tag Z pointing inward.
+                    // TrackedTarget reverses the tag Z correction when it builds the OpenCV pose.
+                    var detectorPose =
+                            MathUtils.convertApriltagtoOpenCV(
+                                    CoordinateSystem.convert(
+                                            camToTag,
+                                            CoordinateSystem.NWU(),
+                                            CoordinateSystem.EDN()));
+                    tagPoseEstimate = new AprilTagPoseEstimate(detectorPose, detectorPose, 0, 0);
                 }
             }
 

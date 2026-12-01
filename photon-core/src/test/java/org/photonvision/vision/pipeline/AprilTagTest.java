@@ -19,18 +19,39 @@ package org.photonvision.vision.pipeline;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.opencv.core.Core;
+import org.opencv.core.CvType;
+import org.opencv.core.Mat;
+import org.opencv.core.Scalar;
+import org.opencv.core.Size;
+import org.opencv.objdetect.Objdetect;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.util.TestUtils;
 import org.photonvision.vision.apriltag.AprilTagFamily;
+import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
+import org.photonvision.vision.calibration.CameraLensModel;
+import org.photonvision.vision.calibration.JsonMatOfDouble;
 import org.photonvision.vision.camera.QuirkyCamera;
+import org.photonvision.vision.frame.Frame;
+import org.photonvision.vision.frame.FrameStaticProperties;
+import org.photonvision.vision.frame.FrameThresholdType;
 import org.photonvision.vision.frame.provider.FileFrameProvider;
+import org.photonvision.vision.opencv.CVMat;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.target.TargetModel;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.FieldTag;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.util.Units;
 
 public class AprilTagTest {
     @BeforeEach
@@ -184,5 +205,122 @@ public class AprilTagTest {
                 }
             }
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"AprilTag, false", "Aruco, false", "Aruco, true"})
+    public void testMultiTagPreservesTagOrientation(
+            FiducialAlgorithm algorithm, boolean doSingleTargetAlways) {
+        int width = 640;
+        int height = 480;
+        int focalLength = 800;
+        int markerSize = 81; // The first and last pixels span 80 px.
+        double tagDistance = Units.inchesToMeters(6.5) * focalLength / (markerSize - 1);
+        double metersPerPixel = tagDistance / focalLength;
+        int[] centerXs = {200, 440};
+        int[] centerYs = {200, 280};
+        var facingCamera = new Rotation3d(0, 0, Math.PI);
+        var tags =
+                List.of(
+                        new FieldTag(
+                                0,
+                                new Pose3d(
+                                        tagDistance,
+                                        (width / 2 - centerXs[0]) * metersPerPixel,
+                                        (height / 2 - centerYs[0]) * metersPerPixel,
+                                        facingCamera)),
+                        new FieldTag(
+                                1,
+                                new Pose3d(
+                                        tagDistance,
+                                        (width / 2 - centerXs[1]) * metersPerPixel,
+                                        (height / 2 - centerYs[1]) * metersPerPixel,
+                                        facingCamera)));
+        var field = new Field("test", "", "", null, 10, 10, "FRC", tags);
+        var config = ConfigProvider.getInstance().getConfig();
+        var previousField = config.getFieldLayout();
+        config.setFieldLayout(field);
+
+        try (var calibration =
+                        new CameraCalibrationCoefficients(
+                                new Size(width, height),
+                                new JsonMatOfDouble(
+                                        3,
+                                        3,
+                                        new double[] {
+                                            focalLength,
+                                            0,
+                                            width / 2.0,
+                                            0,
+                                            focalLength,
+                                            height / 2.0,
+                                            0,
+                                            0,
+                                            1
+                                        }),
+                                new JsonMatOfDouble(1, 8, new double[8]),
+                                new double[0],
+                                List.of(),
+                                new Size(),
+                                1,
+                                CameraLensModel.LENSMODEL_OPENCV,
+                                null);
+                var pipeline = new AprilTagPipeline()) {
+            var settings = pipeline.getSettings();
+            settings.algorithm = algorithm;
+            settings.tagFamily = AprilTagFamily.kTag36h11;
+            settings.solvePNPEnabled = true;
+            settings.doMultiTarget = true;
+            settings.doSingleTargetAlways = doSingleTargetAlways;
+
+            var image = new Mat(height, width, CvType.CV_8UC1, new Scalar(255));
+            var marker = new Mat();
+            var dictionary = Objdetect.getPredefinedDictionary(Objdetect.DICT_APRILTAG_36h11);
+            for (int id = 0; id < tags.size(); id++) {
+                Objdetect.generateImageMarker(dictionary, id, markerSize, marker, 1);
+                // OpenCV generates these codes upside down relative to printed AprilTags.
+                Core.flip(marker, marker, -1);
+                int left = centerXs[id] - markerSize / 2;
+                int top = centerYs[id] - markerSize / 2;
+                var region = image.submat(top, top + markerSize, left, left + markerSize);
+                marker.copyTo(region);
+                region.release();
+            }
+            marker.release();
+
+            var frame =
+                    new Frame(
+                            0,
+                            new CVMat(),
+                            new CVMat(image),
+                            FrameThresholdType.GREYSCALE,
+                            new FrameStaticProperties(width, height, 0, calibration));
+            try (var result = pipeline.run(frame, QuirkyCamera.DefaultCamera)) {
+                var cameraPose = result.multiTagResult.orElseThrow().estimatedPose.best;
+                assertEquals(0, cameraPose.getTranslation().getNorm(), 0.03, "Camera position");
+                assertEquals(0, angleError(cameraPose.getRotation()), 0.03, "Camera orientation");
+                assertEquals(tags.size(), result.targets.size());
+                for (var target : result.targets) {
+                    var expected = field.getTagPose(target.getFiducialId()).orElseThrow();
+                    var actual = target.getBestCameraToTarget3d();
+                    assertEquals(
+                            0,
+                            expected.getTranslation().getDistance(actual.getTranslation()),
+                            0.03,
+                            "Tag position");
+                    assertEquals(
+                            0,
+                            angleError(expected.getRotation().relativeTo(actual.getRotation())),
+                            0.05,
+                            "Tag orientation");
+                }
+            }
+        } finally {
+            config.setFieldLayout(previousField);
+        }
+    }
+
+    private static double angleError(Rotation3d delta) {
+        return Math.IEEEremainder(delta.getAngle(), 2 * Math.PI);
     }
 }

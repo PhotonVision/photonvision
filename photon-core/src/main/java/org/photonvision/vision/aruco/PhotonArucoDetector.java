@@ -72,8 +72,9 @@ public class PhotonArucoDetector implements Releasable {
             // each detection has a Mat of corners
             Mat cornerMat = cornerMats.get(i);
 
-            // ArUco detection returns corners (BR, BL, TL, TR).
-            // For parity with AprilTags and photonlib, we want (BL, BR, TR, TL).
+            // OpenCV starts at its dictionary's top-left corner. The OpenCV AprilTag dictionaries
+            // are rotated 180 degrees from native AprilTags, so this is (BR, BL, TL, TR) in the
+            // physical AprilTag's frame. Reorder to (BL, BR, TR, TL) for photonlib.
             double[] xCorners = {
                 cornerMat.get(0, 1)[0],
                 cornerMat.get(0, 0)[0],
