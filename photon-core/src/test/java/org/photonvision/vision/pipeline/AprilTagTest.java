@@ -207,6 +207,34 @@ public class AprilTagTest {
         }
     }
 
+    @Test
+    public void testSwitchDetectorWithoutCalibration() {
+        try (var pipeline = new AprilTagPipeline();
+                var frameProvider =
+                        new FileFrameProvider(
+                                TestUtils.getApriltagImagePath(
+                                        TestUtils.ApriltagTestImages.kTag1_640_480, false),
+                                TestUtils.WPI2020Image.FOV)) {
+            frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
+            var settings = pipeline.getSettings();
+            settings.decisionMargin = Integer.MAX_VALUE; // Only the AprilTag detector uses this limit.
+            settings.solvePNPEnabled = true;
+
+            try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
+                assertEquals(0, result.targets.size());
+            }
+            settings.algorithm = FiducialAlgorithm.Aruco;
+            try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
+                assertEquals(1, result.targets.size());
+                assertEquals(1, result.targets.getFirst().getFiducialId());
+            }
+            settings.algorithm = FiducialAlgorithm.AprilTag;
+            try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
+                assertEquals(0, result.targets.size());
+            }
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"AprilTag, false", "Aruco, false", "Aruco, true"})
     public void testMultiTagPreservesTagOrientation(
@@ -268,6 +296,9 @@ public class AprilTagTest {
                 var pipeline = new AprilTagPipeline()) {
             var settings = pipeline.getSettings();
             settings.algorithm = algorithm;
+            if (algorithm == FiducialAlgorithm.Aruco) {
+                settings.decisionMargin = Integer.MAX_VALUE;
+            }
             settings.tagFamily = AprilTagFamily.kTag36h11;
             settings.solvePNPEnabled = true;
             settings.doMultiTarget = true;

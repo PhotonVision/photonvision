@@ -292,6 +292,8 @@ export interface AprilTagPipelineSettings extends PipelineSettings {
   debugThreshold: boolean;
 
   useCornerRefinement: boolean;
+  refineNumIterations: number;
+  refineMinErrorPx: number;
 
   useAruco3: boolean;
   aruco3MinMarkerSideRatio: number;
@@ -326,6 +328,8 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   threshConstant: 10,
   debugThreshold: false,
   useCornerRefinement: true,
+  refineNumIterations: 30,
+  refineMinErrorPx: 0.005,
   useAruco3: false,
   aruco3MinMarkerSideRatio: 0.02,
   aruco3MinCanonicalImgSide: 32

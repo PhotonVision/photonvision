@@ -24,7 +24,7 @@ const interactiveCols = computed(() =>
     <pv-select
       :model-value="algorithm"
       label="Algorithm"
-      tooltip="Fiducial detection algorithm used by this pipeline. Switching algorithms overwrites this pipeline's settings with their defaults."
+      tooltip="Fiducial detection algorithm used by this pipeline. Switching algorithms preserves this pipeline's settings."
       :items="[
         { name: 'AprilTag', value: FiducialAlgorithm.AprilTag },
         { name: 'ArUco', value: FiducialAlgorithm.Aruco }

@@ -58,10 +58,9 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
     private final AprilTagPoseEstimatorPipe umichPoseEstimatorPipe =
             new AprilTagPoseEstimatorPipe();
     private final ArucoPoseEstimatorPipe arucoPoseEstimatorPipe = new ArucoPoseEstimatorPipe();
-    private CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> detectionPipe =
-            umichDetectionPipe;
+    private CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> detectionPipe;
     private CVPipe<AprilTagDetection, AprilTagPoseEstimate, PoseEstimatorPipeParams>
-            poseEstimatorPipe = umichPoseEstimatorPipe;
+            poseEstimatorPipe;
     private final MultiTargetPNPPipe multiTagPNPPipe = new MultiTargetPNPPipe();
     private final CalculateFPSPipe calculateFPSPipe = new CalculateFPSPipe();
 
@@ -82,32 +81,30 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         // Sanitize thread count - not supported to have fewer than 1 threads.
         settings.threads = Math.max(1, settings.threads);
 
+        detectionPipe =
+                switch (settings.algorithm) {
+                    case AprilTag -> umichDetectionPipe;
+                    case Aruco -> arucoDetectionPipe;
+                };
+        detectionPipe.setParams(settings);
+
         var calibration = frameStaticProperties.cameraCalibration;
-        if (calibration == null) return;
-        var cameraMatrix = calibration.getCameraIntrinsicsMat();
-        if (cameraMatrix == null || cameraMatrix.rows() == 0) return;
+        var cameraMatrix = calibration == null ? null : calibration.getCameraIntrinsicsMat();
+        if (cameraMatrix == null || cameraMatrix.rows() == 0) {
+            poseEstimatorPipe = null;
+            return;
+        }
 
         boolean isTag16h5 = settings.tagFamily == AprilTagFamily.kTag16h5;
         double tagWidth = Units.inchesToMeters(isTag16h5 ? 6 : 6.5);
         var tagModel = isTag16h5 ? TargetModel.kAprilTag16h5 : TargetModel.kAprilTag36h11;
-        var poseParams = new PoseEstimatorPipeParams(calibration, tagWidth, settings.numIterations);
-
-        switch (settings.algorithm) {
-            case FiducialAlgorithm.Aruco:
-                {
-                    detectionPipe = arucoDetectionPipe;
-                    poseEstimatorPipe = arucoPoseEstimatorPipe;
-                }
-            case FiducialAlgorithm.AprilTag:
-            default:
-                {
-                    detectionPipe = umichDetectionPipe;
-                    poseEstimatorPipe = umichPoseEstimatorPipe;
-                }
-        }
-
-        detectionPipe.setParams(settings);
-        poseEstimatorPipe.setParams(poseParams);
+        poseEstimatorPipe =
+                switch (settings.algorithm) {
+                    case AprilTag -> umichPoseEstimatorPipe;
+                    case Aruco -> arucoPoseEstimatorPipe;
+                };
+        poseEstimatorPipe.setParams(
+                new PoseEstimatorPipeParams(calibration, tagWidth, settings.numIterations));
 
         var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
         multiTagPNPPipe.setParams(new MultiTargetPNPPipeParams(calibration, field, tagModel));
@@ -128,14 +125,15 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 new TargetCalculationParameters(
                         false, null, null, null, null, frameStaticProperties);
 
-        if (!settings.solvePNPEnabled || settings.doMultiTarget) {
+        boolean solvePNP = settings.solvePNPEnabled && poseEstimatorPipe != null;
+        if (!solvePNP || settings.doMultiTarget) {
             for (var detection : detections) {
                 targetList.add(new TrackedTarget(detection, null, targetParams));
             }
         }
 
         Optional<MultiTargetPNPResult> multiTagResult = Optional.empty();
-        if (settings.solvePNPEnabled && settings.doMultiTarget) {
+        if (solvePNP && settings.doMultiTarget) {
             var multiTagOutput = multiTagPNPPipe.run(targetList);
             pipeNanosElapsed += multiTagOutput.nanosElapsed;
             multiTagResult = multiTagOutput.output;
@@ -143,7 +141,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
             targetList.clear();
         }
 
-        if (settings.solvePNPEnabled) {
+        if (solvePNP) {
             var multiTag = multiTagResult.orElse(null);
             var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
 
