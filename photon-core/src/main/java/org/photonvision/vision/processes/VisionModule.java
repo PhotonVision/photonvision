@@ -859,7 +859,20 @@ public class VisionModule implements AutoCloseable {
 
     public void removeCalibrationFromConfig(Size resolution) {
         if (resolution != null) {
-            visionSource.getSettables().removeCalibration(resolution);
+            var settables = visionSource.getSettables();
+            var videoModes = settables.getAllVideoModes();
+            for (var pipelineSettings : pipelineManager.userPipelineSettings) {
+                if (pipelineSettings instanceof AdvancedPipelineSettings settings) {
+                    int index = settings.cameraVideoModeIndex;
+                    if (index >= 0 && index < videoModes.size()) {
+                        var mode = videoModes.get(index);
+                        if (mode.width == resolution.width && mode.height == resolution.height) {
+                            settings.solvePNPEnabled = false;
+                        }
+                    }
+                }
+            }
+            settables.removeCalibration(resolution);
         } else {
             logger.error("Got null size?");
         }
