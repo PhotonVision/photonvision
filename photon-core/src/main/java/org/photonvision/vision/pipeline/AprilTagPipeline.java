@@ -30,11 +30,14 @@ import org.photonvision.targeting.MultiTargetPNPResult;
 import org.photonvision.vision.apriltag.AprilTagFamily;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.frame.FrameThresholdType;
-import org.photonvision.vision.pipe.impl.AprilTagDetectionPipe;
+import org.photonvision.vision.pipe.CVPipe;
+import org.photonvision.vision.pipe.impl.AprilTagPoseEstimatorPipe;
 import org.photonvision.vision.pipe.impl.ArucoDetectionPipe;
+import org.photonvision.vision.pipe.impl.ArucoPoseEstimatorPipe;
 import org.photonvision.vision.pipe.impl.CalculateFPSPipe;
 import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe;
 import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe.MultiTargetPNPPipeParams;
+import org.photonvision.vision.pipe.impl.PoseEstimatorPipeParams;
 import org.photonvision.vision.pipe.impl.UmichDetectionPipe;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.target.TrackedTarget;
@@ -44,6 +47,7 @@ import org.wpilib.math.geometry.CoordinateSystem;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.util.Units;
+import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
 public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipelineSettings> {
@@ -51,7 +55,13 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
     private final UmichDetectionPipe umichDetectionPipe = new UmichDetectionPipe();
     private final ArucoDetectionPipe arucoDetectionPipe = new ArucoDetectionPipe();
-    private AprilTagDetectionPipe<?> detectionPipe;
+    private final AprilTagPoseEstimatorPipe umichPoseEstimatorPipe =
+            new AprilTagPoseEstimatorPipe();
+    private final ArucoPoseEstimatorPipe arucoPoseEstimatorPipe = new ArucoPoseEstimatorPipe();
+    private CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> detectionPipe =
+            umichDetectionPipe;
+    private CVPipe<AprilTagDetection, AprilTagPoseEstimate, PoseEstimatorPipeParams>
+            poseEstimatorPipe = umichPoseEstimatorPipe;
     private final MultiTargetPNPPipe multiTagPNPPipe = new MultiTargetPNPPipe();
     private final CalculateFPSPipe calculateFPSPipe = new CalculateFPSPipe();
 
@@ -71,11 +81,6 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
     protected void setPipeParamsImpl() {
         // Sanitize thread count - not supported to have fewer than 1 threads.
         settings.threads = Math.max(1, settings.threads);
-        detectionPipe =
-                settings.algorithm == FiducialAlgorithm.Aruco
-                        ? arucoDetectionPipe
-                        : umichDetectionPipe;
-        detectionPipe.configure(settings);
 
         var calibration = frameStaticProperties.cameraCalibration;
         if (calibration == null) return;
@@ -85,7 +90,24 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         boolean isTag16h5 = settings.tagFamily == AprilTagFamily.kTag16h5;
         double tagWidth = Units.inchesToMeters(isTag16h5 ? 6 : 6.5);
         var tagModel = isTag16h5 ? TargetModel.kAprilTag16h5 : TargetModel.kAprilTag36h11;
-        detectionPipe.configurePoseEstimator(settings, calibration, tagWidth);
+        var poseParams = new PoseEstimatorPipeParams(calibration, tagWidth, settings.numIterations);
+
+        switch (settings.algorithm) {
+            case FiducialAlgorithm.Aruco:
+                {
+                    detectionPipe = arucoDetectionPipe;
+                    poseEstimatorPipe = arucoPoseEstimatorPipe;
+                }
+            case FiducialAlgorithm.AprilTag:
+            default:
+                {
+                    detectionPipe = umichDetectionPipe;
+                    poseEstimatorPipe = umichPoseEstimatorPipe;
+                }
+        }
+
+        detectionPipe.setParams(settings);
+        poseEstimatorPipe.setParams(poseParams);
 
         var field = ConfigProvider.getInstance().getConfig().getFieldLayout();
         multiTagPNPPipe.setParams(new MultiTargetPNPPipeParams(calibration, field, tagModel));
@@ -130,7 +152,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                 if (settings.doSingleTargetAlways
                         || multiTag == null
                         || !multiTag.fiducialIDsUsed.contains((short) detection.getId())) {
-                    var poseResult = detectionPipe.estimatePose(detection);
+                    var poseResult = poseEstimatorPipe.run(detection);
                     pipeNanosElapsed += poseResult.nanosElapsed;
                     pose = poseResult.output;
                 }
@@ -180,6 +202,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
     public void release() {
         umichDetectionPipe.release();
         arucoDetectionPipe.release();
+        umichPoseEstimatorPipe.release();
+        arucoPoseEstimatorPipe.release();
         multiTagPNPPipe.release();
         calculateFPSPipe.release();
         super.release();

@@ -20,7 +20,6 @@ package org.photonvision.vision.pipe.impl;
 import org.opencv.calib3d.Calib3d;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
-import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.pipe.CVPipe;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
@@ -28,10 +27,7 @@ import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator.Config;
 
 public class AprilTagPoseEstimatorPipe
-        extends CVPipe<
-                AprilTagDetection,
-                AprilTagPoseEstimate,
-                AprilTagPoseEstimatorPipe.AprilTagPoseEstimatorPipeParams> {
+        extends CVPipe<AprilTagDetection, AprilTagPoseEstimate, PoseEstimatorPipeParams> {
     private final AprilTagPoseEstimator m_poseEstimator =
             new AprilTagPoseEstimator(new AprilTagPoseEstimator.Config(0, 0, 0, 0, 0));
 
@@ -80,13 +76,22 @@ public class AprilTagPoseEstimatorPipe
                         in.getCenterY(),
                         fixedCorners);
 
-        return m_poseEstimator.estimateOrthogonalIteration(corrected, params.nIters());
+        return m_poseEstimator.estimateOrthogonalIteration(corrected, params.numIterations());
     }
 
     @Override
-    public void setParams(AprilTagPoseEstimatorPipe.AprilTagPoseEstimatorPipeParams newParams) {
-        if (this.params == null || !this.params.config().equals(newParams.config())) {
-            m_poseEstimator.setConfig(newParams.config());
+    public void setParams(PoseEstimatorPipeParams newParams) {
+        if (this.params == null
+                || !this.params.calibration().equals(newParams.calibration())
+                || this.params.tagWidth() != newParams.tagWidth()) {
+            var cameraMatrix = newParams.calibration().getCameraIntrinsicsMat();
+            m_poseEstimator.setConfig(
+                    new Config(
+                            newParams.tagWidth(),
+                            cameraMatrix.get(0, 0)[0],
+                            cameraMatrix.get(1, 1)[0],
+                            cameraMatrix.get(0, 2)[0],
+                            cameraMatrix.get(1, 2)[0]));
         }
 
         super.setParams(newParams);
@@ -96,7 +101,4 @@ public class AprilTagPoseEstimatorPipe
     public void release() {
         cornersMat.release();
     }
-
-    public static record AprilTagPoseEstimatorPipeParams(
-            Config config, CameraCalibrationCoefficients calibration, int nIters) {}
 }

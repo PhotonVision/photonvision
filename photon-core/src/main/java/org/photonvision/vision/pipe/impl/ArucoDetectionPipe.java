@@ -18,24 +18,20 @@
 package org.photonvision.vision.pipe.impl;
 
 import java.util.List;
-import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
 import org.opencv.core.Size;
 import org.opencv.core.TermCriteria;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.objdetect.Objdetect;
-import org.photonvision.common.util.math.MathUtils;
 import org.photonvision.vision.aruco.PhotonArucoDetector;
-import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.frame.Frame;
-import org.photonvision.vision.pipe.impl.ArucoPoseEstimatorPipe.ArucoPoseEstimatorPipeParams;
+import org.photonvision.vision.pipe.CVPipe;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.wpilib.vision.apriltag.AprilTagDetection;
-import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
-public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipeParams> {
-    private final ArucoPoseEstimatorPipe poseEstimator = new ArucoPoseEstimatorPipe();
+public class ArucoDetectionPipe
+        extends CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> {
     // ArucoDetector wrapper class
     private final PhotonArucoDetector photonDetector = new PhotonArucoDetector();
 
@@ -44,65 +40,16 @@ public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipe
     // Ratio multiplied with max marker diagonal length and added to refinement window size
     private static final double kRefineWindowMarkerRatio = 0.03;
 
+    // Detector configuration derived from the pipeline settings
+    private ArucoDetectionPipeParams config;
+
     private final MatOfPoint2f cornersMat = new MatOfPoint2f();
-    private boolean debugThreshold;
 
     @Override
-    public void configure(AprilTagPipelineSettings settings) {
-        var newParams = new ArucoDetectionPipeParams();
-        newParams.tagFamily =
-                switch (settings.tagFamily) {
-                    case kTag36h11 -> Objdetect.DICT_APRILTAG_36h11;
-                    case kTag16h5 -> Objdetect.DICT_APRILTAG_16h5;
-                };
-
-        newParams.threshMinSize = Math.max(3, settings.threshWinSizes.getFirst());
-        settings.threshWinSizes.setFirst(newParams.threshMinSize);
-        newParams.threshStepSize = Math.max(2, settings.threshStepSize);
-        settings.threshStepSize = newParams.threshStepSize;
-        newParams.threshMaxSize =
-                Math.max(newParams.threshMinSize, settings.threshWinSizes.getSecond());
-        settings.threshWinSizes.setSecond(newParams.threshMaxSize);
-        newParams.threshConstant = settings.threshConstant;
-
-        newParams.useCornerRefinement = settings.useCornerRefinement;
-        newParams.refinementMaxIterations = settings.refineNumIterations;
-        newParams.refinementMinErrorPx = settings.refineMinErrorPx;
-        newParams.useAruco3 = settings.useAruco3;
-        newParams.aruco3MinMarkerSideRatio = settings.aruco3MinMarkerSideRatio;
-        newParams.aruco3MinCanonicalImgSide = settings.aruco3MinCanonicalImgSide;
-        setParams(newParams);
-        debugThreshold = settings.debugThreshold;
-    }
-
-    @Override
-    public void configurePoseEstimator(
-            AprilTagPipelineSettings settings,
-            CameraCalibrationCoefficients calibration,
-            double tagWidth) {
-        poseEstimator.setParams(new ArucoPoseEstimatorPipeParams(calibration, tagWidth));
-    }
-
-    @Override
-    public CVPipeResult<AprilTagPoseEstimate> estimatePose(AprilTagDetection detection) {
-        var result = poseEstimator.run(detection);
-        var pose = result.output;
-        // The estimator returns OpenCV poses. Convert to the AprilTag convention so
-        // TrackedTarget's inverse conversion restores the original poses.
-        result.output =
-                new AprilTagPoseEstimate(
-                        MathUtils.convertApriltagtoOpenCV(pose.pose1),
-                        MathUtils.convertApriltagtoOpenCV(pose.pose2),
-                        pose.error1,
-                        pose.error2);
-        return result;
-    }
-
-    @Override
-    public CVPipeResult<List<AprilTagDetection>> run(Frame frame) {
+    protected List<AprilTagDetection> process(Frame frame) {
         // Draw the first thresholding step to the color image, outside detection timing.
-        if (debugThreshold) {
-            int windowSize = params.threshMinSize;
+        if (config.debugThreshold) {
+            int windowSize = config.threshMinSize;
             if (windowSize % 2 == 0) windowSize++;
             Imgproc.adaptiveThreshold(
                     frame.processedImage.getMat(),
@@ -111,16 +58,13 @@ public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipe
                     Imgproc.ADAPTIVE_THRESH_MEAN_C,
                     Imgproc.THRESH_BINARY_INV,
                     windowSize,
-                    params.threshConstant);
+                    config.threshConstant);
         }
-        return super.run(frame);
-    }
-
-    @Override
-    protected List<AprilTagDetection> detect(Mat imgMat) {
+        var imgMat = frame.processedImage.getMat();
+        if (imgMat.empty()) return List.of();
         var detections = photonDetector.detect(imgMat);
         // manually do corner refinement ourselves
-        if (params.useCornerRefinement) {
+        if (config.useCornerRefinement) {
             for (int detIdx = 0; detIdx < detections.length; detIdx++) {
                 var detection = detections[detIdx];
                 double[] xCorners = new double[4];
@@ -156,7 +100,7 @@ public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipe
                 cornersMat.fromArray(cornerPoints);
                 var criteria =
                         new TermCriteria(
-                                3, params.refinementMaxIterations, params.refinementMinErrorPx);
+                                3, config.refinementMaxIterations, config.refinementMinErrorPx);
                 Imgproc.cornerSubPix(
                         imgMat, cornersMat, halfWindowSize, new Size(-1, -1), criteria);
                 cornerPoints = cornersMat.toArray();
@@ -188,30 +132,54 @@ public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipe
     }
 
     @Override
-    public void setParams(ArucoDetectionPipeParams newParams) {
-        if (this.params == null || !this.params.equals(newParams)) {
-            System.out.println("Changing tag family to " + newParams.tagFamily);
+    public void setParams(AprilTagPipelineSettings settings) {
+        var newConfig = new ArucoDetectionPipeParams();
+        newConfig.tagFamily =
+                switch (settings.tagFamily) {
+                    case kTag36h11 -> Objdetect.DICT_APRILTAG_36h11;
+                    case kTag16h5 -> Objdetect.DICT_APRILTAG_16h5;
+                };
+
+        newConfig.threshMinSize = Math.max(3, settings.threshWinSizes.getFirst());
+        settings.threshWinSizes.setFirst(newConfig.threshMinSize);
+        newConfig.threshStepSize = Math.max(2, settings.threshStepSize);
+        settings.threshStepSize = newConfig.threshStepSize;
+        newConfig.threshMaxSize =
+                Math.max(newConfig.threshMinSize, settings.threshWinSizes.getSecond());
+        settings.threshWinSizes.setSecond(newConfig.threshMaxSize);
+        newConfig.threshConstant = settings.threshConstant;
+
+        newConfig.useCornerRefinement = settings.useCornerRefinement;
+        newConfig.refinementMaxIterations = settings.refineNumIterations;
+        newConfig.refinementMinErrorPx = settings.refineMinErrorPx;
+        newConfig.useAruco3 = settings.useAruco3;
+        newConfig.aruco3MinMarkerSideRatio = settings.aruco3MinMarkerSideRatio;
+        newConfig.aruco3MinCanonicalImgSide = settings.aruco3MinCanonicalImgSide;
+        newConfig.debugThreshold = settings.debugThreshold;
+
+        if (config == null || !config.equals(newConfig)) {
             photonDetector
                     .getDetector()
-                    .setDictionary(Objdetect.getPredefinedDictionary(newParams.tagFamily));
+                    .setDictionary(Objdetect.getPredefinedDictionary(newConfig.tagFamily));
             var detectParams = photonDetector.getParams();
 
-            detectParams.set_adaptiveThreshWinSizeMin(newParams.threshMinSize);
-            detectParams.set_adaptiveThreshWinSizeStep(newParams.threshStepSize);
-            detectParams.set_adaptiveThreshWinSizeMax(newParams.threshMaxSize);
-            detectParams.set_adaptiveThreshConstant(newParams.threshConstant);
+            detectParams.set_adaptiveThreshWinSizeMin(newConfig.threshMinSize);
+            detectParams.set_adaptiveThreshWinSizeStep(newConfig.threshStepSize);
+            detectParams.set_adaptiveThreshWinSizeMax(newConfig.threshMaxSize);
+            detectParams.set_adaptiveThreshConstant(newConfig.threshConstant);
 
-            detectParams.set_errorCorrectionRate(newParams.errorCorrectionRate);
+            detectParams.set_errorCorrectionRate(newConfig.errorCorrectionRate);
 
-            detectParams.set_useAruco3Detection(newParams.useAruco3);
-            detectParams.set_minSideLengthCanonicalImg(newParams.aruco3MinCanonicalImgSide);
+            detectParams.set_useAruco3Detection(newConfig.useAruco3);
+            detectParams.set_minSideLengthCanonicalImg(newConfig.aruco3MinCanonicalImgSide);
             detectParams.set_minMarkerLengthRatioOriginalImg(
-                    (float) newParams.aruco3MinMarkerSideRatio);
+                    (float) newConfig.aruco3MinMarkerSideRatio);
 
             photonDetector.setParams(detectParams);
         }
 
-        super.setParams(newParams);
+        config = newConfig;
+        super.setParams(settings);
     }
 
     public PhotonArucoDetector getPhotonDetector() {
@@ -222,6 +190,5 @@ public class ArucoDetectionPipe extends AprilTagDetectionPipe<ArucoDetectionPipe
     public void release() {
         photonDetector.release();
         cornersMat.release();
-        poseEstimator.release();
     }
 }

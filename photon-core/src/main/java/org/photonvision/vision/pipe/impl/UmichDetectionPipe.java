@@ -19,23 +19,15 @@ package org.photonvision.vision.pipe.impl;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.opencv.core.Mat;
-import org.photonvision.vision.apriltag.AprilTagFamily;
-import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
-import org.photonvision.vision.pipe.impl.AprilTagPoseEstimatorPipe.AprilTagPoseEstimatorPipeParams;
+import org.photonvision.vision.frame.Frame;
+import org.photonvision.vision.pipe.CVPipe;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagDetector;
-import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
-import org.wpilib.vision.apriltag.AprilTagPoseEstimator.Config;
 
 public class UmichDetectionPipe
-        extends AprilTagDetectionPipe<UmichDetectionPipe.UmichDetectionPipeParams> {
-    private final AprilTagPoseEstimatorPipe poseEstimator = new AprilTagPoseEstimatorPipe();
+        extends CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> {
     private AprilTagDetector m_detector = new AprilTagDetector();
-
-    private float decisionMargin = Float.NEGATIVE_INFINITY;
-    private int maxHamming = Integer.MAX_VALUE;
 
     public UmichDetectionPipe() {
         m_detector.addFamily("tag16h5");
@@ -43,7 +35,29 @@ public class UmichDetectionPipe
     }
 
     @Override
-    public void configure(AprilTagPipelineSettings settings) {
+    protected List<AprilTagDetection> process(Frame frame) {
+        var image = frame.processedImage.getMat();
+        if (image.empty()) return List.of();
+        if (m_detector == null) {
+            throw new RuntimeException("Apriltag detector was released!");
+        }
+
+        var detections = m_detector.detect(image);
+        if (detections == null || detections.length == 0) {
+            return List.of();
+        }
+
+        var accepted = new ArrayList<AprilTagDetection>(detections.length);
+        for (var detection : detections) {
+            if (detection.getDecisionMargin() < params.decisionMargin) continue;
+            if (detection.getHamming() > params.hammingDist) continue;
+            accepted.add(detection);
+        }
+        return accepted;
+    }
+
+    @Override
+    public void setParams(AprilTagPipelineSettings settings) {
         var config = new AprilTagDetector.Config();
         config.numThreads = settings.threads;
         config.refineEdges = settings.refineEdges;
@@ -61,73 +75,17 @@ public class UmichDetectionPipe
         quadParams.minWhiteBlackDiff = 5;
         quadParams.deglitch = false;
 
-        setParams(new UmichDetectionPipeParams(settings.tagFamily, config, quadParams));
-        decisionMargin = settings.decisionMargin;
-        maxHamming = settings.hammingDist;
-    }
+        m_detector.setConfig(config);
+        m_detector.setQuadThresholdParameters(quadParams);
+        m_detector.clearFamilies();
+        m_detector.addFamily(settings.tagFamily.getNativeName());
 
-    @Override
-    public void configurePoseEstimator(
-            AprilTagPipelineSettings settings,
-            CameraCalibrationCoefficients calibration,
-            double tagWidth) {
-        var cameraMatrix = calibration.getCameraIntrinsicsMat();
-        var cx = cameraMatrix.get(0, 2)[0];
-        var cy = cameraMatrix.get(1, 2)[0];
-        var fx = cameraMatrix.get(0, 0)[0];
-        var fy = cameraMatrix.get(1, 1)[0];
-        poseEstimator.setParams(
-                new AprilTagPoseEstimatorPipeParams(
-                        new Config(tagWidth, fx, fy, cx, cy), calibration, settings.numIterations));
-    }
-
-    @Override
-    public CVPipeResult<AprilTagPoseEstimate> estimatePose(AprilTagDetection detection) {
-        return poseEstimator.run(detection);
-    }
-
-    @Override
-    protected List<AprilTagDetection> detect(Mat image) {
-        if (m_detector == null) {
-            throw new RuntimeException("Apriltag detector was released!");
-        }
-
-        var detections = m_detector.detect(image);
-        if (detections == null || detections.length == 0) {
-            return List.of();
-        }
-
-        var accepted = new ArrayList<AprilTagDetection>(detections.length);
-        for (var detection : detections) {
-            if (detection.getDecisionMargin() < decisionMargin) continue;
-            if (detection.getHamming() > maxHamming) continue;
-            accepted.add(detection);
-        }
-        return accepted;
-    }
-
-    @Override
-    public void setParams(UmichDetectionPipeParams newParams) {
-        if (this.params == null || !this.params.equals(newParams)) {
-            m_detector.setConfig(newParams.detectorParams());
-            m_detector.setQuadThresholdParameters(newParams.quadParams());
-
-            m_detector.clearFamilies();
-            m_detector.addFamily(newParams.family().getNativeName());
-        }
-
-        super.setParams(newParams);
+        super.setParams(settings);
     }
 
     @Override
     public void release() {
         m_detector.close();
         m_detector = null;
-        poseEstimator.release();
     }
-
-    public static record UmichDetectionPipeParams(
-            AprilTagFamily family,
-            AprilTagDetector.Config detectorParams,
-            AprilTagDetector.QuadThresholdParameters quadParams) {}
 }

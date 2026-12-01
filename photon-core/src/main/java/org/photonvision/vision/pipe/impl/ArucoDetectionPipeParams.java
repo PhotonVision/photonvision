@@ -68,6 +68,9 @@ public class ArucoDetectionPipeParams {
     /** Minimum side length of the canonical image (marker after undoing perspective distortion). */
     public int aruco3MinCanonicalImgSide = 32;
 
+    /** Draw the first adaptive threshold step to the color image. */
+    public boolean debugThreshold = false;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -84,7 +87,8 @@ public class ArucoDetectionPipeParams {
                 && refinementMinErrorPx == that.refinementMinErrorPx
                 && useAruco3 == that.useAruco3
                 && aruco3MinMarkerSideRatio == that.aruco3MinMarkerSideRatio
-                && aruco3MinCanonicalImgSide == that.aruco3MinCanonicalImgSide;
+                && aruco3MinCanonicalImgSide == that.aruco3MinCanonicalImgSide
+                && debugThreshold == that.debugThreshold;
     }
 
     @Override
@@ -101,6 +105,7 @@ public class ArucoDetectionPipeParams {
                 refinementMinErrorPx,
                 useAruco3,
                 aruco3MinMarkerSideRatio,
-                aruco3MinCanonicalImgSide);
+                aruco3MinCanonicalImgSide,
+                debugThreshold);
     }
 }
