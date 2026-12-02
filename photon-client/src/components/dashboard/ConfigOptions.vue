@@ -5,7 +5,6 @@ import IconAlertCircleOutline from "~icons/mdi/alert-circle-outline";
 import type { PvTabItem } from "@/components/common/base/pv-tabs.vue";
 
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
-import { useStateStore } from "@/stores/StateStore";
 import InputTab from "@/components/dashboard/tabs/InputTab.vue";
 import ThresholdTab from "@/components/dashboard/tabs/ThresholdTab.vue";
 import ContoursTab from "@/components/dashboard/tabs/ContoursTab.vue";
@@ -16,7 +15,6 @@ import OutputTab from "@/components/dashboard/tabs/OutputTab.vue";
 import TargetsTab from "@/components/dashboard/tabs/TargetsTab.vue";
 import PnPTab from "@/components/dashboard/tabs/PnPTab.vue";
 import Map3DTab from "@/components/dashboard/tabs/Map3DTab.vue";
-import { PipelineType } from "@/types/PipelineTypes";
 import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import { useCustomBreakpoints } from "@/lib/Breakpoints";
 
@@ -41,13 +39,13 @@ const allTabs = Object.freeze({
 const selectedTabs = ref([0, 0, 0, 0]);
 const breakpoints = useCustomBreakpoints();
 const lgAndDown = breakpoints.smaller("xl");
-const xlAndDown = breakpoints.smaller("2xl");
-const xxlAndUp = breakpoints.greaterOrEqual("2xl");
+const xlAndDown = breakpoints.smaller("3xl");
+const xxlAndUp = breakpoints.greaterOrEqual("3xl");
 
 const getTabGroups = (): ConfigOption[][] => {
   if (lgAndDown.value || useCameraSettingsStore().isDriverMode) {
     return [Object.values(allTabs)];
-  } else if (xlAndDown.value || !useStateStore().sidebarFolded) {
+  } else if (xlAndDown.value) {
     return [
       [
         allTabs.inputTab,
@@ -103,17 +101,6 @@ const tabGroups = computed<ConfigOption[][]>(() => {
     .filter((it) => it.length); // Remove empty tab groups
 });
 
-// This boolean is used to satisfy type-checking requirements.
-const shouldUseWideSecondTabGroup = computed(() => {
-  const currentPipelineSettings = useCameraSettingsStore().currentPipelineSettings;
-
-  return (
-    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
-    currentPipelineSettings.doMultiTarget
-  );
-});
-
 const onBeforeTabUpdate = () => {
   // Force the current tab to the input tab on driver mode change
   if (useCameraSettingsStore().isDriverMode) {
@@ -151,10 +138,7 @@ const getTabItems = (tabGroupData: ConfigOption[]): PvTabItem<string>[] =>
       <div
         v-for="(tabGroupData, tabGroupIndex) in tabGroups"
         :key="tabGroupIndex"
-        :class="[
-          tabGroupIndex === 1 && shouldUseWideSecondTabGroup ? 'w-7/12' : 'flex-1',
-          tabGroupIndex !== tabGroups.length - 1 && 'pb-3 lg:pr-3 lg:pb-0'
-        ]"
+        :class="['min-w-0 flex-1', tabGroupIndex !== tabGroups.length - 1 && 'pb-3 lg:pr-3 lg:pb-0']"
         @vue:before-update="onBeforeTabUpdate"
       >
         <pv-card class="h-full">
