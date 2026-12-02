@@ -5,7 +5,6 @@ import IconAlertCircleOutline from "~icons/mdi/alert-circle-outline";
 import type { PvTabItem } from "@/components/common/base/pv-tabs.vue";
 
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
-import { useStateStore } from "@/stores/StateStore";
 import InputTab from "@/components/dashboard/tabs/InputTab.vue";
 import ThresholdTab from "@/components/dashboard/tabs/ThresholdTab.vue";
 import ContoursTab from "@/components/dashboard/tabs/ContoursTab.vue";
@@ -46,7 +45,7 @@ const xxlAndUp = breakpoints.greaterOrEqual("3xl");
 const getTabGroups = (): ConfigOption[][] => {
   if (lgAndDown.value || useCameraSettingsStore().isDriverMode) {
     return [Object.values(allTabs)];
-  } else if (xlAndDown.value || !useStateStore().sidebarFolded) {
+  } else if (xlAndDown.value) {
     return [
       [
         allTabs.inputTab,
