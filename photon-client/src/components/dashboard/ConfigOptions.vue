@@ -40,8 +40,8 @@ const allTabs = Object.freeze({
 const selectedTabs = ref([0, 0, 0, 0]);
 const breakpoints = useCustomBreakpoints();
 const lgAndDown = breakpoints.smaller("xl");
-const xlAndDown = breakpoints.smaller("2xl");
-const xxlAndUp = breakpoints.greaterOrEqual("2xl");
+const xlAndDown = breakpoints.smaller("3xl");
+const xxlAndUp = breakpoints.greaterOrEqual("3xl");
 
 const getTabGroups = (): ConfigOption[][] => {
   if (lgAndDown.value || useCameraSettingsStore().isDriverMode) {
@@ -139,10 +139,7 @@ const getTabItems = (tabGroupData: ConfigOption[]): PvTabItem<string>[] =>
       <div
         v-for="(tabGroupData, tabGroupIndex) in tabGroups"
         :key="tabGroupIndex"
-        :class="[
-          'min-w-0 flex-1',
-          tabGroupIndex !== tabGroups.length - 1 && 'pb-3 lg:pr-3 lg:pb-0'
-        ]"
+        :class="['min-w-0 flex-1', tabGroupIndex !== tabGroups.length - 1 && 'pb-3 lg:pr-3 lg:pb-0']"
         @vue:before-update="onBeforeTabUpdate"
       >
         <pv-card class="h-full">
