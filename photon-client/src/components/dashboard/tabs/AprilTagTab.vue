@@ -26,7 +26,7 @@ const interactiveCols = computed(() =>
       label="Algorithm"
       tooltip="Fiducial detection algorithm used by this pipeline. Switching algorithms preserves this pipeline's settings."
       :items="[
-        { name: 'AprilTag', value: FiducialAlgorithm.AprilTag },
+        { name: 'UMich', value: FiducialAlgorithm.Umich },
         { name: 'ArUco', value: FiducialAlgorithm.Aruco }
       ]"
       :select-cols="interactiveCols"
@@ -46,7 +46,7 @@ const interactiveCols = computed(() =>
         (value: AprilTagFamily) => useCameraSettingsStore().changeCurrentPipelineSetting({ tagFamily: value }, false)
       "
     />
-    <template v-if="algorithm === FiducialAlgorithm.AprilTag">
+    <template v-if="algorithm === FiducialAlgorithm.Umich">
       <pv-slider
         v-model="currentPipelineSettings.decimate"
         :slider-cols="interactiveCols"
@@ -74,7 +74,7 @@ const interactiveCols = computed(() =>
         v-model="currentPipelineSettings.threads"
         :slider-cols="interactiveCols"
         label="Threads"
-        tooltip="Number of threads spawned by the AprilTag detector"
+        tooltip="Number of threads spawned by the UMich detector"
         :min="1"
         :max="8"
         @update:modelValue="

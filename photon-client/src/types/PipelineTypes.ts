@@ -17,7 +17,7 @@ export enum PipelineType {
  * Fiducial detection algorithm used within the AprilTag pipeline.
  */
 export enum FiducialAlgorithm {
-  AprilTag,
+  Umich,
   Aruco
 }
 
@@ -311,7 +311,7 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   outputMaximumTargets: 127,
   cameraExposureRaw: 20,
   pipelineType: PipelineType.AprilTag,
-  algorithm: FiducialAlgorithm.AprilTag,
+  algorithm: FiducialAlgorithm.Umich,
   hammingDist: 0,
   numIterations: 40,
   decimate: 1,

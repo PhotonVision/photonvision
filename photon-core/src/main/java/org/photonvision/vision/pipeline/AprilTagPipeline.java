@@ -31,7 +31,6 @@ import org.photonvision.vision.apriltag.AprilTagFamily;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.frame.FrameThresholdType;
 import org.photonvision.vision.pipe.CVPipe;
-import org.photonvision.vision.pipe.impl.AprilTagPoseEstimatorPipe;
 import org.photonvision.vision.pipe.impl.ArucoDetectionPipe;
 import org.photonvision.vision.pipe.impl.ArucoPoseEstimatorPipe;
 import org.photonvision.vision.pipe.impl.CalculateFPSPipe;
@@ -39,6 +38,7 @@ import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe;
 import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe.MultiTargetPNPPipeParams;
 import org.photonvision.vision.pipe.impl.PoseEstimatorPipeParams;
 import org.photonvision.vision.pipe.impl.UmichDetectionPipe;
+import org.photonvision.vision.pipe.impl.UmichPoseEstimatorPipe;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.target.TrackedTarget;
 import org.photonvision.vision.target.TrackedTarget.TargetCalculationParameters;
@@ -55,8 +55,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
     private final UmichDetectionPipe umichDetectionPipe = new UmichDetectionPipe();
     private final ArucoDetectionPipe arucoDetectionPipe = new ArucoDetectionPipe();
-    private final AprilTagPoseEstimatorPipe umichPoseEstimatorPipe =
-            new AprilTagPoseEstimatorPipe();
+    private final UmichPoseEstimatorPipe umichPoseEstimatorPipe = new UmichPoseEstimatorPipe();
     private final ArucoPoseEstimatorPipe arucoPoseEstimatorPipe = new ArucoPoseEstimatorPipe();
     private CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> detectionPipe;
     private CVPipe<AprilTagDetection, AprilTagPoseEstimate, PoseEstimatorPipeParams>
@@ -83,7 +82,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
         detectionPipe =
                 switch (settings.algorithm) {
-                    case AprilTag -> umichDetectionPipe;
+                    case Umich -> umichDetectionPipe;
                     case Aruco -> arucoDetectionPipe;
                 };
         detectionPipe.setParams(settings);
@@ -100,7 +99,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         var tagModel = isTag16h5 ? TargetModel.kAprilTag16h5 : TargetModel.kAprilTag36h11;
         poseEstimatorPipe =
                 switch (settings.algorithm) {
-                    case AprilTag -> umichPoseEstimatorPipe;
+                    case Umich -> umichPoseEstimatorPipe;
                     case Aruco -> arucoPoseEstimatorPipe;
                 };
         poseEstimatorPipe.setParams(
@@ -187,7 +186,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
         var camToTag =
                 new Transform3d(new Pose3d().plus(multiTag.estimatedPose.best), tagPose.get());
-        // Match the AprilTag estimator's convention: EDN with tag Z pointing inward.
+        // Match the UMich pose estimator's convention: EDN with tag Z pointing inward.
         // TrackedTarget reverses the tag Z correction when it builds the OpenCV pose.
         var detectorPose =
                 MathUtils.convertApriltagtoOpenCV(

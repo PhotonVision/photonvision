@@ -217,8 +217,7 @@ public class AprilTagTest {
                                 TestUtils.WPI2020Image.FOV)) {
             frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
             var settings = pipeline.getSettings();
-            settings.decisionMargin =
-                    Integer.MAX_VALUE; // Only the AprilTag detector uses this limit.
+            settings.decisionMargin = Integer.MAX_VALUE; // Only UMich uses this limit.
             settings.solvePNPEnabled = true;
 
             try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
@@ -229,7 +228,7 @@ public class AprilTagTest {
                 assertEquals(1, result.targets.size());
                 assertEquals(1, result.targets.getFirst().getFiducialId());
             }
-            settings.algorithm = FiducialAlgorithm.AprilTag;
+            settings.algorithm = FiducialAlgorithm.Umich;
             try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
                 assertEquals(0, result.targets.size());
             }
@@ -237,7 +236,7 @@ public class AprilTagTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"AprilTag, false", "Aruco, false", "Aruco, true"})
+    @CsvSource({"Umich, false", "Aruco, false", "Aruco, true"})
     public void testMultiTagPreservesTagOrientation(
             FiducialAlgorithm algorithm, boolean doSingleTargetAlways) {
         int width = 640;

@@ -26,12 +26,12 @@ import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator.Config;
 
-public class AprilTagPoseEstimatorPipe
+public class UmichPoseEstimatorPipe
         extends CVPipe<AprilTagDetection, AprilTagPoseEstimate, PoseEstimatorPipeParams> {
     private final AprilTagPoseEstimator m_poseEstimator =
             new AprilTagPoseEstimator(new AprilTagPoseEstimator.Config(0, 0, 0, 0, 0));
 
-    public AprilTagPoseEstimatorPipe() {
+    public UmichPoseEstimatorPipe() {
         super();
     }
 

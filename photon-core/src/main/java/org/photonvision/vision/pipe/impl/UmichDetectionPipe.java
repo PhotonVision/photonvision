@@ -37,7 +37,7 @@ public class UmichDetectionPipe
         var image = frame.processedImage.getMat();
         if (image.empty()) return List.of();
         if (m_detector == null) {
-            throw new RuntimeException("Apriltag detector was released!");
+            throw new RuntimeException("UMich detector was released!");
         }
 
         var detections = m_detector.detect(image);

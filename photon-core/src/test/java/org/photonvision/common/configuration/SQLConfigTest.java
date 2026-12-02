@@ -386,7 +386,7 @@ public class SQLConfigTest {
     }
 
     @Test
-    public void testArucoToAprilTagPipelineMigration() throws IOException {
+    public void testArucoToAprilTagPipelineMigration() throws IOException, SQLException {
         String configName = "202704-arucopipeline";
         var folder = tmpDir.resolve(configName);
         FileUtils.copyDirectory(
@@ -422,18 +422,28 @@ public class SQLConfigTest {
         }
         assertTrue(found, "Expected an AprilTagPipelineSettings with Aruco algorithm");
 
-        // The extant AprilTag pipeline (saved before the algorithm field existed) should have its
-        // algorithm set to AprilTag during the Aruco migration.
-        boolean extantFound = false;
-        for (CVPipelineSettings ps : cc.pipelineSettings) {
-            if (ps instanceof AprilTagPipelineSettings ats
-                    && ats.pipelineType == PipelineType.AprilTag
-                    && ats.algorithm == FiducialAlgorithm.AprilTag) {
-                assertEquals(FiducialAlgorithm.AprilTag, ats.algorithm);
-                extantFound = true;
-            }
+        var umich =
+                (AprilTagPipelineSettings)
+                        cc.pipelineSettings.stream()
+                                .filter(ps -> ps.pipelineNickname.equals("UMich"))
+                                .findFirst()
+                                .orElseThrow();
+        assertEquals(PipelineType.AprilTag, umich.pipelineType);
+        assertEquals(FiducialAlgorithm.Umich, umich.algorithm);
+
+        var url = "jdbc:sqlite:" + folder.resolve("photon.sqlite").toAbsolutePath();
+        try (var conn = DriverManager.getConnection(url);
+                var stmt = conn.createStatement();
+                var result =
+                        stmt.executeQuery(
+                                """
+                                SELECT pipeline.value ->> '$.algorithm'
+                                FROM cameras, json_each(contents, '$.pipelineSettings') AS pipeline
+                                WHERE pipeline.value ->> '$.pipelineNickname' = 'UMich'
+                                """)) {
+            assertTrue(result.next());
+            assertEquals("Umich", result.getString(1));
         }
-        assertTrue(extantFound, "Expected an extant AprilTag pipeline with AprilTag algorithm");
         ConfigProvider.INSTANCE = null;
     }
 }

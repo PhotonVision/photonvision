@@ -23,7 +23,7 @@ import org.photonvision.vision.apriltag.AprilTagFamily;
 import org.photonvision.vision.target.TargetModel;
 
 public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
-    public FiducialAlgorithm algorithm = FiducialAlgorithm.AprilTag;
+    public FiducialAlgorithm algorithm = FiducialAlgorithm.Umich;
     public AprilTagFamily tagFamily = AprilTagFamily.kTag36h11;
     public int decimate = 1;
     public double blur = 0;

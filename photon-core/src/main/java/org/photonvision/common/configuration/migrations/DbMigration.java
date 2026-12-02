@@ -489,49 +489,23 @@ public class DbMigration {
                         }
                         String type = pipeline.get("type").text();
 
-                        if (!"ArucoPipelineSettings".equals(type)) {
-                            continue;
+                        if ("ArucoPipelineSettings".equals(type)) {
+                            pipeline.add("type", "AprilTagPipelineSettings");
+                            pipeline.add("pipelineType", "AprilTag");
+                            pipeline.add("algorithm", "Aruco");
+                            modified = true;
+                            logger.debug(
+                                    "Migrated Aruco pipeline to AprilTag pipeline with Aruco algorithm "
+                                            + "for camera "
+                                            + uniqueName);
+                        } else if ("AprilTagPipelineSettings".equals(type)
+                                && !pipeline.containsKey("algorithm")) {
+                            pipeline.add("algorithm", "Umich");
+                            modified = true;
+                            logger.debug(
+                                    "Set UMich algorithm on extant AprilTag pipeline for camera "
+                                            + uniqueName);
                         }
-
-                        // Transform the removed Aruco pipeline into an AprilTag pipeline with the
-                        // Aruco fiducial algorithm, preserving all existing settings
-                        pipeline.add("type", "AprilTagPipelineSettings");
-                        pipeline.add("pipelineType", "AprilTag");
-                        pipeline.add("algorithm", "Aruco");
-
-                        modified = true;
-                        logger.debug(
-                                "Migrated Aruco pipeline to AprilTag pipeline with Aruco algorithm "
-                                        + "for camera "
-                                        + uniqueName);
-                    }
-
-                    // Set the AprilTag fiducial algorithm for extant AprilTag pipelines that were
-                    // saved before the algorithm field existed. AprilTag pipelines that already
-                    // have
-                    // the field (including those migrated above from Aruco) are left unchanged.
-                    for (JsonNode pipelineNode : pipelineSettings.elements()) {
-                        if (!(pipelineNode instanceof JsonObject)) {
-                            continue;
-                        }
-                        JsonObject pipeline = (JsonObject) pipelineNode;
-                        if (!pipeline.containsKey("type")) {
-                            continue;
-                        }
-
-                        if (!"AprilTagPipelineSettings".equals(pipeline.get("type").text())) {
-                            continue;
-                        }
-                        if (pipeline.containsKey("algorithm")) {
-                            continue;
-                        }
-
-                        pipeline.add("algorithm", "AprilTag");
-
-                        modified = true;
-                        logger.debug(
-                                "Set AprilTag algorithm on extant AprilTag pipeline for camera "
-                                        + uniqueName);
                     }
 
                     if (modified) {

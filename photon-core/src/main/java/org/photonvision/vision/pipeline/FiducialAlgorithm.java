@@ -17,11 +17,8 @@
 
 package org.photonvision.vision.pipeline;
 
-/**
- * The fiducial detection algorithm used by the AprilTag pipeline. Selecting Aruco makes the
- * AprilTag pipeline drive the ArUco detection/pose estimation code instead of the AprilTag one.
- */
+/** The detector and single-tag pose estimator used by the AprilTag pipeline. */
 public enum FiducialAlgorithm {
-    AprilTag,
+    Umich,
     Aruco
 }
