@@ -11,16 +11,20 @@ const currentPipelineSettings = computed<ActivePipelineSettings>(
 );
 
 const targetRowHeight = 32;
+const maxReservedTargetRows = 5;
 
 const displayedTargets = computed(() => {
   const targets = useStateStore().currentPipelineResults?.targets ?? [];
   return targets.slice(0, currentPipelineSettings.value.outputMaximumTargets);
 });
 
-const placeholderTargetRowCount = computed(() => {
-  if (displayedTargets.value.length === 0) return 0;
-  return Math.max(0, currentPipelineSettings.value.outputMaximumTargets - displayedTargets.value.length);
-});
+const reservedTargetRowCount = computed(() =>
+  Math.min(maxReservedTargetRows, currentPipelineSettings.value.outputMaximumTargets)
+);
+
+const placeholderTargetRowCount = computed(() =>
+  Math.max(0, reservedTargetRowCount.value - Math.max(1, displayedTargets.value.length))
+);
 
 const calculateStdDev = (values: number[]): number => {
   if (values.length < 2) return 0;
@@ -154,6 +158,11 @@ const resetCurrentBuffer = () => {
                     </div>
                   </td>
                 </template>
+              </tr>
+              <tr v-if="displayedTargets.length === 0" class="placeholder-row">
+                <td :colspan="10" class="text-pv-on-surface/60 text-center">
+                  <div class="cell-inner">No targets detected</div>
+                </td>
               </tr>
               <tr
                 v-for="index in placeholderTargetRowCount"
