@@ -53,7 +53,8 @@ public class DbMigration {
                 .addStep(202701, update2026CameraConfig)
                 .addStep(202702, schema202702)
                 .addStep(202703, update2026StatusLEDs)
-                .addStep(202704, update2026ATFL);
+                .addStep(202704, update2026ATFL)
+                .addStep(202705, update2026ArucoPipeline);
     }
 
     private static final String schema02 =
@@ -432,6 +433,100 @@ public class DbMigration {
                     }
                 } else {
                     logger.debug("No legacy AprilTagFieldLayout found. Skipping migration.");
+                }
+            };
+    private static MigrationFunction update2026ArucoPipeline =
+            (conn) -> {
+                // Fetch all camera data first, then close the result set before making
+                // modifications
+                var cameraDataList = new ArrayList<Map<String, String>>();
+
+                try {
+                    var query = conn.prepareStatement("SELECT unique_name, contents FROM cameras;");
+                    var result = query.executeQuery();
+                    while (result.next()) {
+                        var cameraData = new HashMap<String, String>();
+                        cameraData.put("unique_name", result.getString("unique_name"));
+                        cameraData.put("contents", result.getString("contents"));
+                        cameraDataList.add(cameraData);
+                    }
+                    result.close();
+                    query.close();
+                } catch (SQLException e) {
+                    throw new MigrationException(
+                            "Failed to read configuration from existing database", e);
+                }
+
+                for (var cameraData : cameraDataList) {
+                    String uniqueName = cameraData.get("unique_name");
+                    JsonObject configJson;
+                    try {
+                        configJson =
+                                Jsonb.instance()
+                                        .type(JsonObject.class)
+                                        .fromJson(cameraData.get("contents"));
+                    } catch (JsonException | UncheckedIOException e) {
+                        throw new MigrationException(
+                                "Cannot deserialize camera info for " + uniqueName, e);
+                    }
+
+                    configJson = configJson.copy(); // Make the config mutable
+
+                    if (!configJson.containsKey("pipelineSettings")) {
+                        continue;
+                    }
+
+                    JsonArray pipelineSettings = (JsonArray) configJson.get("pipelineSettings");
+                    boolean modified = false;
+
+                    for (JsonNode pipelineNode : pipelineSettings.elements()) {
+                        if (!(pipelineNode instanceof JsonObject)) {
+                            continue;
+                        }
+                        JsonObject pipeline = (JsonObject) pipelineNode;
+                        if (!pipeline.containsKey("type")) {
+                            continue;
+                        }
+                        String type = pipeline.get("type").text();
+
+                        if ("ArucoPipelineSettings".equals(type)) {
+                            pipeline.add("type", "AprilTagPipelineSettings");
+                            pipeline.add("pipelineType", "AprilTag");
+                            pipeline.add("algorithm", "Aruco");
+                            modified = true;
+                            logger.debug(
+                                    "Migrated Aruco pipeline to AprilTag pipeline with Aruco algorithm "
+                                            + "for camera "
+                                            + uniqueName);
+                        } else if ("AprilTagPipelineSettings".equals(type)
+                                && !pipeline.containsKey("algorithm")) {
+                            pipeline.add("algorithm", "Umich");
+                            modified = true;
+                            logger.debug(
+                                    "Set UMich algorithm on extant AprilTag pipeline for camera "
+                                            + uniqueName);
+                        }
+                    }
+
+                    if (modified) {
+                        var sqlString =
+                                "REPLACE INTO cameras (unique_name, contents) VALUES (?, ?);";
+                        try (var statement = conn.prepareStatement(sqlString)) {
+                            statement.setString(1, uniqueName);
+                            statement.setString(
+                                    2, Jsonb.instance().type(JsonObject.class).toJson(configJson));
+                            statement.executeUpdate();
+                        } catch (JsonException | UncheckedIOException e) {
+                            throw new MigrationException(
+                                    "Cannot serialize migrated JSON to database for " + uniqueName,
+                                    e);
+                        } catch (SQLException e) {
+                            throw new MigrationException(
+                                    "Exception thrown writing migrated JSON to database for "
+                                            + uniqueName,
+                                    e);
+                        }
+                    }
                 }
             };
 }

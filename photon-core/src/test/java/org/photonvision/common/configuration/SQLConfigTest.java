@@ -20,6 +20,7 @@ package org.photonvision.common.configuration;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -59,6 +60,7 @@ import org.photonvision.vision.pipeline.AdvancedPipelineSettings;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.photonvision.vision.pipeline.CVPipelineSettings;
 import org.photonvision.vision.pipeline.ColoredShapePipelineSettings;
+import org.photonvision.vision.pipeline.FiducialAlgorithm;
 import org.photonvision.vision.pipeline.ObjectDetectionPipelineSettings;
 import org.photonvision.vision.pipeline.PipelineType;
 import org.photonvision.vision.pipeline.ReflectivePipelineSettings;
@@ -265,8 +267,7 @@ public class SQLConfigTest {
             for (CVPipelineSettings ps : cc.pipelineSettings) {
                 if (ps instanceof AdvancedPipelineSettings adps) {
                     AdvancedPipelineSettings finalPs = adps;
-                    if (finalPs.pipelineType.equals(PipelineType.AprilTag)
-                            || finalPs.pipelineType.equals(PipelineType.Aruco)) {
+                    if (finalPs.pipelineType.equals(PipelineType.AprilTag)) {
                         // Tag pipelines don't have max detections, so skip
                         continue;
                     } else if (finalPs.pipelineNickname.equals("TEST MIGRATION")) {
@@ -382,5 +383,67 @@ public class SQLConfigTest {
         assertEquals(
                 "C:\\Users\\matth\\Documents\\GitHub\\photonvision\\test\\photonvision_config\\calibration\\1414304b-6812-487a-ab5c-89ee70704fae\\imgs\\1280x720\\img0.png",
                 camCfg.calibrations.get(0).observations.get(0).snapshotDataLocation.toString());
+    }
+
+    @Test
+    public void testArucoToAprilTagPipelineMigration() throws IOException, SQLException {
+        String configName = "202704-arucopipeline";
+        var folder = tmpDir.resolve(configName);
+        FileUtils.copyDirectory(
+                TestUtils.getConfigDirectoriesPath(false).resolve(configName).toFile(),
+                folder.toFile());
+
+        var provider = new ConfigProvider(folder);
+        provider.load();
+
+        var cameras = provider.getConfig().getCameraConfigurations();
+        assertEquals(1, cameras.size());
+        var cc = cameras.values().iterator().next();
+        boolean found = false;
+        for (CVPipelineSettings ps : cc.pipelineSettings) {
+            if (ps instanceof AprilTagPipelineSettings ats
+                    && ats.algorithm == FiducialAlgorithm.Aruco) {
+                assertEquals(PipelineType.AprilTag, ats.pipelineType);
+                assertEquals(FiducialAlgorithm.Aruco, ats.algorithm);
+                assertEquals(36, ats.tagFamily.name().equals("kTag36h11") ? 36 : 16);
+                assertEquals(11, ats.threshWinSizes.getFirst());
+                assertEquals(91, ats.threshWinSizes.getSecond());
+                assertEquals(40, ats.threshStepSize);
+                assertEquals(10.0, ats.threshConstant);
+                assertFalse(ats.debugThreshold);
+                assertTrue(ats.useCornerRefinement);
+                assertFalse(ats.useAruco3);
+                assertEquals(0.02, ats.aruco3MinMarkerSideRatio, 0.0);
+                assertEquals(32, ats.aruco3MinCanonicalImgSide);
+                assertFalse(ats.doMultiTarget);
+                assertFalse(ats.doSingleTargetAlways);
+                found = true;
+            }
+        }
+        assertTrue(found, "Expected an AprilTagPipelineSettings with Aruco algorithm");
+
+        var umich =
+                (AprilTagPipelineSettings)
+                        cc.pipelineSettings.stream()
+                                .filter(ps -> ps.pipelineNickname.equals("UMich"))
+                                .findFirst()
+                                .orElseThrow();
+        assertEquals(PipelineType.AprilTag, umich.pipelineType);
+        assertEquals(FiducialAlgorithm.Umich, umich.algorithm);
+
+        var url = "jdbc:sqlite:" + folder.resolve("photon.sqlite").toAbsolutePath();
+        try (var conn = DriverManager.getConnection(url);
+                var stmt = conn.createStatement();
+                var result =
+                        stmt.executeQuery(
+                                """
+                                SELECT pipeline.value ->> '$.algorithm'
+                                FROM cameras, json_each(contents, '$.pipelineSettings') AS pipeline
+                                WHERE pipeline.value ->> '$.pipelineNickname' = 'UMich'
+                                """)) {
+            assertTrue(result.next());
+            assertEquals("Umich", result.getString(1));
+        }
+        ConfigProvider.INSTANCE = null;
     }
 }

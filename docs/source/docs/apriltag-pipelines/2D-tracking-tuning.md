@@ -2,7 +2,7 @@
 
 ## Tracking AprilTags
 
-Before you get started tracking AprilTags, ensure that you have followed the previous sections on installation, wiring and networking. Next, open the Web UI, go to the top right card, and switch to the "AprilTag" or "ArUco" type. You should see a screen similar to the one below.
+After completing installation, wiring, and networking, open the Web UI and select the **AprilTag** pipeline type in the top-right card. In the **AprilTag** tab, use **Algorithm** to choose **UMich** (the default) or **ArUco**. You should see a screen similar to the one below.
 
 ```{image} images/apriltag.png
 :align: center
@@ -12,7 +12,7 @@ You are now able to detect and track AprilTags in 2D (yaw, pitch, roll, etc.). I
 
 ## Tuning AprilTags
 
-AprilTag pipelines come with reasonable defaults to get you up and running with tracking. However, in order to optimize your performance and accuracy, you must tune your AprilTag pipeline using the settings below. Note that the settings below are different between the AprilTag and ArUco detectors but the concepts are the same.
+The **Target family** setting applies to both algorithms. The other controls in the **AprilTag** tab depend on the selected algorithm.
 
 ```{image} images/apriltag-tune.png
 :align: center
@@ -24,6 +24,8 @@ AprilTag pipelines come with reasonable defaults to get you up and running with 
 Target families are defined by two numbers (before and after the h). The first number is the number of bits the tag is able to encode (which means more tags are available in the respective family) and the second is the hamming distance. Hamming distance describes the ability for error correction while identifying tag ids. A high hamming distance generally means that it will be easier for a tag to be identified even if there are errors. However, as hamming distance increases, the number of available tags decreases.
 
 The 2026 FRC game will be using 36h11 tags, which can be found [here](https://github.com/AprilRobotics/apriltag-imgs/tree/2bc821edb4eb7b408d13c6a590d326d8a9ec98f3/tag36h11).
+
+## UMich settings
 
 ### Decimate
 
@@ -43,7 +45,7 @@ The edges of the each polygon are adjusted to "snap to" high color differences s
 
 ### Pose Iterations
 
-Pose iterations represents the amount of iterations done in order for the AprilTag algorithm to converge on its pose solution(s). A smaller number between 0-100 is recommended. A smaller amount of iterations cause a more noisy set of poses when looking at the tag straight on, while higher values much more consistently stick to a (potentially wrong) pair of poses. WPILib contains many useful filter classes in order to account for a noisy tag reading.
+Pose iterations controls how many iterations the UMich single-tag pose estimator runs. A smaller number between 0 and 100 is recommended. Fewer iterations can produce noisier poses when looking at the tag straight on, while more iterations can make the estimator settle more consistently on a potentially wrong pose. WPILib provides filters that can help with noisy tag readings.
 
 ### Max Error Bits
 
@@ -54,3 +56,7 @@ We recommend a value of 0 for the 16h5 and at most 3 for the 36h11 family.
 ### Decision Margin Cutoff
 
 The decision margin cutoff is how much “margin” the detector has left before it rejects a tag; increasing this rejects poorer tags. We recommend you keep this value around a 30.
+
+## ArUco settings
+
+ArUco uses adaptive threshold controls and optional corner refinement instead of the UMich settings above. Enable **Debug Threshold** to inspect the first thresholding step in the color stream. Enable **ArUco3** to trade some detection accuracy for speed.
