@@ -103,17 +103,6 @@ const tabGroups = computed<ConfigOption[][]>(() => {
     .filter((it) => it.length); // Remove empty tab groups
 });
 
-// This boolean is used to satisfy type-checking requirements.
-const shouldUseWideSecondTabGroup = computed(() => {
-  const currentPipelineSettings = useCameraSettingsStore().currentPipelineSettings;
-
-  return (
-    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
-    currentPipelineSettings.doMultiTarget
-  );
-});
-
 const onBeforeTabUpdate = () => {
   // Force the current tab to the input tab on driver mode change
   if (useCameraSettingsStore().isDriverMode) {
@@ -152,7 +141,7 @@ const getTabItems = (tabGroupData: ConfigOption[]): PvTabItem<string>[] =>
         v-for="(tabGroupData, tabGroupIndex) in tabGroups"
         :key="tabGroupIndex"
         :class="[
-          tabGroupIndex === 1 && shouldUseWideSecondTabGroup ? 'w-7/12' : 'flex-1',
+          'min-w-0 flex-1',
           tabGroupIndex !== tabGroups.length - 1 && 'pb-3 lg:pr-3 lg:pb-0'
         ]"
         @vue:before-update="onBeforeTabUpdate"
