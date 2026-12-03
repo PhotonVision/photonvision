@@ -469,80 +469,67 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04-arm
-            image_suffix: RaspberryPi
+          - image_suffix: RaspberryPi
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_raspi.img.xz
             minimum_free_mb: 100
-          - os: ubuntu-24.04-arm
-            image_suffix: limelight2
+          - image_suffix: limelight2
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_limelight.img.xz
             minimum_free_mb: 100
-          - os: ubuntu-24.04-arm
-            image_suffix: limelight3
+          - image_suffix: limelight3
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_limelight3.img.xz
             minimum_free_mb: 100
-          - os: ubuntu-24.04-arm
-            image_suffix: limelight3G
+          - image_suffix: limelight3G
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_limelight3g.img.xz
             minimum_free_mb: 100
-          - os: ubuntu-24.04-arm
-            image_suffix: limelight4
+          - image_suffix: limelight4
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_limelight4.img.xz
             minimum_free_mb: 100
-          - os: ubuntu-24.04-arm
-            image_suffix: luma_p1
+          - image_suffix: luma_p1
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_luma_p1.img.xz
             minimum_free_mb: 100
-          - os: ubuntu-24.04-arm
-            image_suffix: orangepi5
+          - image_suffix: orangepi5
             plat_override: LINUX_RK3588_64
             image_name: photonvision_opi5.img.xz
             minimum_free_mb: 1024
             root_location: 'partition=1'
             shrink_image: 'no'
-          - os: ubuntu-24.04-arm
-            image_suffix: orangepi5b
+          - image_suffix: orangepi5b
             plat_override: LINUX_RK3588_64
             image_name: photonvision_opi5b.img.xz
             minimum_free_mb: 1024
             root_location: 'partition=1'
             shrink_image: 'no'
-          - os: ubuntu-24.04-arm
-            image_suffix: orangepi5plus
+          - image_suffix: orangepi5plus
             plat_override: LINUX_RK3588_64
             image_name: photonvision_opi5plus.img.xz
             minimum_free_mb: 1024
             root_location: 'partition=1'
             shrink_image: 'no'
-          - os: ubuntu-24.04-arm
-            image_suffix: orangepi5pro
+          - image_suffix: orangepi5pro
             plat_override: LINUX_RK3588_64
             image_name: photonvision_opi5pro.img.xz
             minimum_free_mb: 1024
             root_location: 'partition=1'
             shrink_image: 'no'
-          - os: ubuntu-24.04-arm
-            image_suffix: orangepi5max
+          - image_suffix: orangepi5max
             plat_override: LINUX_RK3588_64
             image_name: photonvision_opi5max.img.xz
             minimum_free_mb: 1024
             root_location: 'partition=1'
             shrink_image: 'no'
-          - os: ubuntu-24.04-arm
-            image_suffix: rock5c
+          - image_suffix: rock5c
             plat_override: LINUX_RK3588_64
             image_name: photonvision_rock5c.img.xz
             minimum_free_mb: 1024
             root_location: 'partition=1'
             shrink_image: 'no'
-          - os: ubuntu-24.04-arm
-            image_suffix: rubikpi3
+          - image_suffix: rubikpi3
             cache: 'yes'
             plat_override: LINUX_QCS6490
             image_name: photonvision_rubikpi3.tar.xz
@@ -550,7 +537,7 @@ jobs:
             root_location: 'offset=569376768'
             shrink_image: 'no'
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04-arm
     name: "Build image - ${{ matrix.image_suffix }}"
 
     steps:
@@ -560,7 +547,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: photonvision-*-linuxarm64.jar
-      - uses: photonvision/photon-image-runner@v2.0.0
+      - uses: photonvision/photon-image-runner@v2.1.0
         name: Generate image
         id: generate_image
         with:
@@ -602,7 +589,7 @@ jobs:
           path: photonvision*.xz
 
         # This is done after uploading the image to avoid contaminating the image with logs, caches, etc.
-      - uses: photonvision/photon-image-runner@HEAD
+      - uses: photonvision/photon-image-runner@v2.1.0
         name: Smoketest Image
         with:
           image_url: file://${{ env.smoketest_image_loc }}
