@@ -27,8 +27,8 @@
 #include <string>
 
 #include <wpi/math/util/MathUtil.hpp>
-#include <wpi/smartdashboard/SmartDashboard.hpp>
 #include <wpi/system/RobotController.hpp>
+#include <wpi/telemetry/Telemetry.hpp>
 
 SwerveModule::SwerveModule(const constants::Swerve::ModuleConstants& consts)
     : moduleConstants(consts),
@@ -54,19 +54,19 @@ void SwerveModule::Periodic() {
   steerMotor.SetVoltage(steerPID);
 
   wpi::units::volt_t driveFF =
-      constants::Swerve::kDriveFF.Calculate(desiredState.speed);
+      constants::Swerve::kDriveFF.Calculate(desiredState.velocity);
   wpi::units::volt_t drivePID{0};
   if (!openLoop) {
     drivePID = wpi::units::volt_t{drivePIDController.Calculate(
-        driveEncoder.GetRate(), desiredState.speed.to<double>())};
+        driveEncoder.GetRate(), desiredState.velocity.to<double>())};
   }
   driveMotor.SetVoltage(driveFF + drivePID);
 }
 
-void SwerveModule::SetDesiredState(wpi::math::SwerveModuleState newState,
+void SwerveModule::SetDesiredState(wpi::math::SwerveModuleVelocity newState,
                                    bool shouldBeOpenLoop, bool steerInPlace) {
   wpi::math::Rotation2d currentRotation = GetAbsoluteHeading();
-  newState.Optimize(currentRotation);
+  newState = newState.Optimize(currentRotation);
   desiredState = newState;
 }
 
@@ -75,9 +75,9 @@ wpi::math::Rotation2d SwerveModule::GetAbsoluteHeading() const {
       wpi::units::radian_t{steerEncoder.GetDistance()}};
 }
 
-wpi::math::SwerveModuleState SwerveModule::GetState() const {
-  return wpi::math::SwerveModuleState{driveEncoder.GetRate() * 1_mps,
-                                      GetAbsoluteHeading()};
+wpi::math::SwerveModuleVelocity SwerveModule::GetState() const {
+  return wpi::math::SwerveModuleVelocity{driveEncoder.GetRate() * 1_mps,
+                                         GetAbsoluteHeading()};
 }
 
 wpi::math::SwerveModulePosition SwerveModule::GetPosition() const {
@@ -86,11 +86,11 @@ wpi::math::SwerveModulePosition SwerveModule::GetPosition() const {
 }
 
 wpi::units::volt_t SwerveModule::GetDriveVoltage() const {
-  return driveMotor.Get() * wpi::RobotController::GetBatteryVoltage();
+  return driveMotor.GetThrottle() * wpi::RobotController::GetBatteryVoltage();
 }
 
 wpi::units::volt_t SwerveModule::GetSteerVoltage() const {
-  return steerMotor.Get() * wpi::RobotController::GetBatteryVoltage();
+  return steerMotor.GetThrottle() * wpi::RobotController::GetBatteryVoltage();
 }
 
 wpi::units::ampere_t SwerveModule::GetDriveCurrentSim() const {
@@ -106,29 +106,27 @@ constants::Swerve::ModuleConstants SwerveModule::GetModuleConstants() const {
 }
 
 void SwerveModule::Log() {
-  wpi::math::SwerveModuleState state = GetState();
+  wpi::math::SwerveModuleVelocity state = GetState();
 
   std::string table =
       "Module " + std::to_string(moduleConstants.moduleNum) + "/";
-  wpi::SmartDashboard::PutNumber(table + "Steer Degrees",
-                                 wpi::math::AngleModulus(state.angle.Radians())
-                                     .convert<wpi::units::degrees>()
-                                     .to<double>());
-  wpi::SmartDashboard::PutNumber(
-      table + "Steer Target Degrees",
-      wpi::units::radian_t{steerPIDController.GetSetpoint()}
-          .convert<wpi::units::degrees>()
-          .to<double>());
-  wpi::SmartDashboard::PutNumber(
+  wpi::telemetry::Log(table + "Steer Degrees",
+                      wpi::math::AngleModulus(state.angle.Radians())
+                          .convert<wpi::units::degrees>()
+                          .to<double>());
+  wpi::telemetry::Log(table + "Steer Target Degrees",
+                      wpi::units::radian_t{steerPIDController.GetSetpoint()}
+                          .convert<wpi::units::degrees>()
+                          .to<double>());
+  wpi::telemetry::Log(
       table + "Drive Velocity Feet",
-      state.speed.convert<wpi::units::feet_per_second>().to<double>());
-  wpi::SmartDashboard::PutNumber(
+      state.velocity.convert<wpi::units::feet_per_second>().to<double>());
+  wpi::telemetry::Log(
       table + "Drive Velocity Target Feet",
-      desiredState.speed.convert<wpi::units::feet_per_second>().to<double>());
-  wpi::SmartDashboard::PutNumber(table + "Drive Current",
-                                 driveCurrentSim.to<double>());
-  wpi::SmartDashboard::PutNumber(table + "Steer Current",
-                                 steerCurrentSim.to<double>());
+      desiredState.velocity.convert<wpi::units::feet_per_second>()
+          .to<double>());
+  wpi::telemetry::Log(table + "Drive Current", driveCurrentSim.to<double>());
+  wpi::telemetry::Log(table + "Steer Current", steerCurrentSim.to<double>());
 }
 
 void SwerveModule::SimulationUpdate(

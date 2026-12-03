@@ -26,7 +26,7 @@
 
 #include <photon/PhotonCamera.h>
 #include <wpi/driverstation/XboxController.hpp>
-#include <wpi/opmode/TimedRobot.hpp>
+#include <wpi/framework/TimedRobot.hpp>
 
 #include "Constants.h"
 #include "VisionSim.h"
@@ -34,7 +34,6 @@
 
 class Robot : public wpi::TimedRobot {
  public:
-  void RobotInit() override;
   void RobotPeriodic() override;
   void DisabledInit() override;
   void DisabledPeriodic() override;
@@ -45,9 +44,9 @@ class Robot : public wpi::TimedRobot {
   void TeleopInit() override;
   void TeleopPeriodic() override;
   void TeleopExit() override;
-  void TestInit() override;
-  void TestPeriodic() override;
-  void TestExit() override;
+  void UtilityInit() override;
+  void UtilityPeriodic() override;
+  void UtilityExit() override;
   void SimulationPeriodic() override;
 
  private:

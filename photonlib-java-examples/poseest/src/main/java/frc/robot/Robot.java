@@ -27,11 +27,11 @@ package frc.robot;
 import frc.robot.subsystems.GamepieceLauncher;
 import frc.robot.subsystems.drivetrain.SwerveDrive;
 import org.wpilib.driverstation.XboxController;
+import org.wpilib.framework.TimedRobot;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.opmode.TimedRobot;
 import org.wpilib.simulation.BatterySim;
 import org.wpilib.simulation.RoboRioSim;
 
@@ -43,8 +43,7 @@ public class Robot extends TimedRobot {
 
     private XboxController controller;
 
-    @Override
-    public void robotInit() {
+    public Robot() {
         drivetrain = new SwerveDrive();
         vision = new Vision(drivetrain::addVisionMeasurement);
 
