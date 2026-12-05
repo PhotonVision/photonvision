@@ -673,6 +673,7 @@ public class VisionModule implements AutoCloseable {
         Map<String, Object> subMap = new HashMap<>();
         subMap.put(propertyName, value);
         map.put("mutatePipelineSettings", subMap);
+        map.put("cameraUniqueName", uniqueName());
 
         DataChangeService.getInstance()
                 .publishEvent(new OutgoingUIEvent<>("mutatePipeline", map, originContext));

@@ -170,12 +170,8 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
                             logger.error("Unknown exception when setting PSC prop!", e);
                         }
 
-                        if ("algorithm".equals(propName)) {
-                            parentModule.saveAndBroadcastAll();
-                        } else {
-                            parentModule.saveAndBroadcastSelective(
-                                    originContext, propName, newPropValue);
-                        }
+                        parentModule.saveAndBroadcastSelective(
+                                originContext, propName, newPropValue);
                     }
                 }
             }
