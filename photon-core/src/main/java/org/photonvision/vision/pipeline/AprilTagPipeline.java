@@ -93,7 +93,6 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
                                     ? napaDetectionPipe
                                     : umichDetectionPipe;
                 };
-        if (detectionPipe != napaDetectionPipe) napaDetectionPipe.release();
         detectionPipe.setParams(settings);
 
         var calibration = frameStaticProperties.cameraCalibration;

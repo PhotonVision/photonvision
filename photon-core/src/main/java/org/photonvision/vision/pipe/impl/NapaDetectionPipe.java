@@ -19,9 +19,8 @@ package org.photonvision.vision.pipe.impl;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.photonvision.common.logging.LogGroup;
-import org.photonvision.common.logging.Logger;
 import org.photonvision.napa.NapaDetector;
+import org.photonvision.vision.apriltag.AprilTagFamily;
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.calibration.CameraLensModel;
 import org.photonvision.vision.frame.Frame;
@@ -31,9 +30,8 @@ import org.wpilib.vision.apriltag.AprilTagDetection;
 
 public class NapaDetectionPipe
         extends CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> {
-    private static final Logger logger = new Logger(NapaDetectionPipe.class, LogGroup.VisionModule);
-
     private NapaDetector m_detector;
+    private AprilTagFamily configuredFamily;
     private CameraCalibrationCoefficients configuredCalibration;
 
     @Override
@@ -70,10 +68,10 @@ public class NapaDetectionPipe
 
     @Override
     public void setParams(AprilTagPipelineSettings settings) {
-        var family = settings.tagFamily.getNativeName();
-        if (m_detector == null || !m_detector.getFamily().equals(family)) {
+        if (configuredFamily != settings.tagFamily) {
             release();
-            m_detector = new NapaDetector(family);
+            m_detector = new NapaDetector(settings.tagFamily.getNativeName());
+            configuredFamily = settings.tagFamily;
         }
         m_detector.setThreads(settings.threads);
 
@@ -89,12 +87,12 @@ public class NapaDetectionPipe
                 || (calibration.lensmodel != null
                         && calibration.lensmodel != CameraLensModel.LENSMODEL_OPENCV)) {
             m_detector.clearLens();
-        } else if (!m_detector.setLens(
-                calibration.getIntrinsicsArr(),
-                calibration.getDistCoeffsArr(),
-                (int) calibration.resolution.width,
-                (int) calibration.resolution.height)) {
-            logger.warn("NAPA couldn't use the camera calibration");
+        } else {
+            m_detector.setLens(
+                    calibration.getIntrinsicsArr(),
+                    calibration.getDistCoeffsArr(),
+                    (int) calibration.resolution.width,
+                    (int) calibration.resolution.height);
         }
     }
 
@@ -104,6 +102,7 @@ public class NapaDetectionPipe
             m_detector.close();
             m_detector = null;
         }
+        configuredFamily = null;
         configuredCalibration = null;
     }
 }

@@ -12,7 +12,7 @@ You are now able to detect and track AprilTags in 2D (yaw, pitch, roll, etc.). I
 
 ## Tuning AprilTags
 
-The **Target family** setting applies to every algorithm. The other controls in the **AprilTag** tab depend on the selected algorithm.
+The **Target family** setting applies to all algorithms. The other controls in the **AprilTag** tab depend on the selected algorithm.
 
 ```{image} images/apriltag-tune.png
 :align: center
@@ -59,11 +59,11 @@ The decision margin cutoff is how much “margin” the detector has left before
 
 ## NAPA settings
 
-NAPA uses **Threads**, **Pose Iterations**, **Max Error Bits** and **Decision Margin Cutoff** as described above. It ignores Decimate, Blur and Refine Edges.
+NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** settings described above. It ignores **Decimate**, **Blur**, and **Refine Edges**.
 
 ### Min Tag Size
 
-The smallest tag side length, in pixels, that NAPA looks for. Lower values find farther tags but reduce FPS. Raise it for more FPS if you only need close tags.
+The smallest tag side length, in pixels, that NAPA looks for. Lower values find farther tags but reduce FPS.
 
 ## ArUco settings
 

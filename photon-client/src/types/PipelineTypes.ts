@@ -283,7 +283,6 @@ export interface AprilTagPipelineSettings extends PipelineSettings {
   debug: boolean;
   threads: number;
   tagFamily: AprilTagFamily;
-  napaMinTagPx: number;
   doMultiTarget: boolean;
   doSingleTargetAlways: boolean;
 
@@ -300,6 +299,9 @@ export interface AprilTagPipelineSettings extends PipelineSettings {
   useAruco3: boolean;
   aruco3MinMarkerSideRatio: number;
   aruco3MinCanonicalImgSide: number;
+
+  // NAPA fields (used when algorithm === FiducialAlgorithm.Napa)
+  napaMinTagPx: number;
 }
 export type ConfigurableAprilTagPipelineSettings = Partial<
   Omit<AprilTagPipelineSettings, "pipelineType" | "hammingDist" | "debug">
@@ -323,7 +325,6 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   debug: false,
   threads: 4,
   tagFamily: AprilTagFamily.Family36h11,
-  napaMinTagPx: 22,
   doMultiTarget: false,
   doSingleTargetAlways: false,
   threshWinSizes: { first: 11, second: 91 },
@@ -335,7 +336,8 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   refineMinErrorPx: 0.005,
   useAruco3: false,
   aruco3MinMarkerSideRatio: 0.02,
-  aruco3MinCanonicalImgSide: 32
+  aruco3MinCanonicalImgSide: 32,
+  napaMinTagPx: 22
 };
 
 export interface ObjectDetectionPipelineSettings extends PipelineSettings {
