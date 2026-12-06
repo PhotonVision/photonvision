@@ -227,6 +227,11 @@ public class CameraCalibrationCoefficients implements Releasable {
         return observations;
     }
 
+    /** Legacy calibrations have no lens model, and are OpenCV's. */
+    public boolean usesOpenCVModel() {
+        return lensmodel == null || lensmodel == CameraLensModel.LENSMODEL_OPENCV;
+    }
+
     @Override
     public void release() {
         cameraIntrinsics.release();
