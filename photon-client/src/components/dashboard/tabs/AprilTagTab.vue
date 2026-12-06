@@ -35,7 +35,7 @@ const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich ||
       tooltip="Fiducial detection algorithm used by this pipeline. Switching algorithms preserves this pipeline's settings."
       :items="[
         { name: 'UMich', value: FiducialAlgorithm.Umich },
-        { name: 'NAPA', value: FiducialAlgorithm.Napa },
+        { name: 'NAPA', value: FiducialAlgorithm.Napa, disabled: !useSettingsStore().general.napaWorking },
         { name: 'ArUco', value: FiducialAlgorithm.Aruco }
       ]"
       :select-cols="interactiveCols"

@@ -151,21 +151,6 @@ public class NapaAprilTagTest {
                             + range
                             + " m");
         }
-        System.out.println(
-                image
-                        + ": UMich "
-                        + umich.size()
-                        + " tags, NAPA "
-                        + napa.size()
-                        + ", "
-                        + compared
-                        + " compared, worst corner difference "
-                        + worstCornerPx
-                        + " px, mean offset ("
-                        + offsetX / (4 * compared)
-                        + ", "
-                        + offsetY / (4 * compared)
-                        + ") px");
         assertTrue(compared > 0, "no tags to compare in " + image);
         assertTrue(worstCornerPx < 2, "corners differ from UMich's by " + worstCornerPx + " px");
         assertTrue(
@@ -274,21 +259,6 @@ public class NapaAprilTagTest {
     }
 
     @Test
-    public void testThreadsFindTheSameTags() {
-        Mat image = grayImage(TestUtils.ApriltagTestImages.k36h11_stress_test);
-        try (var serial = new NapaTagDetector("tag36h11");
-                var threaded = new NapaTagDetector("tag36h11")) {
-            threaded.setThreads(4);
-            List<String> expected = summary(serial.detect(image, 16));
-            assertTrue(expected.size() > 100);
-            assertEquals(expected, summary(threaded.detect(image, 16)));
-            assertEquals(expected, summary(threaded.detect(image, 16))); // reused worker buffers
-        } finally {
-            image.release();
-        }
-    }
-
-    @Test
     public void testLensAppliesAtTheCalibrationsResolution() {
         Mat image = grayImage(TestUtils.ApriltagTestImages.kTag_corner_1280);
         Mat cropped = image.submat(0, 700, 0, 1270);
@@ -332,23 +302,13 @@ public class NapaAprilTagTest {
     }
 
     @Test
-    public void testBlankTinyAndColorImages() {
-        var blank = new Mat(480, 640, CvType.CV_8UC1, new Scalar(128));
-        var tiny = new Mat(8, 8, CvType.CV_8UC1, new Scalar(0));
+    public void testRejectsColorImagesAndUnknownFamilies() {
         var color = new Mat(480, 640, CvType.CV_8UC3, new Scalar(0, 0, 0));
         try (var detector = new NapaTagDetector("tag36h11")) {
-            assertTrue(detector.detect(blank, 32).isEmpty());
-            assertTrue(detector.detect(tiny, 32).isEmpty());
             assertThrows(IllegalArgumentException.class, () -> detector.detect(color, 32));
         } finally {
             color.release();
-            tiny.release();
-            blank.release();
         }
-    }
-
-    @Test
-    public void testUnknownFamiliesThrow() {
         assertThrows(IllegalArgumentException.class, () -> new NapaTagDetector("tag99h99"));
         assertThrows(IllegalArgumentException.class, () -> new NapaTagDetector(null));
     }

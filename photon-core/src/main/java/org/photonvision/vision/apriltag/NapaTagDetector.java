@@ -43,9 +43,12 @@ public class NapaTagDetector implements AutoCloseable {
     private static final int kLargestMinTagPx = 30000;
     private static final int kMaxThreads = 16;
 
-    // NAPA's defaults, as napa_vision.NapaDetector uses them
+    // NAPA's defaults (napa_vision.NapaDetector). Smallest grey-level gap between a tag's black
+    // border and its white quiet zone:
     private static final int kMinContrast = 20;
+    // Border cells that must read dark before decoding, out of tag36h11's 28:
     private static final int kMinBorderCells = 22;
+    // Cell sharpening before decoding, 0.25 scaled by 100:
     private static final int kSharpeningX100 = 25;
 
     // NAPA's corner order is upstream AprilTag's p[1], p[0], p[3], p[2]
@@ -185,7 +188,7 @@ public class NapaTagDetector implements AutoCloseable {
     /**
      * Detects tags in an 8-bit grayscale image.
      *
-     * @param minTagPx the smallest tag side, in pixels, NAPA is guaranteed to find
+     * @param minTagPx the smallest tag side, in pixels, NAPA searches for
      * @throws IllegalArgumentException if the image isn't 8-bit grayscale
      * @throws IllegalStateException if the detector is closed, or NAPA fails on the image, such as
      *     when out of memory
