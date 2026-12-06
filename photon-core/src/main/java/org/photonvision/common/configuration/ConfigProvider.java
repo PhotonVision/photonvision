@@ -738,9 +738,10 @@ public class ConfigProvider {
                 throw new JsonException("Expected exactly one field layout object");
             }
         } catch (IllegalArgumentException | IllegalStateException | NullPointerException e) {
-            // WPILib's JSON constructors can throw directly for missing or invalid values.
             throw new JsonException("Invalid field layout", e);
         }
+        // WPILib's JSON constructors will throw JsonException for missing or invalid values.
+
         return saveOneConfig(GlobalKeys.FIELD_CONFIG, contents);
     }
 
