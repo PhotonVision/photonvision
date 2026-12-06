@@ -19,10 +19,10 @@ const mdAndDown = breakpoints.smallerOrEqual("md");
 const interactiveCols = computed(() =>
   mdAndDown.value && (!useStateStore().sidebarFolded || useCameraSettingsStore().isDriverMode) ? 8 : 7
 );
-const napaFailed = computed(
+const napaFallback = computed(
   () => algorithm.value === FiducialAlgorithm.Napa && !useSettingsStore().general.napaWorking
 );
-const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || napaFailed.value);
+const activeAlgorithm = computed(() => (napaFallback.value ? FiducialAlgorithm.Umich : algorithm.value));
 </script>
 
 <template>
@@ -42,7 +42,7 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
       "
     />
     <pv-alert
-      v-if="napaFailed"
+      v-if="napaFallback"
       class="my-2"
       color="error"
       :icon="IconAlertCircleOutline"
@@ -60,21 +60,21 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
         (value: AprilTagFamily) => useCameraSettingsStore().changeCurrentPipelineSetting({ tagFamily: value }, false)
       "
     />
-    <pv-slider
-      v-if="algorithm === FiducialAlgorithm.Napa && !napaFailed"
-      v-model="currentPipelineSettings.napaMinTagPx"
-      :slider-cols="interactiveCols"
-      label="Min Tag Size"
-      tooltip="Smallest tag side length NAPA looks for, in pixels. Lower values find farther tags but reduce FPS."
-      :min="8"
-      :max="128"
-      @update:modelValue="
-        (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ napaMinTagPx: value }, false)
-      "
-    />
-    <template v-if="algorithm !== FiducialAlgorithm.Aruco">
+    <template v-if="activeAlgorithm === FiducialAlgorithm.Umich || activeAlgorithm === FiducialAlgorithm.Napa">
       <pv-slider
-        v-if="usesUmich"
+        v-if="activeAlgorithm === FiducialAlgorithm.Napa"
+        v-model="currentPipelineSettings.napaMinTagPx"
+        :slider-cols="interactiveCols"
+        label="Min Tag Size"
+        tooltip="Smallest tag side length NAPA looks for, in pixels. Lower values find farther tags but reduce FPS."
+        :min="8"
+        :max="128"
+        @update:modelValue="
+          (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ napaMinTagPx: value }, false)
+        "
+      />
+      <pv-slider
+        v-if="activeAlgorithm === FiducialAlgorithm.Umich"
         v-model="currentPipelineSettings.decimate"
         :slider-cols="interactiveCols"
         label="Decimate"
@@ -86,7 +86,7 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
         "
       />
       <pv-slider
-        v-if="usesUmich"
+        v-if="activeAlgorithm === FiducialAlgorithm.Umich"
         v-model="currentPipelineSettings.blur"
         :slider-cols="interactiveCols"
         label="Blur"
@@ -132,7 +132,7 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
         "
       />
       <pv-switch
-        v-if="usesUmich"
+        v-if="activeAlgorithm === FiducialAlgorithm.Umich"
         v-model="currentPipelineSettings.refineEdges"
         :switch-cols="interactiveCols"
         label="Refine Edges"

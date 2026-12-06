@@ -82,9 +82,9 @@ public class NapaDetectionPipe
         if (calibration == configuredCalibration) return;
         configuredCalibration = calibration;
 
-        // NAPA fits tag sides as straight lines through the lens and still returns raw-pixel
-        // corners, so pose estimation won't undistort twice. NapaDetector only takes OpenCV's
-        // lens model; calibrations from before mrcal leave lensmodel null.
+        // NAPA uses the lens to fit tag sides that distortion bends, but its corners stay in
+        // raw pixels, so UmichPoseEstimatorPipe still undistorts them. NapaDetector only takes
+        // OpenCV's lens model; legacy calibrations have a null lensmodel and are OpenCV's too.
         if (calibration != null
                 && (calibration.lensmodel == null
                         || calibration.lensmodel == CameraLensModel.LENSMODEL_OPENCV)) {
