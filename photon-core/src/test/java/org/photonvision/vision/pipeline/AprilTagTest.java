@@ -383,7 +383,7 @@ public class AprilTagTest {
             var expected = umich.get(i);
             var actual = napa.get(i);
             assertEquals(expected.id(), actual.id());
-            // Worst differences on these images: 0.38 px, 1.1% of distance and 0.03 rad
+            // Worst measured differences on these images: 0.38 px, 1.1% of distance, 0.03 rad.
             for (int k = 0; k < 4; k++) {
                 var a = expected.corners().get(k);
                 var b = actual.corners().get(k);
@@ -395,7 +395,7 @@ public class AprilTagTest {
                     0,
                     translation.getDistance(actual.pose().getTranslation()),
                     0.02 * translation.getNorm());
-            // An ambiguous tag has two poses, and small corner differences can swap which is best
+            // Planar pose ambiguity can flip best vs alt pose on small corner differences.
             var rotation = actual.pose().getRotation();
             assertTrue(
                     Math.abs(angleError(expected.pose().getRotation().relativeTo(rotation))) < 0.05
@@ -453,7 +453,7 @@ public class AprilTagTest {
             assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
 
             settings.decisionMargin = 0;
-            settings.hammingDist = -1; // No tag decodes with negative errors
+            settings.hammingDist = -1; // Rejects even clean (0-error) tags.
             assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
         }
     }
@@ -494,7 +494,7 @@ public class AprilTagTest {
     public void testNapaLensOnlyUsedForOpenCvCalibrations() {
         var image = TestUtils.ApriltagTestImages.kTag_corner_1280;
         var family = AprilTagFamily.kTag16h5;
-        // The Limelight calibration predates mrcal, so it has no lens model set
+        // kLimelight is a pre-mrcal calibration with lensmodel == null.
         var legacy = detect(image, family, kLimelight, FiducialAlgorithm.Napa);
         var openCv =
                 detect(
