@@ -206,8 +206,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
     @Override
     public void release() {
         umichDetectionPipe.release();
-        napaDetectionPipe.release();
         arucoDetectionPipe.release();
+        napaDetectionPipe.release();
         umichPoseEstimatorPipe.release();
         arucoPoseEstimatorPipe.release();
         multiTagPNPPipe.release();

@@ -20,13 +20,13 @@ package org.photonvision.vision.pipeline;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,11 +63,6 @@ import org.wpilib.math.util.Units;
 
 public class AprilTagTest {
     private record Tag(int id, List<Point> corners, Transform3d pose, Transform3d altPose) {}
-
-    private static final Supplier<CameraCalibrationCoefficients> kLifeCam =
-            () -> TestUtils.get2020LifeCamCoeffs(false);
-    private static final Supplier<CameraCalibrationCoefficients> kLimelight =
-            () -> TestUtils.getCoeffs(TestUtils.LIMELIGHT_480P_CAL_FILE, false);
 
     @BeforeEach
     public void setup() throws IOException {
@@ -373,7 +368,8 @@ public class AprilTagTest {
         "kTag_corner_1280, kTag16h5"
     })
     public void testNapaMatchesUmich(TestUtils.ApriltagTestImages image, AprilTagFamily family) {
-        var calibration = family == AprilTagFamily.kTag36h11 ? kLifeCam : kLimelight;
+        var calibration =
+                image == TestUtils.ApriltagTestImages.kTag1_640_480 ? lifeCam() : limelight();
         var umich = detect(image, family, calibration, FiducialAlgorithm.Umich);
         var napa = detect(image, family, calibration, FiducialAlgorithm.Napa);
 
@@ -397,22 +393,20 @@ public class AprilTagTest {
                     0.02 * translation.getNorm());
             // Planar pose ambiguity can flip best vs alt pose on small corner differences.
             var rotation = actual.pose().getRotation();
-            assertTrue(
-                    Math.abs(angleError(expected.pose().getRotation().relativeTo(rotation))) < 0.05
-                            || Math.abs(
-                                            angleError(
-                                                    expected.altPose()
-                                                            .getRotation()
-                                                            .relativeTo(rotation)))
-                                    < 0.05,
+            var bestError = angleError(expected.pose().getRotation().relativeTo(rotation));
+            var altError = angleError(expected.altPose().getRotation().relativeTo(rotation));
+            assertEquals(
+                    0,
+                    Math.min(Math.abs(bestError), Math.abs(altError)),
+                    0.05,
                     "rotation of tag " + expected.id());
         }
     }
 
     @Test
     public void testNapaSwitchingAlgorithmsAndFamilies() {
-        var tag36h11 = TestUtils.ApriltagTestImages.kTag1_640_480;
-        var tag16h5 = TestUtils.ApriltagTestImages.kTag1_16h5_1280;
+        var image36h11 = TestUtils.ApriltagTestImages.kTag1_640_480;
+        var image16h5 = TestUtils.ApriltagTestImages.kTag1_16h5_1280;
         try (var pipeline = new AprilTagPipeline()) {
             pipeline.getSettings().solvePNPEnabled = true;
             for (var algorithm :
@@ -422,21 +416,23 @@ public class AprilTagTest {
                             FiducialAlgorithm.Napa,
                             FiducialAlgorithm.Umich,
                             FiducialAlgorithm.Napa)) {
-                var tags = run(pipeline, tag36h11, AprilTagFamily.kTag36h11, kLifeCam, algorithm);
+                var tags =
+                        run(pipeline, image36h11, AprilTagFamily.kTag36h11, lifeCam(), algorithm);
                 assertFalse(tags.isEmpty(), algorithm.toString());
-                assertEquals(detect(tag36h11, AprilTagFamily.kTag36h11, kLifeCam, algorithm), tags);
+                assertEquals(
+                        detect(image36h11, AprilTagFamily.kTag36h11, lifeCam(), algorithm), tags);
             }
-            var tags =
+            var tags16h5 =
                     run(
                             pipeline,
-                            tag16h5,
+                            image16h5,
                             AprilTagFamily.kTag16h5,
-                            kLimelight,
+                            limelight(),
                             FiducialAlgorithm.Napa);
-            assertFalse(tags.isEmpty());
+            assertFalse(tags16h5.isEmpty());
             assertEquals(
-                    detect(tag16h5, AprilTagFamily.kTag16h5, kLimelight, FiducialAlgorithm.Napa),
-                    tags);
+                    detect(image16h5, AprilTagFamily.kTag16h5, limelight(), FiducialAlgorithm.Napa),
+                    tags16h5);
         }
     }
 
@@ -447,14 +443,14 @@ public class AprilTagTest {
         try (var pipeline = new AprilTagPipeline()) {
             var settings = pipeline.getSettings();
             settings.decisionMargin = 0;
-            assertFalse(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
+            assertFalse(run(pipeline, image, family, lifeCam(), FiducialAlgorithm.Napa).isEmpty());
 
             settings.decisionMargin = Integer.MAX_VALUE;
-            assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
+            assertTrue(run(pipeline, image, family, lifeCam(), FiducialAlgorithm.Napa).isEmpty());
 
             settings.decisionMargin = 0;
             settings.hammingDist = -1; // Rejects even clean (0-error) tags.
-            assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
+            assertTrue(run(pipeline, image, family, lifeCam(), FiducialAlgorithm.Napa).isEmpty());
         }
     }
 
@@ -463,11 +459,11 @@ public class AprilTagTest {
         var image = TestUtils.ApriltagTestImages.kTag1_640_480;
         var family = AprilTagFamily.kTag36h11;
         try (var pipeline = new AprilTagPipeline()) {
-            assertFalse(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
+            assertFalse(run(pipeline, image, family, lifeCam(), FiducialAlgorithm.Napa).isEmpty());
 
-            pipeline.getSettings().napaMinTagPx = 400;
-            assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
-            assertFalse(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Umich).isEmpty());
+            pipeline.getSettings().napaMinTagPx = 128;
+            assertTrue(run(pipeline, image, family, lifeCam(), FiducialAlgorithm.Napa).isEmpty());
+            assertFalse(run(pipeline, image, family, lifeCam(), FiducialAlgorithm.Umich).isEmpty());
         }
     }
 
@@ -477,34 +473,28 @@ public class AprilTagTest {
         var family = AprilTagFamily.kTag16h5;
         try (var pipeline = new AprilTagPipeline()) {
             pipeline.getSettings().solvePNPEnabled = true;
-            var calibrated = run(pipeline, image, family, kLimelight, FiducialAlgorithm.Napa);
+            var calibrated = run(pipeline, image, family, limelight(), FiducialAlgorithm.Napa);
             assertEquals(1, calibrated.size());
 
-            var uncalibrated = run(pipeline, image, family, () -> null, FiducialAlgorithm.Napa);
-            assertEquals(detect(image, family, () -> null, FiducialAlgorithm.Napa), uncalibrated);
+            var uncalibrated = run(pipeline, image, family, null, FiducialAlgorithm.Napa);
+            assertEquals(detect(image, family, null, FiducialAlgorithm.Napa), uncalibrated);
             assertNotEquals(calibrated.get(0).corners(), uncalibrated.get(0).corners());
             assertEquals(new Transform3d(), uncalibrated.get(0).pose());
 
             assertEquals(
-                    calibrated, run(pipeline, image, family, kLimelight, FiducialAlgorithm.Napa));
+                    calibrated, run(pipeline, image, family, limelight(), FiducialAlgorithm.Napa));
         }
     }
 
     @Test
-    public void testNapaLensOnlyUsedForOpenCvCalibrations() {
+    public void testNapaLensOnlyUsedForOpenCVCalibrations() {
         var image = TestUtils.ApriltagTestImages.kTag_corner_1280;
         var family = AprilTagFamily.kTag16h5;
-        var uncalibrated = detect(image, family, () -> null, FiducialAlgorithm.Napa);
+        var uncalibrated = detect(image, family, null, FiducialAlgorithm.Napa);
         try (var pipeline = new AprilTagPipeline()) {
-            // kLimelight is a pre-mrcal calibration with lensmodel == null.
-            var legacy = run(pipeline, image, family, kLimelight, FiducialAlgorithm.Napa);
-            var openCv =
-                    run(
-                            pipeline,
-                            image,
-                            family,
-                            withLensModel(CameraLensModel.LENSMODEL_OPENCV),
-                            FiducialAlgorithm.Napa);
+            var legacyCalibration = limelight();
+            assertNull(legacyCalibration.lensmodel);
+            var legacy = run(pipeline, image, family, legacyCalibration, FiducialAlgorithm.Napa);
             var stereographic =
                     run(
                             pipeline,
@@ -512,34 +502,47 @@ public class AprilTagTest {
                             family,
                             withLensModel(CameraLensModel.LENSMODEL_STERIOGRAPHIC),
                             FiducialAlgorithm.Napa);
+            var openCV =
+                    run(
+                            pipeline,
+                            image,
+                            family,
+                            withLensModel(CameraLensModel.LENSMODEL_OPENCV),
+                            FiducialAlgorithm.Napa);
 
             assertEquals(1, legacy.size());
-            assertEquals(legacy.get(0).corners(), openCv.get(0).corners());
+            assertEquals(legacy.get(0).corners(), openCV.get(0).corners());
             assertEquals(uncalibrated.get(0).corners(), stereographic.get(0).corners());
             assertNotEquals(legacy.get(0).corners(), uncalibrated.get(0).corners());
         }
     }
 
-    private static Supplier<CameraCalibrationCoefficients> withLensModel(CameraLensModel model) {
-        return () -> {
-            var cal = kLimelight.get();
-            return new CameraCalibrationCoefficients(
-                    cal.resolution,
-                    cal.cameraIntrinsics,
-                    cal.distCoeffs,
-                    cal.calobjectWarp,
-                    cal.observations,
-                    cal.calobjectSize,
-                    cal.calobjectSpacing,
-                    model,
-                    cal.optimizationInputs);
-        };
+    private static CameraCalibrationCoefficients lifeCam() {
+        return TestUtils.get2020LifeCamCoeffs(false);
+    }
+
+    private static CameraCalibrationCoefficients limelight() {
+        return TestUtils.getCoeffs(TestUtils.LIMELIGHT_480P_CAL_FILE, false);
+    }
+
+    private static CameraCalibrationCoefficients withLensModel(CameraLensModel model) {
+        var cal = limelight();
+        return new CameraCalibrationCoefficients(
+                cal.resolution,
+                cal.cameraIntrinsics,
+                cal.distCoeffs,
+                cal.calobjectWarp,
+                cal.observations,
+                cal.calobjectSize,
+                cal.calobjectSpacing,
+                model,
+                cal.optimizationInputs);
     }
 
     private static List<Tag> detect(
             TestUtils.ApriltagTestImages image,
             AprilTagFamily family,
-            Supplier<CameraCalibrationCoefficients> calibration,
+            CameraCalibrationCoefficients calibration,
             FiducialAlgorithm algorithm) {
         try (var pipeline = new AprilTagPipeline()) {
             pipeline.getSettings().solvePNPEnabled = true;
@@ -551,7 +554,7 @@ public class AprilTagTest {
             AprilTagPipeline pipeline,
             TestUtils.ApriltagTestImages image,
             AprilTagFamily family,
-            Supplier<CameraCalibrationCoefficients> calibration,
+            CameraCalibrationCoefficients calibration,
             FiducialAlgorithm algorithm) {
         pipeline.getSettings().tagFamily = family;
         pipeline.getSettings().algorithm = algorithm;
@@ -560,7 +563,7 @@ public class AprilTagTest {
                 new FileFrameProvider(
                         TestUtils.getApriltagImagePath(image, false),
                         TestUtils.WPI2020Image.FOV,
-                        calibration.get())) {
+                        calibration)) {
             frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
             try (CVPipelineResult result =
                     pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {

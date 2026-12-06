@@ -82,19 +82,19 @@ public class NapaDetectionPipe
         if (calibration == configuredCalibration) return;
         configuredCalibration = calibration;
 
-        // NAPA fits tag sides as straight lines through the lens, then maps corners back to
-        // raw pixels so pose estimation doesn't undistort twice. NAPA only supports OpenCV's
+        // NAPA fits tag sides as straight lines through the lens and still returns raw-pixel
+        // corners, so pose estimation won't undistort twice. NapaDetector only takes OpenCV's
         // lens model; calibrations from before mrcal leave lensmodel null.
-        if (calibration == null
-                || (calibration.lensmodel != null
-                        && calibration.lensmodel != CameraLensModel.LENSMODEL_OPENCV)) {
-            m_detector.clearLens();
-        } else {
+        if (calibration != null
+                && (calibration.lensmodel == null
+                        || calibration.lensmodel == CameraLensModel.LENSMODEL_OPENCV)) {
             m_detector.setLens(
                     calibration.getIntrinsicsArr(),
                     calibration.getDistCoeffsArr(),
                     (int) calibration.resolution.width,
                     (int) calibration.resolution.height);
+        } else {
+            m_detector.clearLens();
         }
     }
 

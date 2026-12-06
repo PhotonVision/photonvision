@@ -102,7 +102,7 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
         v-model="currentPipelineSettings.threads"
         :slider-cols="interactiveCols"
         label="Threads"
-        tooltip="Number of threads spawned by the detector"
+        tooltip="Number of threads used by the detector"
         :min="1"
         :max="8"
         @update:modelValue="

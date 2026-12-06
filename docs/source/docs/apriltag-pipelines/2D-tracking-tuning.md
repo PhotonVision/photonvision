@@ -59,11 +59,11 @@ The decision margin cutoff is how much “margin” the detector has left before
 
 ## NAPA settings
 
-NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** settings described above. It ignores **Decimate**, **Blur**, and **Refine Edges**. It measures decision margin the same way as UMich.
+NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** settings described above, and measures decision margin the same way as UMich.
 
 ### Min Tag Size
 
-The smallest tag side length, in pixels, that NAPA looks for. Lower values find farther tags but reduce FPS.
+Min Tag Size is the smallest tag side length, in pixels, that NAPA looks for. Lower values find farther tags but reduce FPS. NAPA rounds it to a sampling step, so nearby values can behave the same; for 36h11, 22 to 31 all do.
 
 ## ArUco settings
 
