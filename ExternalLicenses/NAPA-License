@@ -1,0 +1,55 @@
+NAPA
+Copyright (c) 2026 Zachary Wilson (https://github.com/zwatx/NAPA)
+
+NAPA is dual-licensed. You may use it under either:
+
+1. the GNU General Public License, version 3 only (GPL-3.0-only), in LICENSE; or
+2. a commercial license from Zachary Wilson, for uses the GPL doesn't allow, such as closed-source
+   products. Ask through https://github.com/zwatx/NAPA.
+
+Additional term under section 7(b) of the GPL: copies, forks, and works based on NAPA must keep this
+notice and credit Zachary Wilson as NAPA's author in their Appropriate Legal Notices.
+
+Releases before 0.5.0 were published under the PolyForm Noncommercial License 1.0.0.
+
+The tag families' codewords come from AprilTag under its BSD license: see NAPA-THIRD_PARTY_NOTICES.
+
+--------------------------------------------------------------------------------
+
+Third-party notices
+
+Napa is licensed under the GPL-3.0-only or a commercial license (see LICENSE and NAPA-NOTICE). The parts below come
+from other projects and keep their own licenses.
+
+------------------------------------------------------------------------------------------------------------
+Tag family codewords and layouts (src/napa_vision/_native/families/*.h)
+
+The codewords and cell layouts of tag16h5, tag25h9, tag36h10, tag36h11, tagStandard41h12, tagStandard52h13,
+tagCircle21h7, tagCircle49h12, and tagCustom48h12, rearranged into Napa's bit order, come from AprilTag
+(https://github.com/AprilRobotics/apriltag, commit b7c0ebe9aa20f82ec7a828579004f9e706bfecd9):
+
+Copyright (C) 2013-2016, The Regents of The University of Michigan.
+All rights reserved.
+This software was developed in the APRIL Robotics Lab under the
+direction of Edwin Olson, ebolson@umich.edu. This software may be
+available under alternative licensing terms; contact the address above.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+The views and conclusions contained in the software and documentation are those
+of the authors and should not be interpreted as representing official policies,
+either expressed or implied, of the Regents of The University of Michigan.

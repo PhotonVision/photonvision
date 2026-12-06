@@ -18,7 +18,8 @@ export enum PipelineType {
  */
 export enum FiducialAlgorithm {
   Umich,
-  Aruco
+  Aruco,
+  Napa
 }
 
 export enum AprilTagFamily {
@@ -282,6 +283,7 @@ export interface AprilTagPipelineSettings extends PipelineSettings {
   debug: boolean;
   threads: number;
   tagFamily: AprilTagFamily;
+  napaMinTagPx: number;
   doMultiTarget: boolean;
   doSingleTargetAlways: boolean;
 
@@ -321,6 +323,7 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   debug: false,
   threads: 4,
   tagFamily: AprilTagFamily.Family36h11,
+  napaMinTagPx: 22,
   doMultiTarget: false,
   doSingleTargetAlways: false,
   threshWinSizes: { first: 11, second: 91 },

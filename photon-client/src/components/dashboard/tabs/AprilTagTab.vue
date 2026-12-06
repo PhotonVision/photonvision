@@ -5,8 +5,10 @@ import { type WebsocketNumberPair } from "@/types/WebsocketDataTypes";
 import { computed } from "vue";
 import { useStateStore } from "@/stores/StateStore";
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
+import { useSettingsStore } from "@/stores/settings/GeneralSettingsStore";
 import { useCustomBreakpoints } from "@/lib/Breakpoints";
 import { normalizeNumberPair } from "@/lib/PhotonUtils";
+import IconAlertCircleOutline from "~icons/mdi/alert-circle-outline";
 
 const currentPipelineSettings = computed<AprilTagPipelineSettings>(
   () => useCameraSettingsStore().currentPipelineSettings as AprilTagPipelineSettings
@@ -17,6 +19,12 @@ const mdAndDown = breakpoints.smallerOrEqual("md");
 const interactiveCols = computed(() =>
   mdAndDown.value && (!useStateStore().sidebarFolded || useCameraSettingsStore().isDriverMode) ? 8 : 7
 );
+// Without NAPA's library the pipeline runs UMich, so show UMich's settings
+const napaUnavailable = computed(
+  () => algorithm.value === FiducialAlgorithm.Napa && !useSettingsStore().general.napaWorking
+);
+const usingNapa = computed(() => algorithm.value === FiducialAlgorithm.Napa && !napaUnavailable.value);
+const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || napaUnavailable.value);
 </script>
 
 <template>
@@ -27,12 +35,20 @@ const interactiveCols = computed(() =>
       tooltip="Fiducial detection algorithm used by this pipeline. Switching algorithms preserves this pipeline's settings."
       :items="[
         { name: 'UMich', value: FiducialAlgorithm.Umich },
+        { name: 'NAPA', value: FiducialAlgorithm.Napa },
         { name: 'ArUco', value: FiducialAlgorithm.Aruco }
       ]"
       :select-cols="interactiveCols"
       @update:modelValue="
         (value: FiducialAlgorithm) => useCameraSettingsStore().changeCurrentPipelineSetting({ algorithm: value }, true)
       "
+    />
+    <pv-alert
+      v-if="napaUnavailable"
+      class="my-2"
+      color="error"
+      :icon="IconAlertCircleOutline"
+      text="NAPA failed to load, so this pipeline uses UMich. Check PhotonVision's logs for details."
     />
     <pv-select
       v-model="currentPipelineSettings.tagFamily"
@@ -46,7 +62,19 @@ const interactiveCols = computed(() =>
         (value: AprilTagFamily) => useCameraSettingsStore().changeCurrentPipelineSetting({ tagFamily: value }, false)
       "
     />
-    <template v-if="algorithm === FiducialAlgorithm.Umich">
+    <pv-slider
+      v-if="usingNapa"
+      v-model="currentPipelineSettings.napaMinTagPx"
+      :slider-cols="interactiveCols"
+      label="Min Tag Size"
+      tooltip="The smallest tag, in pixels across, NAPA searches for. Lower values find smaller, farther tags but take longer."
+      :min="8"
+      :max="128"
+      @update:modelValue="
+        (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ napaMinTagPx: value }, false)
+      "
+    />
+    <template v-if="usingUmich">
       <pv-slider
         v-model="currentPipelineSettings.decimate"
         :slider-cols="interactiveCols"
@@ -70,11 +98,13 @@ const interactiveCols = computed(() =>
           (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ blur: value }, false)
         "
       />
+    </template>
+    <template v-if="algorithm !== FiducialAlgorithm.Aruco">
       <pv-slider
         v-model="currentPipelineSettings.threads"
         :slider-cols="interactiveCols"
         label="Threads"
-        tooltip="Number of threads spawned by the UMich detector"
+        tooltip="Number of threads the detector uses for each frame"
         :min="1"
         :max="8"
         @update:modelValue="
@@ -103,17 +133,18 @@ const interactiveCols = computed(() =>
           (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ numIterations: value }, false)
         "
       />
-      <pv-switch
-        v-model="currentPipelineSettings.refineEdges"
-        :switch-cols="interactiveCols"
-        label="Refine Edges"
-        tooltip="Further refines the AprilTag corner position initial estimate, suggested left on"
-        @update:modelValue="
-          (value: boolean | undefined) =>
-            value !== undefined && useCameraSettingsStore().changeCurrentPipelineSetting({ refineEdges: value }, false)
-        "
-      />
     </template>
+    <pv-switch
+      v-if="usingUmich"
+      v-model="currentPipelineSettings.refineEdges"
+      :switch-cols="interactiveCols"
+      label="Refine Edges"
+      tooltip="Further refines the AprilTag corner position initial estimate, suggested left on"
+      @update:modelValue="
+        (value: boolean | undefined) =>
+          value !== undefined && useCameraSettingsStore().changeCurrentPipelineSetting({ refineEdges: value }, false)
+      "
+    />
     <template v-if="algorithm === FiducialAlgorithm.Aruco">
       <pv-range-slider
         v-model="currentPipelineSettings.threshWinSizes"

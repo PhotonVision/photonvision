@@ -19,6 +19,7 @@ package org.photonvision.vision.pipeline;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -236,9 +237,13 @@ public class AprilTagTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"Umich, false", "Aruco, false", "Aruco, true"})
+    @CsvSource({"Umich, false", "Aruco, false", "Aruco, true", "Napa, false"})
     public void testMultiTagPreservesTagOrientation(
-            FiducialAlgorithm algorithm, boolean doSingleTargetAlways) {
+            FiducialAlgorithm algorithm, boolean doSingleTargetAlways) throws IOException {
+        if (algorithm == FiducialAlgorithm.Napa) {
+            // Without its library the pipeline would quietly run UMich instead
+            LoadJNI.forceLoad(LoadJNI.JNITypes.NAPA);
+        }
         int width = 640;
         int height = 480;
         int focalLength = 800;

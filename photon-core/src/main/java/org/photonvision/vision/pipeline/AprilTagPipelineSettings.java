@@ -25,6 +25,9 @@ import org.photonvision.vision.target.TargetModel;
 public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
     public FiducialAlgorithm algorithm = FiducialAlgorithm.Umich;
     public AprilTagFamily tagFamily = AprilTagFamily.kTag36h11;
+    // NAPA finds every tag at least this many pixels across; smaller values find smaller tags and
+    // cost more time.
+    public int napaMinTagPx = 22;
     public int decimate = 1;
     public double blur = 0;
     public int threads = 4; // Multiple threads seems to be better performance on most platforms
@@ -67,6 +70,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         int result = super.hashCode();
         result = prime * result + ((algorithm == null) ? 0 : algorithm.hashCode());
         result = prime * result + ((tagFamily == null) ? 0 : tagFamily.hashCode());
+        result = prime * result + napaMinTagPx;
         result = prime * result + decimate;
         long temp;
         temp = Double.doubleToLongBits(blur);
@@ -103,6 +107,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         AprilTagPipelineSettings other = (AprilTagPipelineSettings) obj;
         if (algorithm != other.algorithm) return false;
         if (tagFamily != other.tagFamily) return false;
+        if (napaMinTagPx != other.napaMinTagPx) return false;
         if (decimate != other.decimate) return false;
         if (Double.doubleToLongBits(blur) != Double.doubleToLongBits(other.blur)) return false;
         if (threads != other.threads) return false;

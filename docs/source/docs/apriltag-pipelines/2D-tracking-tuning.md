@@ -2,7 +2,7 @@
 
 ## Tracking AprilTags
 
-After completing installation, wiring, and networking, open the Web UI and select the **AprilTag** pipeline type in the top-right card. In the **AprilTag** tab, use **Algorithm** to choose **UMich** (the default) or **ArUco**. You should see a screen similar to the one below.
+After completing installation, wiring, and networking, open the Web UI and select the **AprilTag** pipeline type in the top-right card. In the **AprilTag** tab, use **Algorithm** to choose **UMich** (the default), **NAPA**, or **ArUco**. You should see a screen similar to the one below.
 
 ```{image} images/apriltag.png
 :align: center
@@ -12,7 +12,7 @@ You are now able to detect and track AprilTags in 2D (yaw, pitch, roll, etc.). I
 
 ## Tuning AprilTags
 
-The **Target family** setting applies to both algorithms. The other controls in the **AprilTag** tab depend on the selected algorithm.
+The **Target family** setting applies to every algorithm. The other controls in the **AprilTag** tab depend on the selected algorithm.
 
 ```{image} images/apriltag-tune.png
 :align: center
@@ -56,6 +56,14 @@ We recommend a value of 0 for the 16h5 and at most 3 for the 36h11 family.
 ### Decision Margin Cutoff
 
 The decision margin cutoff is how much “margin” the detector has left before it rejects a tag; increasing this rejects poorer tags. We recommend you keep this value around a 30.
+
+## NAPA settings
+
+NAPA uses **Threads**, **Pose Iterations**, **Max Error Bits** and **Decision Margin Cutoff** as described above. It ignores Decimate, Blur and Refine Edges.
+
+### Min Tag Size
+
+The smallest tag, in pixels across, that NAPA searches for. Lower values find smaller, farther tags but take longer. The default of 22 suits most cameras.
 
 ## ArUco settings
 

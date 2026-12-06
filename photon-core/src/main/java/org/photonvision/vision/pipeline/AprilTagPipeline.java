@@ -20,6 +20,8 @@ package org.photonvision.vision.pipeline;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.photonvision.common.LoadJNI;
+import org.photonvision.common.LoadJNI.JNITypes;
 import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.structures.Packet;
 import org.photonvision.common.logging.LogGroup;
@@ -36,6 +38,7 @@ import org.photonvision.vision.pipe.impl.ArucoPoseEstimatorPipe;
 import org.photonvision.vision.pipe.impl.CalculateFPSPipe;
 import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe;
 import org.photonvision.vision.pipe.impl.MultiTargetPNPPipe.MultiTargetPNPPipeParams;
+import org.photonvision.vision.pipe.impl.NapaDetectionPipe;
 import org.photonvision.vision.pipe.impl.PoseEstimatorPipeParams;
 import org.photonvision.vision.pipe.impl.UmichDetectionPipe;
 import org.photonvision.vision.pipe.impl.UmichPoseEstimatorPipe;
@@ -55,6 +58,8 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
 
     private final UmichDetectionPipe umichDetectionPipe = new UmichDetectionPipe();
     private final ArucoDetectionPipe arucoDetectionPipe = new ArucoDetectionPipe();
+    private final NapaDetectionPipe napaDetectionPipe = new NapaDetectionPipe();
+    private boolean warnedNapaMissing;
     private final UmichPoseEstimatorPipe umichPoseEstimatorPipe = new UmichPoseEstimatorPipe();
     private final ArucoPoseEstimatorPipe arucoPoseEstimatorPipe = new ArucoPoseEstimatorPipe();
     private CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> detectionPipe;
@@ -80,11 +85,24 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         // Sanitize thread count - not supported to have fewer than 1 threads.
         settings.threads = Math.max(1, settings.threads);
 
-        detectionPipe =
+        var selectedDetectionPipe =
                 switch (settings.algorithm) {
                     case Umich -> umichDetectionPipe;
                     case Aruco -> arucoDetectionPipe;
+                    case Napa -> {
+                        if (LoadJNI.hasLoaded(JNITypes.NAPA)) yield napaDetectionPipe;
+                        if (!warnedNapaMissing) {
+                            logger.warn(
+                                    "NAPA's library isn't loaded, so this pipeline uses the UMich detector");
+                            warnedNapaMissing = true;
+                        }
+                        yield umichDetectionPipe;
+                    }
                 };
+        if (detectionPipe == napaDetectionPipe && selectedDetectionPipe != napaDetectionPipe) {
+            napaDetectionPipe.release();
+        }
+        detectionPipe = selectedDetectionPipe;
         detectionPipe.setParams(settings);
 
         var calibration = frameStaticProperties.cameraCalibration;
@@ -99,7 +117,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         var tagModel = isTag16h5 ? TargetModel.kAprilTag16h5 : TargetModel.kAprilTag36h11;
         poseEstimatorPipe =
                 switch (settings.algorithm) {
-                    case Umich -> umichPoseEstimatorPipe;
+                    case Umich, Napa -> umichPoseEstimatorPipe;
                     case Aruco -> arucoPoseEstimatorPipe;
                 };
         poseEstimatorPipe.setParams(
@@ -198,6 +216,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
     @Override
     public void release() {
         umichDetectionPipe.release();
+        napaDetectionPipe.release();
         arucoDetectionPipe.release();
         umichPoseEstimatorPipe.release();
         arucoPoseEstimatorPipe.release();
