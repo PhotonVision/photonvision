@@ -21,10 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.avaje.json.JsonDataException;
+import io.avaje.json.JsonException;
 import io.avaje.jsonb.Jsonb;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -45,6 +47,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Family;
 import org.photonvision.common.configuration.migrations.DbMigration.Columns;
@@ -65,7 +69,9 @@ import org.photonvision.vision.pipeline.ObjectDetectionPipelineSettings;
 import org.photonvision.vision.pipeline.PipelineType;
 import org.photonvision.vision.pipeline.ReflectivePipelineSettings;
 import org.wpilib.fields.Field;
+import org.wpilib.fields.FieldTag;
 import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.vision.camera.UsbCameraInfo;
 
 @TestMethodOrder(OrderAnnotation.class)
@@ -288,8 +294,15 @@ public class SQLConfigTest {
     }
 
     private static Field testField(String name) {
-        // Note: a null tag list round-trips as an empty list through JSON, so use List.of()
-        return new Field(name, "2026", "UnitTestGame", null, 12.0, 6.0, "FRC", List.of());
+        return new Field(
+                name,
+                "2026",
+                "UnitTestGame",
+                null,
+                12.0,
+                6.0,
+                "FRC",
+                List.of(new FieldTag(9, Pose3d.ZERO)));
     }
 
     private static void writeGlobalKey(Path dir, String key, String contents) throws SQLException {
@@ -309,15 +322,14 @@ public class SQLConfigTest {
     }
 
     @Test
-    public void testFieldLayoutNewKeyRoundTrip() throws IOException {
+    public void testFieldLayoutNewKeyRoundTrip() {
         var folder = tmpDir.resolve("field-new-key");
         var provider = new ConfigProvider(folder);
         provider.load();
 
         var field = testField("NewKeyRoundTrip");
-        var upload = folder.resolve("field-upload.json");
-        Files.writeString(upload, Jsonb.instance().type(Field.class).toJson(field));
-        assertTrue(provider.saveUploadedFieldLayout(upload));
+        assertTrue(
+                provider.saveUploadedFieldLayout(Jsonb.instance().type(Field.class).toJson(field)));
 
         // TODO: Shouldn't we close the ConfigProvider before creating a new one?
         // Need to make ConfigProvider implement AutoCloseable and close the database connection in
@@ -325,6 +337,31 @@ public class SQLConfigTest {
         var reloaded = new ConfigProvider(folder);
         reloaded.load();
         assertEquals(field, reloaded.getConfig().getFieldLayout());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"field\":{\"length\":16.541,\"width\":8.069},\"tags\":[]}",
+                "{\"field-dimensions\":{\"length\":16.541,\"width\":8.069},\"tags\":[{\"ID\":9}]}",
+                "{\"field-dimensions\":",
+                "null",
+                "{\"field-dimensions\":{\"length\":12,\"width\":6}} {}",
+                "{\"field-dimensions\":{\"length\":12,\"width\":6},\"field-tags\":[{\"ID\":9}]}"
+            })
+    public void testInvalidFieldLayoutPreservesSavedLayout(String invalidLayout) {
+        var provider = new ConfigProvider(tmpDir);
+        provider.load();
+        var previousField = testField("SavedLayout");
+        assertTrue(
+                provider.saveUploadedFieldLayout(
+                        Jsonb.instance().type(Field.class).toJson(previousField)));
+
+        assertThrows(JsonException.class, () -> provider.saveUploadedFieldLayout(invalidLayout));
+
+        var reloaded = new ConfigProvider(tmpDir);
+        reloaded.load();
+        assertEquals(previousField, reloaded.getConfig().getFieldLayout());
     }
 
     @Test

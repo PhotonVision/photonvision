@@ -22,6 +22,7 @@ import static org.photonvision.common.configuration.migrations.DbMigration.Table
 
 import io.avaje.json.JsonException;
 import io.avaje.jsonb.Jsonb;
+import io.avaje.jsonb.jackson.JacksonAdapter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -64,6 +65,8 @@ public class ConfigProvider {
     static ConfigProvider INSTANCE;
 
     private static final Logger logger = new Logger(ConfigProvider.class, LogGroup.Config);
+    private static final JacksonAdapter fieldUploadJson =
+            JacksonAdapter.builder().failOnUnknown(true).build();
 
     protected PhotonConfiguration config;
     final File configDirectoryFile;
@@ -596,7 +599,6 @@ public class ConfigProvider {
     private boolean skipSavingHWCfg = false;
     private boolean skipSavingHWSet = false;
     private boolean skipSavingNWCfg = false;
-    private boolean skipSavingAPRTG = false;
     private boolean skipSavingNNProps = false;
 
     private void saveGlobal(Connection conn) {
@@ -729,9 +731,17 @@ public class ConfigProvider {
         return saveOneConfig(GlobalKeys.NETWORK_CONFIG, uploadPath);
     }
 
-    public boolean saveUploadedFieldLayout(Path uploadPath) {
-        skipSavingAPRTG = true;
-        return saveOneConfig(GlobalKeys.FIELD_CONFIG, uploadPath);
+    public boolean saveUploadedFieldLayout(String contents) {
+        try (var reader = fieldUploadJson.reader(contents)) {
+            if (Jsonb.instance().type(Field.class).fromJson(reader) == null
+                    || reader.hasNextStreamElement()) {
+                throw new JsonException("Expected exactly one field layout object");
+            }
+        } catch (IllegalArgumentException | IllegalStateException | NullPointerException e) {
+            // WPILib's JSON constructors can throw directly for missing or invalid values.
+            throw new JsonException("Invalid field layout", e);
+        }
+        return saveOneConfig(GlobalKeys.FIELD_CONFIG, contents);
     }
 
     public boolean saveUploadedNeuralNetworkProperties(Path uploadPath) {
