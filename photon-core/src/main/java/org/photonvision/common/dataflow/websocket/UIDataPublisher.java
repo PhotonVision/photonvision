@@ -17,8 +17,8 @@
 
 package org.photonvision.common.dataflow.websocket;
 
+import io.avaje.jsonb.Json;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.photonvision.common.dataflow.CVPipelineResultConsumer;
@@ -26,14 +26,54 @@ import org.photonvision.common.dataflow.DataChangeService;
 import org.photonvision.common.dataflow.events.OutgoingUIEvent;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
-import org.photonvision.common.util.SerializationUtils;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.pipeline.result.CalibrationPipelineResult;
 import org.photonvision.vision.pipeline.result.FocusPipelineResult;
 import org.photonvision.vision.target.TrackedTarget;
+import org.wpilib.math.geometry.Transform3d;
 
 public class UIDataPublisher implements CVPipelineResultConsumer {
     private static final Logger logger = new Logger(UIDataPublisher.class, LogGroup.VisionModule);
+
+    @Json
+    public record MultitagData(
+            Transform3d bestTransform, double bestReprojectionError, List<Short> fiducialIDsUsed) {}
+
+    @Json
+    public record PipelineResultData(
+            long sequenceID,
+            double fps,
+            double latency,
+            List<TrackedTarget.UiTargetData> targets,
+            List<String> classNames) {}
+
+    @Json
+    public record PipelineResultDataWithMultitag(
+            long sequenceID,
+            double fps,
+            double latency,
+            List<TrackedTarget.UiTargetData> targets,
+            List<String> classNames,
+            MultitagData multitagResult) {}
+
+    @Json
+    public record PipelineResultDataWithFocus(
+            long sequenceID,
+            double fps,
+            double latency,
+            List<TrackedTarget.UiTargetData> targets,
+            List<String> classNames,
+            double focus) {}
+
+    @Json
+    public record PipelineResultDataWithMultitagAndFocus(
+            long sequenceID,
+            double fps,
+            double latency,
+            List<TrackedTarget.UiTargetData> targets,
+            List<String> classNames,
+            MultitagData multitagResult,
+            double focus) {}
 
     private final String uniqueName;
     private long lastUIResultUpdateTime = 0;
@@ -49,10 +89,6 @@ public class UIDataPublisher implements CVPipelineResultConsumer {
         // only update the UI at 10hz
         if (lastUIResultUpdateTime + 1000.0 / 10.0 > now) return;
 
-        Map<String, Object> dataMap = new HashMap<>();
-        dataMap.put("sequenceID", result.sequenceID);
-        dataMap.put("fps", result.fps);
-        dataMap.put("latency", result.getLatencyMillis());
         List<TrackedTarget.UiTargetData> uiTargets = new ArrayList<>(result.targets.size());
 
         // We don't actually need to send targets during calibration and it can take up a lot (up to
@@ -63,32 +99,57 @@ public class UIDataPublisher implements CVPipelineResultConsumer {
             }
         }
 
-        dataMap.put("targets", uiTargets);
-        dataMap.put("classNames", result.objectDetectionClassNames);
+        var multitagData =
+                result.multiTagResult
+                        .map(
+                                multitag ->
+                                        new MultitagData(
+                                                multitag.estimatedPose.best,
+                                                multitag.estimatedPose.bestReprojErr,
+                                                multitag.fiducialIDsUsed))
+                        .orElse(null);
+        var focus =
+                result instanceof FocusPipelineResult focusResult
+                        ? focusResult.focus
+                        : null;
 
-        // Only send Multitag Results if they are present, similar to 3d pose
-        if (result.multiTagResult.isPresent()) {
-            var multitagData = new HashMap<String, Object>();
-            multitagData.put(
-                    "bestTransform",
-                    SerializationUtils.transformToHashMap(
-                            result.multiTagResult.get().estimatedPose.best));
-            multitagData.put(
-                    "bestReprojectionError",
-                    result.multiTagResult.get().estimatedPose.bestReprojErr);
-            multitagData.put("fiducialIDsUsed", result.multiTagResult.get().fiducialIDsUsed);
-            dataMap.put("multitagResult", multitagData);
-        }
-
-        Map<String, Map<String, Object>> uiMap = new HashMap<>();
-        uiMap.put(uniqueName, dataMap);
-
-        if (result instanceof FocusPipelineResult focusResult) {
-            dataMap.put("focus", focusResult.focus);
-        }
+        var pipelineResult =
+                multitagData != null
+                        ? focus != null
+                                ? new PipelineResultDataWithMultitagAndFocus(
+                                        result.sequenceID,
+                                        result.fps,
+                                        result.getLatencyMillis(),
+                                        uiTargets,
+                                        result.objectDetectionClassNames,
+                                        multitagData,
+                                        focus)
+                                : new PipelineResultDataWithMultitag(
+                                        result.sequenceID,
+                                        result.fps,
+                                        result.getLatencyMillis(),
+                                        uiTargets,
+                                        result.objectDetectionClassNames,
+                                        multitagData)
+                        : focus != null
+                                ? new PipelineResultDataWithFocus(
+                                        result.sequenceID,
+                                        result.fps,
+                                        result.getLatencyMillis(),
+                                        uiTargets,
+                                        result.objectDetectionClassNames,
+                                        focus)
+                                : new PipelineResultData(
+                                        result.sequenceID,
+                                        result.fps,
+                                        result.getLatencyMillis(),
+                                        uiTargets,
+                                        result.objectDetectionClassNames);
 
         DataChangeService.getInstance()
-                .publishEvent(OutgoingUIEvent.wrappedOf("updatePipelineResult", uiMap));
+                .publishEvent(
+                        OutgoingUIEvent.wrappedOf(
+                                "updatePipelineResult", Map.of(uniqueName, pipelineResult)));
         lastUIResultUpdateTime = now;
     }
 }
