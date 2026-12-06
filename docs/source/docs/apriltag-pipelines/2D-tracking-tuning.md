@@ -59,7 +59,7 @@ The decision margin cutoff is how much “margin” the detector has left before
 
 ## NAPA settings
 
-NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** settings described above. It ignores **Decimate**, **Blur**, and **Refine Edges**.
+NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** settings described above. It ignores **Decimate**, **Blur**, and **Refine Edges**. It measures decision margin the same way as UMich.
 
 ### Min Tag Size
 

@@ -430,7 +430,7 @@ public class SQLConfigTest {
                                 .orElseThrow();
         assertEquals(PipelineType.AprilTag, umich.pipelineType);
         assertEquals(FiducialAlgorithm.Umich, umich.algorithm);
-        assertEquals(22, umich.napaMinTagPx);
+        assertEquals(new AprilTagPipelineSettings().napaMinTagPx, umich.napaMinTagPx);
 
         var url = "jdbc:sqlite:" + folder.resolve("photon.sqlite").toAbsolutePath();
         try (var conn = DriverManager.getConnection(url);

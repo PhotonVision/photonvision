@@ -51,7 +51,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
     public int aruco3MinCanonicalImgSide = 32;
 
     // NAPA fields (used when algorithm == FiducialAlgorithm.Napa)
-    public int napaMinTagPx = 22;
+    public int napaMinTagPx = 22; // NAPA's default
 
     // 3d settings
 
@@ -70,7 +70,6 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         int result = super.hashCode();
         result = prime * result + ((algorithm == null) ? 0 : algorithm.hashCode());
         result = prime * result + ((tagFamily == null) ? 0 : tagFamily.hashCode());
-        result = prime * result + napaMinTagPx;
         result = prime * result + decimate;
         long temp;
         temp = Double.doubleToLongBits(blur);
@@ -96,6 +95,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         temp = Double.doubleToLongBits(aruco3MinMarkerSideRatio);
         result = prime * result + (int) (temp ^ (temp >>> 32));
         result = prime * result + aruco3MinCanonicalImgSide;
+        result = prime * result + napaMinTagPx;
         return result;
     }
 
@@ -107,7 +107,6 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         AprilTagPipelineSettings other = (AprilTagPipelineSettings) obj;
         if (algorithm != other.algorithm) return false;
         if (tagFamily != other.tagFamily) return false;
-        if (napaMinTagPx != other.napaMinTagPx) return false;
         if (decimate != other.decimate) return false;
         if (Double.doubleToLongBits(blur) != Double.doubleToLongBits(other.blur)) return false;
         if (threads != other.threads) return false;
@@ -133,6 +132,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         if (Double.doubleToLongBits(aruco3MinMarkerSideRatio)
                 != Double.doubleToLongBits(other.aruco3MinMarkerSideRatio)) return false;
         if (aruco3MinCanonicalImgSide != other.aruco3MinCanonicalImgSide) return false;
+        if (napaMinTagPx != other.napaMinTagPx) return false;
         return true;
     }
 }

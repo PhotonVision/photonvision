@@ -82,7 +82,8 @@ public class NapaDetectionPipe
         if (calibration == configuredCalibration) return;
         configuredCalibration = calibration;
 
-        // NAPA only supports OpenCV's lens model. Calibrations from before mrcal have no model set.
+        // NAPA fits tag edges through the lens but returns corners in raw pixels, like UMich.
+        // It only supports OpenCV's lens model. Calibrations from before mrcal have no model set.
         if (calibration == null
                 || (calibration.lensmodel != null
                         && calibration.lensmodel != CameraLensModel.LENSMODEL_OPENCV)) {

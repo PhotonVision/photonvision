@@ -46,7 +46,7 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
       class="my-2"
       color="error"
       :icon="IconAlertCircleOutline"
-      text="NAPA failed to load, using UMich instead. Check the logs for details."
+      text="NAPA failed to load, so this pipeline is using UMich. Check journalctl logs for details."
     />
     <pv-select
       v-model="currentPipelineSettings.tagFamily"
@@ -61,7 +61,7 @@ const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || 
       "
     />
     <pv-slider
-      v-if="algorithm === FiducialAlgorithm.Napa && useSettingsStore().general.napaWorking"
+      v-if="algorithm === FiducialAlgorithm.Napa && !napaFailed"
       v-model="currentPipelineSettings.napaMinTagPx"
       :slider-cols="interactiveCols"
       label="Min Tag Size"

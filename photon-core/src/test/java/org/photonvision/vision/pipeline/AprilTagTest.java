@@ -383,17 +383,18 @@ public class AprilTagTest {
             var expected = umich.get(i);
             var actual = napa.get(i);
             assertEquals(expected.id(), actual.id());
+            // Worst differences on these images: 0.38 px, 1.1% of distance and 0.03 rad
             for (int k = 0; k < 4; k++) {
                 var a = expected.corners().get(k);
                 var b = actual.corners().get(k);
-                assertEquals(a.x, b.x, 1, "corner " + k + " of tag " + expected.id());
-                assertEquals(a.y, b.y, 1, "corner " + k + " of tag " + expected.id());
+                assertEquals(a.x, b.x, 0.5, "corner " + k + " of tag " + expected.id());
+                assertEquals(a.y, b.y, 0.5, "corner " + k + " of tag " + expected.id());
             }
             var translation = expected.pose().getTranslation();
             assertEquals(
                     0,
                     translation.getDistance(actual.pose().getTranslation()),
-                    0.05 * translation.getNorm());
+                    0.02 * translation.getNorm());
             // An ambiguous tag has two poses, and small corner differences can swap which is best
             var rotation = actual.pose().getRotation();
             assertTrue(
@@ -452,7 +453,7 @@ public class AprilTagTest {
             assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
 
             settings.decisionMargin = 0;
-            settings.hammingDist = -1;
+            settings.hammingDist = -1; // No tag decodes with negative errors
             assertTrue(run(pipeline, image, family, kLifeCam, FiducialAlgorithm.Napa).isEmpty());
         }
     }
