@@ -22,7 +22,6 @@ import java.util.List;
 import org.photonvision.napa.NapaDetector;
 import org.photonvision.vision.apriltag.AprilTagFamily;
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
-import org.photonvision.vision.calibration.CameraLensModel;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.pipe.CVPipe;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
@@ -84,10 +83,8 @@ public class NapaDetectionPipe
 
         // NAPA uses the lens to fit tag sides that distortion bends, but its corners stay in
         // raw pixels, so UmichPoseEstimatorPipe still undistorts them. NapaDetector only takes
-        // OpenCV's lens model; legacy calibrations have a null lensmodel and are OpenCV's too.
-        if (calibration != null
-                && (calibration.lensmodel == null
-                        || calibration.lensmodel == CameraLensModel.LENSMODEL_OPENCV)) {
+        // OpenCV's lens model.
+        if (calibration != null && calibration.usesOpenCVModel()) {
             m_detector.setLens(
                     calibration.getIntrinsicsArr(),
                     calibration.getDistCoeffsArr(),

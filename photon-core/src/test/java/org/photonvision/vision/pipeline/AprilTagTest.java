@@ -497,7 +497,6 @@ public class AprilTagTest {
         var uncalibrated = run(image, family, null, FiducialAlgorithm.Napa);
         try (var pipeline = new AprilTagPipeline()) {
             var legacyCalibration = limelight();
-            assertNull(legacyCalibration.lensmodel);
             var legacy = run(pipeline, image, family, legacyCalibration, FiducialAlgorithm.Napa);
             var stereographic =
                     run(
@@ -507,18 +506,23 @@ public class AprilTagTest {
                             withLensModel(
                                     legacyCalibration, CameraLensModel.LENSMODEL_STERIOGRAPHIC),
                             FiducialAlgorithm.Napa);
-            var openCV =
-                    run(
-                            pipeline,
-                            image,
-                            family,
-                            withLensModel(legacyCalibration, CameraLensModel.LENSMODEL_OPENCV),
-                            FiducialAlgorithm.Napa);
 
             assertEquals(1, legacy.size());
-            assertEquals(legacy.get(0).corners(), openCV.get(0).corners());
             assertEquals(uncalibrated.get(0).corners(), stereographic.get(0).corners());
             assertNotEquals(legacy.get(0).corners(), uncalibrated.get(0).corners());
+        }
+    }
+
+    @Test
+    public void testUsesOpenCVModel() {
+        var legacy = limelight();
+        assertNull(legacy.lensmodel);
+        assertTrue(legacy.usesOpenCVModel());
+        for (var model : CameraLensModel.values()) {
+            assertEquals(
+                    model == CameraLensModel.LENSMODEL_OPENCV,
+                    withLensModel(legacy, model).usesOpenCVModel(),
+                    model.toString());
         }
     }
 
