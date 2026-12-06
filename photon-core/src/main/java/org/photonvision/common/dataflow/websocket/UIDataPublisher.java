@@ -30,6 +30,7 @@ import org.photonvision.common.util.SerializationUtils;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.pipeline.result.CalibrationPipelineResult;
 import org.photonvision.vision.pipeline.result.FocusPipelineResult;
+import org.photonvision.vision.target.TrackedTarget;
 
 public class UIDataPublisher implements CVPipelineResultConsumer {
     private static final Logger logger = new Logger(UIDataPublisher.class, LogGroup.VisionModule);
@@ -52,13 +53,13 @@ public class UIDataPublisher implements CVPipelineResultConsumer {
         dataMap.put("sequenceID", result.sequenceID);
         dataMap.put("fps", result.fps);
         dataMap.put("latency", result.getLatencyMillis());
-        List<Map<String, Object>> uiTargets = new ArrayList<>(result.targets.size());
+        List<TrackedTarget.UiTargetData> uiTargets = new ArrayList<>(result.targets.size());
 
         // We don't actually need to send targets during calibration and it can take up a lot (up to
         // 1.2Mbps for 60 snapshots) of target results with no pitch/yaw/etc set
         if (!(result instanceof CalibrationPipelineResult)) {
             for (var t : result.targets) {
-                uiTargets.add(t.toHashMap());
+                uiTargets.add(t.toRecord());
             }
         }
 
