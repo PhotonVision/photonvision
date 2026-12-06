@@ -63,7 +63,7 @@ NAPA uses **Threads**, **Pose Iterations**, **Max Error Bits** and **Decision Ma
 
 ### Min Tag Size
 
-The smallest tag, in pixels across, that NAPA searches for. Lower values find smaller, farther tags but take longer. The default of 22 suits most cameras.
+The smallest tag side length, in pixels, that NAPA looks for. Lower values find farther tags but reduce FPS. Raise it for more FPS if you only need close tags.
 
 ## ArUco settings
 

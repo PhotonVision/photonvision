@@ -19,12 +19,10 @@ const mdAndDown = breakpoints.smallerOrEqual("md");
 const interactiveCols = computed(() =>
   mdAndDown.value && (!useStateStore().sidebarFolded || useCameraSettingsStore().isDriverMode) ? 8 : 7
 );
-// Without NAPA's library the pipeline runs UMich, so show UMich's settings
-const napaUnavailable = computed(
+const napaFailed = computed(
   () => algorithm.value === FiducialAlgorithm.Napa && !useSettingsStore().general.napaWorking
 );
-const usingNapa = computed(() => algorithm.value === FiducialAlgorithm.Napa && !napaUnavailable.value);
-const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || napaUnavailable.value);
+const usesUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich || napaFailed.value);
 </script>
 
 <template>
@@ -44,11 +42,11 @@ const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich ||
       "
     />
     <pv-alert
-      v-if="napaUnavailable"
+      v-if="napaFailed"
       class="my-2"
       color="error"
       :icon="IconAlertCircleOutline"
-      text="NAPA failed to load, so this pipeline uses UMich. Check PhotonVision's logs for details."
+      text="NAPA failed to load, using UMich instead. Check the logs for details."
     />
     <pv-select
       v-model="currentPipelineSettings.tagFamily"
@@ -63,19 +61,20 @@ const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich ||
       "
     />
     <pv-slider
-      v-if="usingNapa"
+      v-if="algorithm === FiducialAlgorithm.Napa && useSettingsStore().general.napaWorking"
       v-model="currentPipelineSettings.napaMinTagPx"
       :slider-cols="interactiveCols"
       label="Min Tag Size"
-      tooltip="The smallest tag, in pixels across, NAPA searches for. Lower values find smaller, farther tags but take longer."
+      tooltip="Smallest tag side length NAPA looks for, in pixels. Lower values find farther tags but reduce FPS."
       :min="8"
       :max="128"
       @update:modelValue="
         (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ napaMinTagPx: value }, false)
       "
     />
-    <template v-if="usingUmich">
+    <template v-if="algorithm !== FiducialAlgorithm.Aruco">
       <pv-slider
+        v-if="usesUmich"
         v-model="currentPipelineSettings.decimate"
         :slider-cols="interactiveCols"
         label="Decimate"
@@ -87,6 +86,7 @@ const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich ||
         "
       />
       <pv-slider
+        v-if="usesUmich"
         v-model="currentPipelineSettings.blur"
         :slider-cols="interactiveCols"
         label="Blur"
@@ -98,13 +98,11 @@ const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich ||
           (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ blur: value }, false)
         "
       />
-    </template>
-    <template v-if="algorithm !== FiducialAlgorithm.Aruco">
       <pv-slider
         v-model="currentPipelineSettings.threads"
         :slider-cols="interactiveCols"
         label="Threads"
-        tooltip="Number of threads the detector uses for each frame"
+        tooltip="Number of threads spawned by the detector"
         :min="1"
         :max="8"
         @update:modelValue="
@@ -133,18 +131,18 @@ const usingUmich = computed(() => algorithm.value === FiducialAlgorithm.Umich ||
           (value: number) => useCameraSettingsStore().changeCurrentPipelineSetting({ numIterations: value }, false)
         "
       />
+      <pv-switch
+        v-if="usesUmich"
+        v-model="currentPipelineSettings.refineEdges"
+        :switch-cols="interactiveCols"
+        label="Refine Edges"
+        tooltip="Further refines the AprilTag corner position initial estimate, suggested left on"
+        @update:modelValue="
+          (value: boolean | undefined) =>
+            value !== undefined && useCameraSettingsStore().changeCurrentPipelineSetting({ refineEdges: value }, false)
+        "
+      />
     </template>
-    <pv-switch
-      v-if="usingUmich"
-      v-model="currentPipelineSettings.refineEdges"
-      :switch-cols="interactiveCols"
-      label="Refine Edges"
-      tooltip="Further refines the AprilTag corner position initial estimate, suggested left on"
-      @update:modelValue="
-        (value: boolean | undefined) =>
-          value !== undefined && useCameraSettingsStore().changeCurrentPipelineSetting({ refineEdges: value }, false)
-      "
-    />
     <template v-if="algorithm === FiducialAlgorithm.Aruco">
       <pv-range-slider
         v-model="currentPipelineSettings.threshWinSizes"

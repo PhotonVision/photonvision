@@ -241,7 +241,6 @@ public class AprilTagTest {
     public void testMultiTagPreservesTagOrientation(
             FiducialAlgorithm algorithm, boolean doSingleTargetAlways) throws IOException {
         if (algorithm == FiducialAlgorithm.Napa) {
-            // Without its library the pipeline would quietly run UMich instead
             LoadJNI.forceLoad(LoadJNI.JNITypes.NAPA);
         }
         int width = 640;

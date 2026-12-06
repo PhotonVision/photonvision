@@ -59,7 +59,6 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
     private final UmichDetectionPipe umichDetectionPipe = new UmichDetectionPipe();
     private final ArucoDetectionPipe arucoDetectionPipe = new ArucoDetectionPipe();
     private final NapaDetectionPipe napaDetectionPipe = new NapaDetectionPipe();
-    private boolean warnedNapaMissing;
     private final UmichPoseEstimatorPipe umichPoseEstimatorPipe = new UmichPoseEstimatorPipe();
     private final ArucoPoseEstimatorPipe arucoPoseEstimatorPipe = new ArucoPoseEstimatorPipe();
     private CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> detectionPipe;
@@ -85,24 +84,16 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         // Sanitize thread count - not supported to have fewer than 1 threads.
         settings.threads = Math.max(1, settings.threads);
 
-        var selectedDetectionPipe =
+        detectionPipe =
                 switch (settings.algorithm) {
                     case Umich -> umichDetectionPipe;
                     case Aruco -> arucoDetectionPipe;
-                    case Napa -> {
-                        if (LoadJNI.hasLoaded(JNITypes.NAPA)) yield napaDetectionPipe;
-                        if (!warnedNapaMissing) {
-                            logger.warn(
-                                    "NAPA's library isn't loaded, so this pipeline uses the UMich detector");
-                            warnedNapaMissing = true;
-                        }
-                        yield umichDetectionPipe;
-                    }
+                    case Napa ->
+                            LoadJNI.hasLoaded(JNITypes.NAPA)
+                                    ? napaDetectionPipe
+                                    : umichDetectionPipe;
                 };
-        if (detectionPipe == napaDetectionPipe && selectedDetectionPipe != napaDetectionPipe) {
-            napaDetectionPipe.release();
-        }
-        detectionPipe = selectedDetectionPipe;
+        if (detectionPipe != napaDetectionPipe) napaDetectionPipe.release();
         detectionPipe.setParams(settings);
 
         var calibration = frameStaticProperties.cameraCalibration;

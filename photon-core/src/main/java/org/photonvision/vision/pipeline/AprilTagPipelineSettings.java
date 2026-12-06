@@ -25,9 +25,7 @@ import org.photonvision.vision.target.TargetModel;
 public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
     public FiducialAlgorithm algorithm = FiducialAlgorithm.Umich;
     public AprilTagFamily tagFamily = AprilTagFamily.kTag36h11;
-    // The smallest tag side, in pixels, NAPA searches for; smaller values find smaller tags but
-    // take longer.
-    public int napaMinTagPx = 22;
+    public int napaMinTagPx = 22; // Smallest tag side NAPA looks for. Lower is slower.
     public int decimate = 1;
     public double blur = 0;
     public int threads = 4; // Multiple threads seems to be better performance on most platforms

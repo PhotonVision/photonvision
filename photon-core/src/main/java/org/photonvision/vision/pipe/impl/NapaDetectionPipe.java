@@ -19,53 +19,91 @@ package org.photonvision.vision.pipe.impl;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.photonvision.vision.apriltag.NapaTagDetector;
+import org.photonvision.common.logging.LogGroup;
+import org.photonvision.common.logging.Logger;
+import org.photonvision.napa.NapaDetector;
+import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
+import org.photonvision.vision.calibration.CameraLensModel;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.pipe.CVPipe;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 
-/** NAPA detection with AprilTag-compatible corners and quality filtering. */
 public class NapaDetectionPipe
         extends CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> {
-    private NapaTagDetector detector;
+    private static final Logger logger = new Logger(NapaDetectionPipe.class, LogGroup.VisionModule);
 
-    @Override
-    public void setParams(AprilTagPipelineSettings settings) {
-        String family = settings.tagFamily.getNativeName();
-        if (detector == null || !detector.getFamily().equals(family)) {
-            // Allocate first so a failed allocation leaves the previous detector usable.
-            var created = new NapaTagDetector(family);
-            release();
-            detector = created;
-        }
-        detector.setThreads(settings.threads);
-        super.setParams(settings);
-    }
+    private NapaDetector m_detector;
+    private CameraCalibrationCoefficients configuredCalibration;
 
     @Override
     protected List<AprilTagDetection> process(Frame frame) {
         var image = frame.processedImage.getMat();
         if (image.empty()) return List.of();
-        detector.setCalibration(frame.frameStaticProperties.cameraCalibration);
-        var detections = detector.detect(image, params.napaMinTagPx);
+        setCalibration(frame.frameStaticProperties.cameraCalibration);
+
+        var detections =
+                m_detector.detect(
+                        image.dataAddr(),
+                        image.cols(),
+                        image.rows(),
+                        (int) image.step1(0),
+                        params.napaMinTagPx);
+
         var accepted = new ArrayList<AprilTagDetection>(detections.size());
         for (var detection : detections) {
-            if (detection.getDecisionMargin() < params.decisionMargin) continue;
-            if (detection.getHamming() > params.hammingDist) continue;
-            accepted.add(detection);
+            if (detection.decisionMargin() < params.decisionMargin) continue;
+            if (detection.hamming() > params.hammingDist) continue;
+            accepted.add(
+                    new AprilTagDetection(
+                            m_detector.getFamily(),
+                            detection.id(),
+                            detection.hamming(),
+                            detection.decisionMargin(),
+                            detection.homography(),
+                            detection.centerX(),
+                            detection.centerY(),
+                            detection.corners()));
         }
         return accepted;
     }
 
-    /**
-     * Close native workers and buffers; setParams recreates them when this pipe is selected again.
-     */
+    @Override
+    public void setParams(AprilTagPipelineSettings settings) {
+        var family = settings.tagFamily.getNativeName();
+        if (m_detector == null || !m_detector.getFamily().equals(family)) {
+            release();
+            m_detector = new NapaDetector(family);
+        }
+        m_detector.setThreads(settings.threads);
+
+        super.setParams(settings);
+    }
+
+    private void setCalibration(CameraCalibrationCoefficients calibration) {
+        if (calibration == configuredCalibration) return;
+        configuredCalibration = calibration;
+
+        // NAPA only supports OpenCV's lens model. Calibrations from before mrcal have no model set.
+        if (calibration == null
+                || (calibration.lensmodel != null
+                        && calibration.lensmodel != CameraLensModel.LENSMODEL_OPENCV)) {
+            m_detector.clearLens();
+        } else if (!m_detector.setLens(
+                calibration.getIntrinsicsArr(),
+                calibration.getDistCoeffsArr(),
+                (int) calibration.resolution.width,
+                (int) calibration.resolution.height)) {
+            logger.warn("NAPA couldn't use the camera calibration");
+        }
+    }
+
     @Override
     public void release() {
-        if (detector != null) {
-            detector.close();
-            detector = null;
+        if (m_detector != null) {
+            m_detector.close();
+            m_detector = null;
         }
+        configuredCalibration = null;
     }
 }
