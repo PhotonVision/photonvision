@@ -51,7 +51,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
     public int aruco3MinCanonicalImgSide = 32;
 
     // NAPA fields (used when algorithm == FiducialAlgorithm.Napa)
-    // NAPA's default; takes about as long as 32 px while finding more narrow tags.
+    // NAPA's default. At this size its search samples every other pixel.
     public int napaMinTagPx = 22;
 
     // 3d settings

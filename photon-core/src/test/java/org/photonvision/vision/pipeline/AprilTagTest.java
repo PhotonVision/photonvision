@@ -494,26 +494,30 @@ public class AprilTagTest {
     public void testNapaLensOnlyUsedForOpenCvCalibrations() {
         var image = TestUtils.ApriltagTestImages.kTag_corner_1280;
         var family = AprilTagFamily.kTag16h5;
-        // kLimelight is a pre-mrcal calibration with lensmodel == null.
-        var legacy = detect(image, family, kLimelight, FiducialAlgorithm.Napa);
-        var openCv =
-                detect(
-                        image,
-                        family,
-                        withLensModel(CameraLensModel.LENSMODEL_OPENCV),
-                        FiducialAlgorithm.Napa);
-        var stereographic =
-                detect(
-                        image,
-                        family,
-                        withLensModel(CameraLensModel.LENSMODEL_STERIOGRAPHIC),
-                        FiducialAlgorithm.Napa);
         var uncalibrated = detect(image, family, () -> null, FiducialAlgorithm.Napa);
+        try (var pipeline = new AprilTagPipeline()) {
+            // kLimelight is a pre-mrcal calibration with lensmodel == null.
+            var legacy = run(pipeline, image, family, kLimelight, FiducialAlgorithm.Napa);
+            var openCv =
+                    run(
+                            pipeline,
+                            image,
+                            family,
+                            withLensModel(CameraLensModel.LENSMODEL_OPENCV),
+                            FiducialAlgorithm.Napa);
+            var stereographic =
+                    run(
+                            pipeline,
+                            image,
+                            family,
+                            withLensModel(CameraLensModel.LENSMODEL_STERIOGRAPHIC),
+                            FiducialAlgorithm.Napa);
 
-        assertEquals(1, legacy.size());
-        assertEquals(legacy.get(0).corners(), openCv.get(0).corners());
-        assertEquals(uncalibrated.get(0).corners(), stereographic.get(0).corners());
-        assertNotEquals(legacy.get(0).corners(), uncalibrated.get(0).corners());
+            assertEquals(1, legacy.size());
+            assertEquals(legacy.get(0).corners(), openCv.get(0).corners());
+            assertEquals(uncalibrated.get(0).corners(), stereographic.get(0).corners());
+            assertNotEquals(legacy.get(0).corners(), uncalibrated.get(0).corners());
+        }
     }
 
     private static Supplier<CameraCalibrationCoefficients> withLensModel(CameraLensModel model) {
