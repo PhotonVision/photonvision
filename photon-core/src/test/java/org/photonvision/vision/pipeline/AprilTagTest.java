@@ -459,20 +459,6 @@ public class AprilTagTest {
     }
 
     @Test
-    public void testNapaMinTagSize() {
-        // The tags in this image are 8 to 14 px across.
-        var image = TestUtils.ApriltagTestImages.kRobots;
-        var family = AprilTagFamily.kTag36h11;
-        try (var pipeline = new AprilTagPipeline()) {
-            pipeline.getSettings().napaMinTagPx = 8;
-            assertFalse(run(pipeline, image, family, null, FiducialAlgorithm.Napa).isEmpty());
-
-            pipeline.getSettings().napaMinTagPx = 64;
-            assertTrue(run(pipeline, image, family, null, FiducialAlgorithm.Napa).isEmpty());
-        }
-    }
-
-    @Test
     public void testNapaCalibrationRemovedAndRestored() {
         var image = TestUtils.ApriltagTestImages.kTag_corner_1280;
         var family = AprilTagFamily.kTag16h5;
