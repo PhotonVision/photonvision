@@ -76,7 +76,7 @@ public class PixelPatternTest {
 
     @Test
 
-    /** Create a basic UI showing the patterns, backed by the Java impl of LinearPattern. */
+    /** Create a basic UI showing the patterns, backed by the Java impl of PixelPattern. */
     void patternDemonstration() {
         assumeFalse(GraphicsEnvironment.isHeadless());
 
