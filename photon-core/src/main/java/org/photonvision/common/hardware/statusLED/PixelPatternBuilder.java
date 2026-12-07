@@ -69,6 +69,10 @@ public class PixelPatternBuilder {
             return System.currentTimeMillis() / 2000.0 % 1.0;
         }
 
+        /**
+         * Shrinks the base pattern by two pixels, then appends a single pixel pattern to either
+         * end.
+         */
         public Iterable<PixelData> wrappedBy(SinglePixelPattern outer) {
             numPixels -= 2;
             return () ->
@@ -83,6 +87,27 @@ public class PixelPatternBuilder {
                                     Stream.of(new PixelData(numPixels + 1, outer.color())))
                             .flatMap(Function.identity())
                             .iterator();
+        }
+
+        /**
+         * Overlays a single pixel pattern over both ends of the base pattern.
+         *
+         * <p>Currently only works for blink overlays due to a lack of opacity data.
+         */
+        public Iterable<PixelData> overlaidBy(SinglePixelPattern outer) {
+            return () -> {
+                var outerColor = outer.color();
+                if (outerColor != 0) { // This condition only works well for blink overlays
+                    return Stream.of(
+                                    Stream.of(new PixelData(0, outerColor)),
+                                    stream().skip(1).limit(numPixels - 2),
+                                    Stream.of(new PixelData(numPixels - 1, outerColor)))
+                            .flatMap(Function.identity())
+                            .iterator();
+                } else {
+                    return iterator();
+                }
+            };
         }
 
         public class PatternIterator implements Iterator<PixelData> {
@@ -122,16 +147,6 @@ public class PixelPatternBuilder {
             return StreamSupport.stream(spliterator(), false);
         }
     }
-
-    // public Iterable<PixelData> wrappedBy(FlatPixelPatternType type, int baseColor) {
-    //     var outer = new PixelPattern(1, type, baseColor);
-    //     var inner = new PixelPattern(numPixels - 2, this.type, this.baseColor);
-    //     return () -> {
-    //         return Stream.of(outer.stream(), inner.stream(), outer.stream())
-    //                 .flatMap(Function.identity())
-    //                 .iterator();
-    //     };
-    // }
 
     public class SinglePixelPattern extends PixelPattern {
         final IntSupplier colorSampler;

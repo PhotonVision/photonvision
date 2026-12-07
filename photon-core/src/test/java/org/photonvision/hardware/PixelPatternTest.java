@@ -93,11 +93,17 @@ public class PixelPatternTest {
                         Pair.of("Rotate Left", patternBuilder::rotateLeft),
                         Pair.of("Rotate Right", patternBuilder::rotateRight),
                         Pair.of(
+                                "Overlaid Phaser",
+                                (int innerColor) ->
+                                        patternBuilder
+                                                .phaser(innerColor)
+                                                .overlaidBy(patternBuilder.doubleBlink(0xFFFFFF))),
+                        Pair.of(
                                 "Wrapped Phaser",
                                 (int innerColor) ->
                                         patternBuilder
                                                 .phaser(innerColor)
-                                                .wrappedBy(patternBuilder.doubleBlink(0xFFFFFF))));
+                                                .wrappedBy(patternBuilder.throb(0xFFFFFF))));
 
         var frame = new JFrame("Linear Pattern Demonstration");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -111,7 +117,9 @@ public class PixelPatternTest {
                             patternPair
                                     .getSecond()
                                     .apply(PixelColour.wheel(255 * i++ / allPatterns.size())));
-            panel.add(new JLabel(patternPair.getFirst()));
+            JLabel label = new JLabel(patternPair.getFirst());
+            label.setForeground(Color.WHITE);
+            panel.add(label);
             frame.add(panel);
         }
 

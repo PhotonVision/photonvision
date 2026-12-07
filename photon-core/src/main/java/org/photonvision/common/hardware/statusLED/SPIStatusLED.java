@@ -83,11 +83,11 @@ public class SPIStatusLED implements StatusLED {
                     case NT_CONNECTED_TARGETS_VISIBLE -> pattern.solid(PixelColour.BLUE);
                     case NT_DISCONNECTED_TARGETS_VISIBLE ->
                             pattern.solid(PixelColour.BLUE)
-                                    .wrappedBy(pattern.doubleBlink(PixelColour.YELLOW));
+                                    .overlaidBy(pattern.doubleBlink(PixelColour.YELLOW));
                     case NT_CONNECTED_TARGETS_MISSING -> pattern.phaser(PixelColour.GREEN);
                     case NT_DISCONNECTED_TARGETS_MISSING ->
                             pattern.phaser(PixelColour.GREEN)
-                                    .wrappedBy(pattern.doubleBlink(PixelColour.YELLOW));
+                                    .overlaidBy(pattern.doubleBlink(PixelColour.YELLOW));
                     case GENERIC_ERROR -> pattern.blink(PixelColour.RED);
                 }) {
             ledChain.setPixelColour(pixel.position(), pixel.color());
