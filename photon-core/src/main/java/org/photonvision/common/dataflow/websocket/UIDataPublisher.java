@@ -108,10 +108,7 @@ public class UIDataPublisher implements CVPipelineResultConsumer {
                                                 multitag.estimatedPose.bestReprojErr,
                                                 multitag.fiducialIDsUsed))
                         .orElse(null);
-        var focus =
-                result instanceof FocusPipelineResult focusResult
-                        ? focusResult.focus
-                        : null;
+        var focus = result instanceof FocusPipelineResult focusResult ? focusResult.focus : null;
 
         var pipelineResult =
                 multitagData != null
