@@ -20,10 +20,13 @@ package org.photonvision.common.configuration;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.avaje.json.JsonDataException;
+import io.avaje.json.JsonException;
 import io.avaje.jsonb.Jsonb;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -44,6 +47,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Family;
 import org.photonvision.common.configuration.migrations.DbMigration.Columns;
@@ -59,11 +64,14 @@ import org.photonvision.vision.pipeline.AdvancedPipelineSettings;
 import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.photonvision.vision.pipeline.CVPipelineSettings;
 import org.photonvision.vision.pipeline.ColoredShapePipelineSettings;
+import org.photonvision.vision.pipeline.FiducialAlgorithm;
 import org.photonvision.vision.pipeline.ObjectDetectionPipelineSettings;
 import org.photonvision.vision.pipeline.PipelineType;
 import org.photonvision.vision.pipeline.ReflectivePipelineSettings;
 import org.wpilib.fields.Field;
+import org.wpilib.fields.FieldTag;
 import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.vision.camera.UsbCameraInfo;
 
 @TestMethodOrder(OrderAnnotation.class)
@@ -265,8 +273,7 @@ public class SQLConfigTest {
             for (CVPipelineSettings ps : cc.pipelineSettings) {
                 if (ps instanceof AdvancedPipelineSettings adps) {
                     AdvancedPipelineSettings finalPs = adps;
-                    if (finalPs.pipelineType.equals(PipelineType.AprilTag)
-                            || finalPs.pipelineType.equals(PipelineType.Aruco)) {
+                    if (finalPs.pipelineType.equals(PipelineType.AprilTag)) {
                         // Tag pipelines don't have max detections, so skip
                         continue;
                     } else if (finalPs.pipelineNickname.equals("TEST MIGRATION")) {
@@ -287,8 +294,15 @@ public class SQLConfigTest {
     }
 
     private static Field testField(String name) {
-        // Note: a null tag list round-trips as an empty list through JSON, so use List.of()
-        return new Field(name, "2026", "UnitTestGame", null, 12.0, 6.0, "FRC", List.of());
+        return new Field(
+                name,
+                "2026",
+                "UnitTestGame",
+                null,
+                12.0,
+                6.0,
+                "FRC",
+                List.of(new FieldTag(9, Pose3d.ZERO)));
     }
 
     private static void writeGlobalKey(Path dir, String key, String contents) throws SQLException {
@@ -308,15 +322,14 @@ public class SQLConfigTest {
     }
 
     @Test
-    public void testFieldLayoutNewKeyRoundTrip() throws IOException {
+    public void testFieldLayoutNewKeyRoundTrip() {
         var folder = tmpDir.resolve("field-new-key");
         var provider = new ConfigProvider(folder);
         provider.load();
 
         var field = testField("NewKeyRoundTrip");
-        var upload = folder.resolve("field-upload.json");
-        Files.writeString(upload, Jsonb.instance().type(Field.class).toJson(field));
-        assertTrue(provider.saveUploadedFieldLayout(upload));
+        assertTrue(
+                provider.saveUploadedFieldLayout(Jsonb.instance().type(Field.class).toJson(field)));
 
         // TODO: Shouldn't we close the ConfigProvider before creating a new one?
         // Need to make ConfigProvider implement AutoCloseable and close the database connection in
@@ -324,6 +337,31 @@ public class SQLConfigTest {
         var reloaded = new ConfigProvider(folder);
         reloaded.load();
         assertEquals(field, reloaded.getConfig().getFieldLayout());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"field\":{\"length\":16.541,\"width\":8.069},\"tags\":[]}",
+                "{\"field-dimensions\":{\"length\":16.541,\"width\":8.069},\"tags\":[{\"ID\":9}]}",
+                "{\"field-dimensions\":",
+                "null",
+                "{\"field-dimensions\":{\"length\":12,\"width\":6}} {}",
+                "{\"field-dimensions\":{\"length\":12,\"width\":6},\"field-tags\":[{\"ID\":9}]}"
+            })
+    public void testInvalidFieldLayoutPreservesSavedLayout(String invalidLayout) {
+        var provider = new ConfigProvider(tmpDir);
+        provider.load();
+        var previousField = testField("SavedLayout");
+        assertTrue(
+                provider.saveUploadedFieldLayout(
+                        Jsonb.instance().type(Field.class).toJson(previousField)));
+
+        assertThrows(JsonException.class, () -> provider.saveUploadedFieldLayout(invalidLayout));
+
+        var reloaded = new ConfigProvider(tmpDir);
+        reloaded.load();
+        assertEquals(previousField, reloaded.getConfig().getFieldLayout());
     }
 
     @Test
@@ -382,5 +420,67 @@ public class SQLConfigTest {
         assertEquals(
                 "C:\\Users\\matth\\Documents\\GitHub\\photonvision\\test\\photonvision_config\\calibration\\1414304b-6812-487a-ab5c-89ee70704fae\\imgs\\1280x720\\img0.png",
                 camCfg.calibrations.get(0).observations.get(0).snapshotDataLocation.toString());
+    }
+
+    @Test
+    public void testArucoToAprilTagPipelineMigration() throws IOException, SQLException {
+        String configName = "202704-arucopipeline";
+        var folder = tmpDir.resolve(configName);
+        FileUtils.copyDirectory(
+                TestUtils.getConfigDirectoriesPath(false).resolve(configName).toFile(),
+                folder.toFile());
+
+        var provider = new ConfigProvider(folder);
+        provider.load();
+
+        var cameras = provider.getConfig().getCameraConfigurations();
+        assertEquals(1, cameras.size());
+        var cc = cameras.values().iterator().next();
+        boolean found = false;
+        for (CVPipelineSettings ps : cc.pipelineSettings) {
+            if (ps instanceof AprilTagPipelineSettings ats
+                    && ats.algorithm == FiducialAlgorithm.Aruco) {
+                assertEquals(PipelineType.AprilTag, ats.pipelineType);
+                assertEquals(FiducialAlgorithm.Aruco, ats.algorithm);
+                assertEquals(36, ats.tagFamily.name().equals("kTag36h11") ? 36 : 16);
+                assertEquals(11, ats.threshWinSizes.getFirst());
+                assertEquals(91, ats.threshWinSizes.getSecond());
+                assertEquals(40, ats.threshStepSize);
+                assertEquals(10.0, ats.threshConstant);
+                assertFalse(ats.debugThreshold);
+                assertTrue(ats.useCornerRefinement);
+                assertFalse(ats.useAruco3);
+                assertEquals(0.02, ats.aruco3MinMarkerSideRatio, 0.0);
+                assertEquals(32, ats.aruco3MinCanonicalImgSide);
+                assertFalse(ats.doMultiTarget);
+                assertFalse(ats.doSingleTargetAlways);
+                found = true;
+            }
+        }
+        assertTrue(found, "Expected an AprilTagPipelineSettings with Aruco algorithm");
+
+        var umich =
+                (AprilTagPipelineSettings)
+                        cc.pipelineSettings.stream()
+                                .filter(ps -> ps.pipelineNickname.equals("UMich"))
+                                .findFirst()
+                                .orElseThrow();
+        assertEquals(PipelineType.AprilTag, umich.pipelineType);
+        assertEquals(FiducialAlgorithm.Umich, umich.algorithm);
+
+        var url = "jdbc:sqlite:" + folder.resolve("photon.sqlite").toAbsolutePath();
+        try (var conn = DriverManager.getConnection(url);
+                var stmt = conn.createStatement();
+                var result =
+                        stmt.executeQuery(
+                                """
+                                SELECT pipeline.value ->> '$.algorithm'
+                                FROM cameras, json_each(contents, '$.pipelineSettings') AS pipeline
+                                WHERE pipeline.value ->> '$.pipelineNickname' = 'UMich'
+                                """)) {
+            assertTrue(result.next());
+            assertEquals("Umich", result.getString(1));
+        }
+        ConfigProvider.INSTANCE = null;
     }
 }

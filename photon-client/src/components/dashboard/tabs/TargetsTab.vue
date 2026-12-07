@@ -11,16 +11,20 @@ const currentPipelineSettings = computed<ActivePipelineSettings>(
 );
 
 const targetRowHeight = 32;
+const maxReservedTargetRows = 5;
 
 const displayedTargets = computed(() => {
   const targets = useStateStore().currentPipelineResults?.targets ?? [];
   return targets.slice(0, currentPipelineSettings.value.outputMaximumTargets);
 });
 
-const placeholderTargetRowCount = computed(() => {
-  if (displayedTargets.value.length === 0) return 0;
-  return Math.max(0, currentPipelineSettings.value.outputMaximumTargets - displayedTargets.value.length);
-});
+const reservedTargetRowCount = computed(() =>
+  Math.min(maxReservedTargetRows, currentPipelineSettings.value.outputMaximumTargets)
+);
+
+const placeholderTargetRowCount = computed(() =>
+  Math.max(0, reservedTargetRowCount.value - Math.max(1, displayedTargets.value.length))
+);
 
 const calculateStdDev = (values: number[]): number => {
   if (values.length < 2) return 0;
@@ -58,13 +62,7 @@ const resetCurrentBuffer = () => {
           <template #default>
             <thead>
               <tr>
-                <th
-                  v-if="
-                    currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                    currentPipelineSettings.pipelineType === PipelineType.Aruco
-                  "
-                  class="text-pv-on-surface"
-                >
+                <th v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="text-pv-on-surface">
                   Fiducial ID
                 </th>
                 <template v-if="currentPipelineSettings.pipelineType === PipelineType.ObjectDetection">
@@ -84,8 +82,7 @@ const resetCurrentBuffer = () => {
                 </template>
                 <template
                   v-if="
-                    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+                    currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
                     useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
                   "
                 >
@@ -95,13 +92,7 @@ const resetCurrentBuffer = () => {
             </thead>
             <tbody class="target-results-body">
               <tr v-for="(target, index) in displayedTargets" :key="index" class="text-pv-on-surface">
-                <td
-                  v-if="
-                    currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                    currentPipelineSettings.pipelineType === PipelineType.Aruco
-                  "
-                  class="text-center"
-                >
+                <td v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="text-center">
                   <div class="cell-inner">{{ target.fiducialId }}</div>
                 </td>
                 <td
@@ -143,8 +134,7 @@ const resetCurrentBuffer = () => {
                 </template>
                 <template
                   v-if="
-                    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+                    currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
                     useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
                   "
                 >
@@ -155,18 +145,17 @@ const resetCurrentBuffer = () => {
                   </td>
                 </template>
               </tr>
+              <tr v-if="displayedTargets.length === 0" class="placeholder-row">
+                <td :colspan="10" class="text-pv-on-surface/60 text-center">
+                  <div class="cell-inner">No targets detected</div>
+                </td>
+              </tr>
               <tr
                 v-for="index in placeholderTargetRowCount"
                 :key="`placeholder-${index}`"
                 class="placeholder-row text-pv-on-surface"
               >
-                <td
-                  v-if="
-                    currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                    currentPipelineSettings.pipelineType === PipelineType.Aruco
-                  "
-                  class="text-center"
-                >
+                <td v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="text-center">
                   <div class="cell-inner"></div>
                 </td>
                 <td
@@ -194,8 +183,7 @@ const resetCurrentBuffer = () => {
                 </template>
                 <template
                   v-if="
-                    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+                    currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
                     useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
                   "
                 >
@@ -211,8 +199,7 @@ const resetCurrentBuffer = () => {
     </div>
     <div
       v-if="
-        (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-          currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+        currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
         currentPipelineSettings.doMultiTarget &&
         useCameraSettingsStore().isCurrentVideoFormatCalibrated &&
         useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
