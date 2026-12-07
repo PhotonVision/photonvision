@@ -44,6 +44,7 @@ const getOptions = (data: ChartData[] = []) => {
     },
     tooltip: {
       trigger: "axis",
+      confine: true,
       formatter: (params: TooltipSeriesParam[]) => {
         const p = Array.isArray(params) ? params[0] : params;
         const append = typeLabels[props.type];
