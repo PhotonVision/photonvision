@@ -66,7 +66,7 @@ public class PixelPatternBuilder {
 
         /** Time between 0.0 and 1.0 within the LED animation loop */
         protected static double loopTime() {
-            return System.currentTimeMillis() / 2000.0 % 1.0;
+            return (System.currentTimeMillis() / 2000.0) % 1.0;
         }
 
         /**
