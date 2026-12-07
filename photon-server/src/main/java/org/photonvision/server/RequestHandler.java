@@ -23,6 +23,8 @@ import io.avaje.jsonb.Types;
 import io.javalin.http.Context;
 import io.javalin.http.UploadedFile;
 import java.io.*;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -34,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import javax.imageio.ImageIO;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.opencv.core.MatOfByte;
 import org.opencv.core.MatOfInt;
 import org.opencv.core.Point3;
@@ -313,17 +316,28 @@ public class RequestHandler {
             return;
         }
 
-        // Create a temp file
-        var tempFilePath = handleTempFileCreation(file);
-
-        if (tempFilePath.isEmpty()) {
+        boolean saved;
+        try {
+            String contents;
+            try (var reader =
+                    new InputStreamReader(file.content(), StandardCharsets.UTF_8.newDecoder())) {
+                contents = IOUtils.toString(reader);
+            }
+            saved = ConfigProvider.getInstance().saveUploadedFieldLayout(contents);
+        } catch (CharacterCodingException | JsonException e) {
+            ctx.status(400);
+            ctx.result(
+                    "Invalid field layout JSON. Use a WPILib Field layout with \"field-dimensions\" and, if present, \"field-tags\".");
+            logger.error("Invalid uploaded field layout", e);
+            return;
+        } catch (IOException e) {
             ctx.status(500);
-            ctx.result("There was an error while creating a temporary copy of the file");
-            logger.error("There was an error while creating a temporary copy of the file");
+            ctx.result("There was an error while reading the uploaded field layout");
+            logger.error("There was an error while reading the uploaded field layout", e);
             return;
         }
 
-        if (ConfigProvider.getInstance().saveUploadedFieldLayout(tempFilePath.get().toPath())) {
+        if (saved) {
             ctx.status(200);
             ctx.result("Successfully saved the uploaded FieldLayout, rebooting...");
             logger.info("Successfully saved the uploaded FieldLayout, rebooting...");

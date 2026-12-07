@@ -18,21 +18,20 @@
 package org.photonvision.vision.pipe.impl;
 
 import java.util.List;
-import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
-import org.opencv.core.Scalar;
 import org.opencv.core.Size;
 import org.opencv.core.TermCriteria;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.objdetect.Objdetect;
-import org.photonvision.vision.aruco.ArucoDetectionResult;
 import org.photonvision.vision.aruco.PhotonArucoDetector;
-import org.photonvision.vision.opencv.CVMat;
+import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.pipe.CVPipe;
+import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
+import org.wpilib.vision.apriltag.AprilTagDetection;
 
 public class ArucoDetectionPipe
-        extends CVPipe<CVMat, List<ArucoDetectionResult>, ArucoDetectionPipeParams> {
+        extends CVPipe<Frame, List<AprilTagDetection>, AprilTagPipelineSettings> {
     // ArucoDetector wrapper class
     private final PhotonArucoDetector photonDetector = new PhotonArucoDetector();
 
@@ -41,24 +40,39 @@ public class ArucoDetectionPipe
     // Ratio multiplied with max marker diagonal length and added to refinement window size
     private static final double kRefineWindowMarkerRatio = 0.03;
 
+    // Detector configuration derived from the pipeline settings
+    private ArucoDetectionPipeParams config;
+
     private final MatOfPoint2f cornersMat = new MatOfPoint2f();
 
     @Override
-    protected List<ArucoDetectionResult> process(CVMat in) {
-        var imgMat = in.getMat();
-
-        // Sanity check -- image should not be empty
-        if (imgMat.empty()) {
-            // give up is best we can do here
-            return List.of();
+    protected List<AprilTagDetection> process(Frame frame) {
+        // Draw the first thresholding step to the color image, outside detection timing.
+        if (config.debugThreshold) {
+            int windowSize = config.threshMinSize;
+            if (windowSize % 2 == 0) windowSize++;
+            Imgproc.adaptiveThreshold(
+                    frame.processedImage.getMat(),
+                    frame.colorImage.getMat(),
+                    255,
+                    Imgproc.ADAPTIVE_THRESH_MEAN_C,
+                    Imgproc.THRESH_BINARY_INV,
+                    windowSize,
+                    config.threshConstant);
         }
-
+        var imgMat = frame.processedImage.getMat();
+        if (imgMat.empty()) return List.of();
         var detections = photonDetector.detect(imgMat);
         // manually do corner refinement ourselves
-        if (params.useCornerRefinement) {
-            for (var detection : detections) {
-                double[] xCorners = detection.getXCorners();
-                double[] yCorners = detection.getYCorners();
+        if (config.useCornerRefinement) {
+            for (int detIdx = 0; detIdx < detections.length; detIdx++) {
+                var detection = detections[detIdx];
+                double[] xCorners = new double[4];
+                double[] yCorners = new double[4];
+                for (int i = 0; i < 4; i++) {
+                    xCorners[i] = detection.getCornerX(i);
+                    yCorners[i] = detection.getCornerY(i);
+                }
                 Point[] cornerPoints = {
                     new Point(xCorners[0], yCorners[0]),
                     new Point(xCorners[1], yCorners[1]),
@@ -86,7 +100,7 @@ public class ArucoDetectionPipe
                 cornersMat.fromArray(cornerPoints);
                 var criteria =
                         new TermCriteria(
-                                3, params.refinementMaxIterations, params.refinementMinErrorPx);
+                                3, config.refinementMaxIterations, config.refinementMinErrorPx);
                 Imgproc.cornerSubPix(
                         imgMat, cornersMat, halfWindowSize, new Size(-1, -1), criteria);
                 cornerPoints = cornersMat.toArray();
@@ -94,52 +108,82 @@ public class ArucoDetectionPipe
                     var pt = cornerPoints[i];
                     xCorners[i] = pt.x;
                     yCorners[i] = pt.y;
-                    // If we want to debug the refinement window, draw a rectangle on the image
-                    if (params.debugRefineWindow) {
-                        drawCornerRefineWindow(imgMat, pt, halfWindowLength);
-                    }
                 }
+                // Update the detection's corners in place
+                double[] corners = new double[8];
+                for (int i = 0; i < 4; i++) {
+                    corners[i * 2] = xCorners[i];
+                    corners[i * 2 + 1] = yCorners[i];
+                }
+                var updated =
+                        new AprilTagDetection(
+                                detection.getFamily(),
+                                detection.getId(),
+                                detection.getHamming(),
+                                detection.getDecisionMargin(),
+                                detection.getHomography(),
+                                (xCorners[0] + xCorners[1] + xCorners[2] + xCorners[3]) / 4.0,
+                                (yCorners[0] + yCorners[1] + yCorners[2] + yCorners[3]) / 4.0,
+                                corners);
+                detections[detIdx] = updated;
             }
         }
         return List.of(detections);
     }
 
     @Override
-    public void setParams(ArucoDetectionPipeParams newParams) {
-        if (this.params == null || !this.params.equals(newParams)) {
-            System.out.println("Changing tag family to " + newParams.tagFamily);
+    public void setParams(AprilTagPipelineSettings settings) {
+        var newConfig = new ArucoDetectionPipeParams();
+        newConfig.tagFamily =
+                switch (settings.tagFamily) {
+                    case kTag36h11 -> Objdetect.DICT_APRILTAG_36h11;
+                    case kTag16h5 -> Objdetect.DICT_APRILTAG_16h5;
+                };
+
+        newConfig.threshMinSize = Math.max(3, settings.threshWinSizes.getFirst());
+        settings.threshWinSizes.setFirst(newConfig.threshMinSize);
+        newConfig.threshStepSize = Math.max(2, settings.threshStepSize);
+        settings.threshStepSize = newConfig.threshStepSize;
+        newConfig.threshMaxSize =
+                Math.max(newConfig.threshMinSize, settings.threshWinSizes.getSecond());
+        settings.threshWinSizes.setSecond(newConfig.threshMaxSize);
+        newConfig.threshConstant = settings.threshConstant;
+
+        newConfig.useCornerRefinement = settings.useCornerRefinement;
+        newConfig.refinementMaxIterations = settings.refineNumIterations;
+        newConfig.refinementMinErrorPx = settings.refineMinErrorPx;
+        newConfig.useAruco3 = settings.useAruco3;
+        newConfig.aruco3MinMarkerSideRatio = settings.aruco3MinMarkerSideRatio;
+        newConfig.aruco3MinCanonicalImgSide = settings.aruco3MinCanonicalImgSide;
+        newConfig.debugThreshold = settings.debugThreshold;
+
+        if (config == null || !config.equals(newConfig)) {
             photonDetector
                     .getDetector()
-                    .setDictionary(Objdetect.getPredefinedDictionary(newParams.tagFamily));
+                    .setDictionary(Objdetect.getPredefinedDictionary(newConfig.tagFamily));
             var detectParams = photonDetector.getParams();
 
-            detectParams.set_adaptiveThreshWinSizeMin(newParams.threshMinSize);
-            detectParams.set_adaptiveThreshWinSizeStep(newParams.threshStepSize);
-            detectParams.set_adaptiveThreshWinSizeMax(newParams.threshMaxSize);
-            detectParams.set_adaptiveThreshConstant(newParams.threshConstant);
+            detectParams.set_adaptiveThreshWinSizeMin(newConfig.threshMinSize);
+            detectParams.set_adaptiveThreshWinSizeStep(newConfig.threshStepSize);
+            detectParams.set_adaptiveThreshWinSizeMax(newConfig.threshMaxSize);
+            detectParams.set_adaptiveThreshConstant(newConfig.threshConstant);
 
-            detectParams.set_errorCorrectionRate(newParams.errorCorrectionRate);
+            detectParams.set_errorCorrectionRate(newConfig.errorCorrectionRate);
 
-            detectParams.set_useAruco3Detection(newParams.useAruco3);
-            detectParams.set_minSideLengthCanonicalImg(newParams.aruco3MinCanonicalImgSide);
+            detectParams.set_useAruco3Detection(newConfig.useAruco3);
+            detectParams.set_minSideLengthCanonicalImg(newConfig.aruco3MinCanonicalImgSide);
             detectParams.set_minMarkerLengthRatioOriginalImg(
-                    (float) newParams.aruco3MinMarkerSideRatio);
+                    (float) newConfig.aruco3MinMarkerSideRatio);
 
             photonDetector.setParams(detectParams);
         }
 
-        super.setParams(newParams);
+        config = newConfig;
+        super.setParams(settings);
     }
 
     public PhotonArucoDetector getPhotonDetector() {
         return photonDetector;
-    }
-
-    private void drawCornerRefineWindow(Mat outputMat, Point corner, int windowSize) {
-        int thickness = (int) (Math.ceil(Math.max(outputMat.cols(), outputMat.rows()) * 0.003));
-        var pt1 = new Point(corner.x - windowSize, corner.y - windowSize);
-        var pt2 = new Point(corner.x + windowSize, corner.y + windowSize);
-        Imgproc.rectangle(outputMat, pt1, pt2, new Scalar(0, 0, 255), thickness);
     }
 
     @Override
