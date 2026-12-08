@@ -19,6 +19,7 @@ const colors = {
   "green-dark": { r: 75, g: 209, b: 147 }
 };
 const DEFAULT_COLOR = "blue";
+const FMS_LIMIT_MBPS = 7;
 
 const typeLabels = {
   percentage: "%",
@@ -48,19 +49,23 @@ const getOptions = (data: ChartData[] = []) => {
       confine: true,
       formatter: (params: TooltipSeriesParam[]) => {
         const p = Array.isArray(params) ? params[0] : params;
-        const append = typeLabels[props.type];
-        const fmsLimitLabel = "FMS Limit - 7.000 Mb/s";
+        const value = p.value[1];
+        const time = new Date(p.value[0]).toLocaleTimeString([], { hour12: false });
+        const precision = props.type === "mb" ? 3 : props.type === "percentage" ? 1 : 2;
+        const hasValue = value !== -1;
+        const overLimit = props.type === "mb" && value >= FMS_LIMIT_MBPS;
+        const errorColor = "color: var(--color-red-400);";
 
-        // prettier-ignore
-        let tooltip = "<div style=\"text-align: right;\">";
-        const seriesData = `${new Date(p.value[0]).toLocaleTimeString([], { hour12: false })} - ${p.value[1].toFixed(props.type === "mb" ? 3 : 2)}${append}`;
+        const valueText = hasValue ? `${value.toFixed(precision)}${typeLabels[props.type]}` : "---";
+        let tooltip = `<div><span style="font-weight: 600; ${overLimit ? errorColor : ""}">${valueText}</span> <span style="opacity: 0.6;">at ${time}</span></div>`;
 
-        if (props.type === "mb") {
-          if (p.value[1] >= 7) tooltip += seriesData + `<br/>${fmsLimitLabel}`;
-          else tooltip += fmsLimitLabel + `<br/>${seriesData}`;
-        } else tooltip += seriesData;
+        if (props.type === "mb" && hasValue) {
+          tooltip += overLimit
+            ? `<div style="font-size: 12px; ${errorColor}">Over FMS limit</div>`
+            : `<div style="font-size: 12px; opacity: 0.6;">${Math.round((value / FMS_LIMIT_MBPS) * 100)}% of ${FMS_LIMIT_MBPS} Mb/s FMS limit</div>`;
+        }
 
-        return `${tooltip}</div>`;
+        return tooltip;
       },
       backgroundColor: themeColors.value.background,
       extraCssText: "border-color: #ffffff14;",
@@ -157,7 +162,7 @@ const getSeries = (data: ChartData[] = []) => {
               label: {
                 show: false
               },
-              data: [{ yAxis: 7 }]
+              data: [{ yAxis: FMS_LIMIT_MBPS }]
             }
           : null,
       lineStyle: {
