@@ -109,13 +109,12 @@ public class VisionRunnerTest {
      */
     @SuppressWarnings("rawtypes")
     public enum PipelineUnderTest {
-        APRILTAG(AprilTagPipeline::new, false, true),
-
-        ARUCO(ArucoPipeline::new, false, true),
+        UMICH(AprilTagPipeline::new, false, true),
         // When Aruco is used with debug threshold, we need to copy the color image
-        ARUCO_DEBUG(
+        ARUCO(
                 () -> {
-                    ArucoPipeline pipeline = new ArucoPipeline();
+                    AprilTagPipeline pipeline = new AprilTagPipeline();
+                    pipeline.getSettings().algorithm = FiducialAlgorithm.Aruco;
                     pipeline.getSettings().debugThreshold = true;
                     return pipeline;
                 },
@@ -136,7 +135,9 @@ public class VisionRunnerTest {
         private final boolean needsProcessed;
 
         PipelineUnderTest(
-                Supplier<? extends CVPipeline> factory, boolean needsColor, boolean needsProcessed) {
+                Supplier<? extends CVPipeline> factory,
+                boolean needsColor,
+                boolean needsProcessed) {
             this.factory = factory;
             this.needsColor = needsColor;
             this.needsProcessed = needsProcessed;

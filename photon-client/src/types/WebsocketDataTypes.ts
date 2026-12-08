@@ -89,6 +89,8 @@ export interface WebsocketCalibrationData {
   patternHeight: number;
   squareSizeMm: number;
   markerSizeMm: number;
+  autoCalibrate?: boolean;
+  movedFarEnough?: boolean | null;
 }
 
 export interface IncomingWebsocketData {
@@ -115,6 +117,5 @@ export enum WebsocketPipelineType {
   Reflective = 0,
   ColoredShape = 1,
   AprilTag = 2,
-  Aruco = 3,
-  ObjectDetection = 4
+  ObjectDetection = 3
 }

@@ -89,7 +89,12 @@ public class CscoreExtrasTest {
 
                 System.out.println(mat);
                 System.out.println(
-                        "Mat is " + mat.cols() + " x " + mat.rows() + " (cols x rows) with type " + mat.type());
+                        "Mat is "
+                                + mat.cols()
+                                + " x "
+                                + mat.rows()
+                                + " (cols x rows) with type "
+                                + mat.type());
 
                 outputStream.putFrame(mat);
 

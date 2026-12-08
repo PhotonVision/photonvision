@@ -22,6 +22,7 @@ import static org.photonvision.common.configuration.migrations.DbMigration.Table
 
 import io.avaje.json.JsonException;
 import io.avaje.jsonb.Jsonb;
+import io.avaje.jsonb.jackson.JacksonAdapter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -42,6 +43,8 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.opencv.core.Size;
 import org.photonvision.common.configuration.migrations.*;
+import org.photonvision.common.configuration.migrations.DbMigration.Columns;
+import org.photonvision.common.configuration.migrations.DbMigration.Tables;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.common.util.file.FileUtils;
@@ -62,6 +65,8 @@ public class ConfigProvider {
     static ConfigProvider INSTANCE;
 
     private static final Logger logger = new Logger(ConfigProvider.class, LogGroup.Config);
+    private static final JacksonAdapter fieldUploadJson =
+            JacksonAdapter.builder().failOnUnknown(true).build();
 
     protected PhotonConfiguration config;
     final File configDirectoryFile;
@@ -75,7 +80,7 @@ public class ConfigProvider {
         static final String NETWORK_CONFIG = "networkConfig";
         static final String HARDWARE_CONFIG = "hardwareConfig";
         static final String HARDWARE_SETTINGS = "hardwareSettings";
-        static final String FIELD_CONFIG_FILE = "fieldLayout";
+        static final String FIELD_CONFIG = "fieldLayout";
         static final String NEURAL_NETWORK_PROPERTIES = "neuralNetworkProperties";
     }
 
@@ -164,7 +169,8 @@ public class ConfigProvider {
     }
 
     public File getSettingsFolderAsZip() {
-        File out = Path.of(System.getProperty("java.io.tmpdir"), "photonvision-settings.zip").toFile();
+        File out =
+                Path.of(System.getProperty("java.io.tmpdir"), "photonvision-settings.zip").toFile();
         try {
             ZipUtil.pack(configDirectoryFile, out);
         } catch (Exception e) {
@@ -175,15 +181,21 @@ public class ConfigProvider {
 
     public File getObjectDetectionExportAsZip() {
         File out =
-                Path.of(System.getProperty("java.io.tmpdir"), "photonvision-object-detection-models.zip")
+                Path.of(
+                                System.getProperty("java.io.tmpdir"),
+                                "photonvision-object-detection-models.zip")
                         .toFile();
         File tempProperties =
-                Path.of(getModelsDirectory().toString(), "photonvision-object-detection-models.json")
+                Path.of(
+                                getModelsDirectory().toString(),
+                                "photonvision-object-detection-models.json")
                         .toFile();
         try {
             Jsonb.instance()
                     .type(NeuralNetworkModelsSettings.class)
-                    .toJson(getConfig().getNeuralNetworkProperties(), new FileWriter(tempProperties));
+                    .toJson(
+                            getConfig().getNeuralNetworkProperties(),
+                            new FileWriter(tempProperties));
             ZipUtil.pack(getModelsDirectory(), out);
             if (tempProperties.exists()) {
                 Files.delete(tempProperties.toPath());
@@ -252,6 +264,14 @@ public class ConfigProvider {
                         .toFile();
         if (!imgFilePath.exists()) imgFilePath.mkdirs();
         return imgFilePath.toPath();
+    }
+
+    /**
+     * Creates a fresh temporary directory for preliminary calibration snapshot images. The Path
+     * isn't tracked, so the caller is responsible for cleaning it up.
+     */
+    public Path createPreliminaryCalibrationImageDir(String uniqueCameraName) throws IOException {
+        return Files.createTempDirectory("photonvision_preliminary_" + uniqueCameraName);
     }
 
     public void requestSave() {
@@ -415,14 +435,9 @@ public class ConfigProvider {
             logger.debug("No " + ref.getSimpleName() + " in database");
         }
         // either the config entry is empty or Jsonb threw an exception
-        try {
-            configObj = factory.get();
-            logger.info("Loaded default " + ref.getSimpleName());
-            return configObj;
-        } catch (Exception e) {
-            logger.error("Failed to construct a default instance of " + ref.getSimpleName(), e);
-        }
-        return null;
+        configObj = factory.get();
+        logger.info("Loaded default " + ref.getSimpleName());
+        return configObj;
     }
 
     private Field fieldDefault() {
@@ -433,44 +448,9 @@ public class ConfigProvider {
         } catch (UncheckedIOException e) {
             logger.error("Error loading WPILib field", e);
             logger.info("Creating an empty field");
-            field = new Field("", "", "", null, 0, 0, "", null);
+            field = new Field("Unknown", "", "", null, 0, 0, "", null);
         }
         return field;
-    }
-
-    /**
-     * MIGRATION: 2026
-     *
-     * <p>Loads the stored AprilTag field layout, migrating any legacy {@code AprilTagFieldLayout}
-     * JSON to the newer {@link Field} format before deserializing. If a migration happened the
-     * upgraded JSON is written back to the database so the stored data self-upgrades.
-     */
-    private Field loadField(Connection conn) {
-        String configString = getOneConfigFile(conn, GlobalKeys.FIELD_CONFIG_FILE);
-        if (configString.isBlank()) {
-            // Fall back to the legacy key used by databases written before the Field migration
-            configString = getOneConfigFile(conn, "apriltagFieldLayout");
-        }
-        if (configString.isBlank()) {
-            logger.debug("No " + Field.class.getSimpleName() + " in database");
-            return fieldDefault();
-        }
-
-        try {
-            String migrated = FieldLayoutMigration.migrateFieldLayoutJson(configString);
-            if (!migrated.equals(configString)) {
-                logger.info("Migrated legacy AprilTagFieldLayout to Field format, persisting to database");
-                if (!saveOneFile(GlobalKeys.FIELD_CONFIG_FILE, migrated)) {
-                    logger.error("Could not persist migrated field layout to database!");
-                }
-            }
-            return Jsonb.instance().type(Field.class).fromJson(migrated);
-        } catch (RuntimeException e) {
-            logger.error("Could not deserialize " + Field.class.getSimpleName() + " from database!", e);
-        }
-
-        // either the config entry was corrupt or Jsonb threw an exception
-        return fieldDefault();
     }
 
     public void load() {
@@ -481,20 +461,31 @@ public class ConfigProvider {
         synchronized (m_mutex) {
             var hardwareConfig =
                     loadConfigOrDefault(
-                            conn, GlobalKeys.HARDWARE_CONFIG, HardwareConfig.class, HardwareConfig::new);
+                            conn,
+                            GlobalKeys.HARDWARE_CONFIG,
+                            HardwareConfig.class,
+                            HardwareConfig::new);
             var hardwareSettings =
                     loadConfigOrDefault(
-                            conn, GlobalKeys.HARDWARE_SETTINGS, HardwareSettings.class, HardwareSettings::new);
+                            conn,
+                            GlobalKeys.HARDWARE_SETTINGS,
+                            HardwareSettings.class,
+                            HardwareSettings::new);
             var networkConfig =
                     loadConfigOrDefault(
-                            conn, GlobalKeys.NETWORK_CONFIG, NetworkConfig.class, NetworkConfig::new);
+                            conn,
+                            GlobalKeys.NETWORK_CONFIG,
+                            NetworkConfig.class,
+                            NetworkConfig::new);
             var nnProps =
                     loadConfigOrDefault(
                             conn,
                             GlobalKeys.NEURAL_NETWORK_PROPERTIES,
                             NeuralNetworkModelsSettings.class,
                             NeuralNetworkModelsSettings::new);
-            var field = loadField(conn);
+            var field =
+                    loadConfigOrDefault(
+                            conn, GlobalKeys.FIELD_CONFIG, Field.class, this::fieldDefault);
             var cams = loadCameraConfigs(conn);
 
             try {
@@ -517,7 +508,10 @@ public class ConfigProvider {
                     conn.prepareStatement(
                             String.format(
                                     "SELECT %s FROM %s WHERE %s = \"%s\"",
-                                    Columns.GLB_CONTENTS, Tables.GLOBAL, Columns.GLB_CONFIG_NAME, filename));
+                                    Columns.GLB_CONTENTS,
+                                    Tables.GLOBAL,
+                                    Columns.GLB_CONFIG_NAME,
+                                    filename));
 
             var result = query.executeQuery();
 
@@ -563,7 +557,8 @@ public class ConfigProvider {
 
                 var config = c.getValue();
                 statement.setString(1, c.getKey());
-                statement.setString(2, Jsonb.instance().type(CameraConfiguration.class).toJson(config));
+                statement.setString(
+                        2, Jsonb.instance().type(CameraConfiguration.class).toJson(config));
 
                 statement.executeUpdate();
             }
@@ -604,7 +599,6 @@ public class ConfigProvider {
     private boolean skipSavingHWCfg = false;
     private boolean skipSavingHWSet = false;
     private boolean skipSavingNWCfg = false;
-    private boolean skipSavingAPRTG = false;
     private boolean skipSavingNNProps = false;
 
     private void saveGlobal(Connection conn) {
@@ -623,7 +617,9 @@ public class ConfigProvider {
                 addFile(
                         statement1,
                         GlobalKeys.HARDWARE_SETTINGS,
-                        Jsonb.instance().type(HardwareSettings.class).toJson(config.getHardwareSettings()));
+                        Jsonb.instance()
+                                .type(HardwareSettings.class)
+                                .toJson(config.getHardwareSettings()));
                 statement1.executeUpdate();
             }
 
@@ -632,7 +628,9 @@ public class ConfigProvider {
                 addFile(
                         statement2,
                         GlobalKeys.NETWORK_CONFIG,
-                        Jsonb.instance().type(NetworkConfig.class).toJson(config.getNetworkConfig()));
+                        Jsonb.instance()
+                                .type(NetworkConfig.class)
+                                .toJson(config.getNetworkConfig()));
                 statement2.executeUpdate();
                 statement2.close();
             }
@@ -642,7 +640,9 @@ public class ConfigProvider {
                 addFile(
                         statement3,
                         GlobalKeys.HARDWARE_CONFIG,
-                        Jsonb.instance().type(HardwareConfig.class).toJson(config.getHardwareConfig()));
+                        Jsonb.instance()
+                                .type(HardwareConfig.class)
+                                .toJson(config.getHardwareConfig()));
                 statement3.executeUpdate();
                 statement3.close();
             }
@@ -677,85 +677,77 @@ public class ConfigProvider {
         }
     }
 
-    /**
-     * MIGRATION: 2026
-     *
-     * <p>When we migrate the field layout, we get the result as a string. Everything else has a path
-     * though, so we need this overload to maintain the prior behavior. To remove this migration,
-     * we'll want to delete this overload then make the other function accept a path again.
-     */
-    private boolean saveOneFile(String fname, Path path) {
+    private boolean saveOneConfig(String config, Path path) {
         try {
-            return saveOneFile(fname, Files.readString(path));
+            return saveOneConfig(config, Files.readString(path));
         } catch (IOException e) {
             logger.error("Error while reading file to save to global: ", e);
             return false;
         }
     }
 
-    private boolean saveOneFile(String fname, String contents) {
-        Connection conn = null;
-        PreparedStatement statement1 = null;
+    private boolean saveOneConfig(String config, String contents) {
+        Connection conn = createConn();
+        String sqlString =
+                String.format(
+                        "REPLACE INTO %s (%s, %s) VALUES (?,?);",
+                        Tables.GLOBAL, Columns.GLB_CONFIG_NAME, Columns.GLB_CONTENTS);
 
-        try {
-            conn = createConn();
-            if (conn == null) {
-                return false;
-            }
-
-            // Replace this camera's row with the new settings
-            var sqlString =
-                    String.format(
-                            "REPLACE INTO %s (%s, %s) VALUES (?,?);",
-                            Tables.GLOBAL, Columns.GLB_CONFIG_NAME, Columns.GLB_CONTENTS);
-
-            statement1 = conn.prepareStatement(sqlString);
-            addFile(statement1, fname, contents);
-            statement1.executeUpdate();
-
+        try (PreparedStatement pStatement = conn.prepareStatement(sqlString)) {
+            pStatement.setString(1, config);
+            pStatement.setString(2, contents);
+            pStatement.executeUpdate();
             conn.commit();
             return true;
         } catch (SQLException e) {
-            logger.error("Error while saving file to global: ", e);
+            logger.error("Error while saving configuration to global: ", e);
             try {
                 conn.rollback();
             } catch (SQLException e1) {
-                logger.error("Error rolling back changes: ", e);
+                logger.error("Error rolling back changes: ", e1);
             }
             return false;
         } finally {
             try {
-                if (statement1 != null) statement1.close();
                 conn.close();
             } catch (SQLException e) {
-                logger.error("SQL Error saving file " + fname, e);
+                logger.error("SQL Error saving configuration " + config, e);
             }
         }
     }
 
     public boolean saveUploadedHardwareConfig(Path uploadPath) {
         skipSavingHWCfg = true;
-        return saveOneFile(GlobalKeys.HARDWARE_CONFIG, uploadPath);
+        return saveOneConfig(GlobalKeys.HARDWARE_CONFIG, uploadPath);
     }
 
     public boolean saveUploadedHardwareSettings(Path uploadPath) {
         skipSavingHWSet = true;
-        return saveOneFile(GlobalKeys.HARDWARE_SETTINGS, uploadPath);
+        return saveOneConfig(GlobalKeys.HARDWARE_SETTINGS, uploadPath);
     }
 
     public boolean saveUploadedNetworkConfig(Path uploadPath) {
         skipSavingNWCfg = true;
-        return saveOneFile(GlobalKeys.NETWORK_CONFIG, uploadPath);
+        return saveOneConfig(GlobalKeys.NETWORK_CONFIG, uploadPath);
     }
 
-    public boolean saveUploadedFieldLayout(Path uploadPath) {
-        skipSavingAPRTG = true;
-        return saveOneFile(GlobalKeys.FIELD_CONFIG_FILE, uploadPath);
+    public boolean saveUploadedFieldLayout(String contents) {
+        try (var reader = fieldUploadJson.reader(contents)) {
+            if (Jsonb.instance().type(Field.class).fromJson(reader) == null
+                    || reader.hasNextStreamElement()) {
+                throw new JsonException("Expected exactly one field layout object");
+            }
+        } catch (IllegalArgumentException | IllegalStateException | NullPointerException e) {
+            throw new JsonException("Invalid field layout", e);
+        }
+        // WPILib's JSON constructors will throw JsonException for missing or invalid values.
+
+        return saveOneConfig(GlobalKeys.FIELD_CONFIG, contents);
     }
 
     public boolean saveUploadedNeuralNetworkProperties(Path uploadPath) {
         skipSavingNNProps = true;
-        return saveOneFile(GlobalKeys.NEURAL_NETWORK_PROPERTIES, uploadPath);
+        return saveOneConfig(GlobalKeys.NEURAL_NETWORK_PROPERTIES, uploadPath);
     }
 
     private HashMap<String, CameraConfiguration> loadCameraConfigs(Connection conn) {
@@ -786,7 +778,10 @@ public class ConfigProvider {
                     loadedConfigurations.put(uniqueName, config);
                 } catch (IllegalStateException | JsonException e) {
                     logger.error(
-                            "Could not deserialize camera configuration " + uniqueName + " from database!", e);
+                            "Could not deserialize camera configuration "
+                                    + uniqueName
+                                    + " from database!",
+                            e);
                 }
             }
         } catch (SQLException e) {
