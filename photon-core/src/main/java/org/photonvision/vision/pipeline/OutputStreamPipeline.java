@@ -20,6 +20,7 @@ package org.photonvision.vision.pipeline;
 import java.util.List;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.frame.FrameStaticProperties;
+import org.photonvision.vision.frame.FrameThresholdType;
 import org.photonvision.vision.opencv.DualOffsetValues;
 import org.photonvision.vision.opencv.Releasable;
 import org.photonvision.vision.pipe.impl.*;
@@ -122,7 +123,7 @@ public class OutputStreamPipeline implements Releasable {
 
         // Only attempt drawing on a non-empty frame
         if (!outEmpty) {
-            // Convert single-channel HSV output mat to 3-channel BGR in preparation for streaming
+            // Convert single-channel output to BGR before drawing colored overlays.
             if (outMat.channels() == 1) {
                 var outputMatPipeResult = outputMatPipe.run(outMat);
                 sumPipeNanosElapsed += pipeProfileNanos[2] = outputMatPipeResult.nanosElapsed;
@@ -130,10 +131,18 @@ public class OutputStreamPipeline implements Releasable {
                 pipeProfileNanos[2] = 0;
             }
 
-            // Draw 2D Crosshair on output
-            var draw2dCrosshairResultOnInput =
-                    draw2dCrosshairPipe.run(Pair.of(inMat, targetsToDraw));
-            sumPipeNanosElapsed += pipeProfileNanos[3] = draw2dCrosshairResultOnInput.nanosElapsed;
+            if (inEmpty && inputAndOutputFrame.type == FrameThresholdType.GREYSCALE) {
+                // Use the grayscale capture for the input preview, before drawing output overlays.
+                outMat.copyTo(inMat);
+            }
+            if (!inMat.empty()) {
+                var draw2dCrosshairResultOnInput =
+                        draw2dCrosshairPipe.run(Pair.of(inMat, targetsToDraw));
+                sumPipeNanosElapsed +=
+                        pipeProfileNanos[3] = draw2dCrosshairResultOnInput.nanosElapsed;
+            } else {
+                pipeProfileNanos[3] = 0;
+            }
 
             if (!(settings instanceof AprilTagPipelineSettings)
                     && !(settings instanceof Calibration3dPipelineSettings)) {
