@@ -18,54 +18,6 @@ import IconMenu from "~icons/mdi/menu";
 // Common RegEx used for naming both pipelines and cameras
 const nameChangeRegex = /^[A-Za-z0-9_ \-)(]*[A-Za-z0-9][A-Za-z0-9_ \-)(.]*$/;
 
-// Camera Name Edit
-const isCameraNameEdit = ref(false);
-const currentCameraName = ref(useCameraSettingsStore().currentCameraSettings.nickname);
-const startCameraNameEdit = () => {
-  currentCameraName.value = useCameraSettingsStore().currentCameraSettings.nickname;
-  isCameraNameEdit.value = true;
-};
-const checkCameraName = (name: string): string | boolean => {
-  if (!nameChangeRegex.test(name))
-    return "A camera name can only contain letters, numbers, spaces, underscores, hyphens, parenthesis, and periods";
-  if (useCameraSettingsStore().cameraNames.some((cameraName) => cameraName === name))
-    return "This camera name has already been used";
-
-  return true;
-};
-const saveCameraNameEdit = (newName: string) => {
-  useCameraSettingsStore()
-    .changeCameraNickname(newName, false)
-    .then((response) => {
-      useStateStore().showSnackbarMessage({ color: "success", message: response.data.text || response.data });
-      useCameraSettingsStore().currentCameraSettings.nickname = newName;
-    })
-    .catch((error) => {
-      if (error.response) {
-        useStateStore().showSnackbarMessage({
-          color: "error",
-          message: error.response.data.text || error.response.data
-        });
-      } else if (error.request) {
-        useStateStore().showSnackbarMessage({
-          color: "error",
-          message: "Error while trying to process the request! The backend didn't respond."
-        });
-      } else {
-        useStateStore().showSnackbarMessage({
-          color: "error",
-          message: "An error occurred while trying to process the request."
-        });
-      }
-      currentCameraName.value = useCameraSettingsStore().currentCameraSettings.nickname;
-    })
-    .finally(() => (isCameraNameEdit.value = false));
-};
-const cancelCameraNameEdit = () => {
-  isCameraNameEdit.value = false;
-  currentCameraName.value = useCameraSettingsStore().currentCameraSettings.nickname;
-};
-
 // Pipeline Name Edit
 const pipelineNamesWrapper = computed(() => {
   const pipelineNames = useCameraSettingsStore().pipelineNames.map((name, index) => ({ name: name, value: index }));
@@ -230,41 +182,13 @@ const selectCamera = (cameraUniqueName: string) => {
 <template>
   <pv-card>
     <div class="flex flex-wrap pb-0">
-      <div class="w-5/6 p-0">
+      <div class="w-full p-0">
         <pv-select
-          v-if="!isCameraNameEdit"
           :model-value="useStateStore().currentCameraUniqueName"
           label="Camera"
           :items="wrappedCameras"
           class="pt-0 pb-1"
           @update:modelValue="selectCamera"
-        />
-        <pv-input
-          v-else
-          v-model="currentCameraName"
-          :input-cols="12 - 3"
-          :rules="[(v) => typeof v === 'string' && checkCameraName(v)]"
-          label="Camera"
-          @onEnter="saveCameraNameEdit"
-          @onEscape="cancelCameraNameEdit"
-        />
-      </div>
-      <div class="flex w-1/6 items-center justify-center">
-        <div v-if="isCameraNameEdit" style="display: flex; gap: 14px">
-          <pv-tooltipped-icon
-            :icon="IconContentSave"
-            color="#c5c5c5"
-            :disabled="checkCameraName(currentCameraName) !== true"
-            @click="() => saveCameraNameEdit(currentCameraName)"
-          />
-          <pv-tooltipped-icon :icon="IconCancel" color="red-darken-2" @click="cancelCameraNameEdit" />
-        </div>
-        <pv-tooltipped-icon
-          v-else
-          color="#c5c5c5"
-          :icon="IconPencil"
-          tooltip="Edit Camera Name"
-          @click="startCameraNameEdit"
         />
       </div>
     </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import IconContentSave from "~icons/mdi/content-save";
+import IconCancel from "~icons/mdi/cancel";
+import IconPencil from "~icons/mdi/pencil";
 import IconTrashCanOutline from "~icons/mdi/trash-can-outline";
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import { useStateStore } from "@/stores/StateStore";
@@ -8,6 +10,57 @@ import { PlaceholderCameraSettings, type CameraSettingsChangeRequest, ValidQuirk
 import { axiosPost } from "@/lib/PhotonUtils";
 import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import type { SelectItem } from "@/components/common/form/pv-select.vue";
+
+// Common RegEx used for naming cameras
+const nameChangeRegex = /^[A-Za-z0-9_ \-)(]*[A-Za-z0-9][A-Za-z0-9_ \-)(.]*$/;
+
+// Camera Name Edit
+const isCameraNameEdit = ref(false);
+const currentCameraName = ref(useCameraSettingsStore().currentCameraSettings.nickname);
+const startCameraNameEdit = () => {
+  currentCameraName.value = useCameraSettingsStore().currentCameraSettings.nickname;
+  isCameraNameEdit.value = true;
+};
+const checkCameraName = (name: string): string | boolean => {
+  if (!nameChangeRegex.test(name))
+    return "A camera name can only contain letters, numbers, spaces, underscores, hyphens, parenthesis, and periods";
+  if (useCameraSettingsStore().cameraNames.some((cameraName) => cameraName === name))
+    return "This camera name has already been used";
+
+  return true;
+};
+const saveCameraNameEdit = (newName: string) => {
+  useCameraSettingsStore()
+    .changeCameraNickname(newName, false)
+    .then((response) => {
+      useStateStore().showSnackbarMessage({ color: "success", message: response.data.text || response.data });
+      useCameraSettingsStore().currentCameraSettings.nickname = newName;
+    })
+    .catch((error) => {
+      if (error.response) {
+        useStateStore().showSnackbarMessage({
+          color: "error",
+          message: error.response.data.text || error.response.data
+        });
+      } else if (error.request) {
+        useStateStore().showSnackbarMessage({
+          color: "error",
+          message: "Error while trying to process the request! The backend didn't respond."
+        });
+      } else {
+        useStateStore().showSnackbarMessage({
+          color: "error",
+          message: "An error occurred while trying to process the request."
+        });
+      }
+      currentCameraName.value = useCameraSettingsStore().currentCameraSettings.nickname;
+    })
+    .finally(() => (isCameraNameEdit.value = false));
+};
+const cancelCameraNameEdit = () => {
+  isCameraNameEdit.value = false;
+  currentCameraName.value = useCameraSettingsStore().currentCameraSettings.nickname;
+};
 
 const tempSettingsStruct = ref<CameraSettingsChangeRequest>({
   fov: useCameraSettingsStore().currentCameraSettings.fov.value,
@@ -137,12 +190,44 @@ const wrappedCameras = computed<SelectItem<string>[]>(() =>
   <pv-card class="mb-2">
     <div class="pb-2 text-xl font-semibold">Camera Settings</div>
     <div class="pt-1 pb-4">
-      <pv-select
-        v-model="useStateStore().currentCameraUniqueName"
-        label="Camera"
-        :items="wrappedCameras"
-        :select-cols="8"
-      />
+      <div class="flex flex-wrap">
+        <div class="w-5/6 p-0">
+          <pv-select
+            v-if="!isCameraNameEdit"
+            v-model="useStateStore().currentCameraUniqueName"
+            label="Camera"
+            :items="wrappedCameras"
+            :select-cols="8"
+          />
+          <pv-input
+            v-else
+            v-model="currentCameraName"
+            :input-cols="12 - 3"
+            :rules="[(v) => typeof v === 'string' && checkCameraName(v)]"
+            label="Camera"
+            @onEnter="saveCameraNameEdit"
+            @onEscape="cancelCameraNameEdit"
+          />
+        </div>
+        <div class="flex w-1/6 items-center justify-center">
+          <div v-if="isCameraNameEdit" style="display: flex; gap: 14px">
+            <pv-tooltipped-icon
+              :icon="IconContentSave"
+              color="#c5c5c5"
+              :disabled="checkCameraName(currentCameraName) !== true"
+              @click="() => saveCameraNameEdit(currentCameraName)"
+            />
+            <pv-tooltipped-icon :icon="IconCancel" color="red-darken-2" @click="cancelCameraNameEdit" />
+          </div>
+          <pv-tooltipped-icon
+            v-else
+            color="#c5c5c5"
+            :icon="IconPencil"
+            tooltip="Edit Camera Name"
+            @click="startCameraNameEdit"
+          />
+        </div>
+      </div>
       <pv-number-input
         v-model="tempSettingsStruct.fov"
         :tooltip="
