@@ -410,7 +410,7 @@ watch(metricsHistorySnapshot, () => {
           </Suspense>
         </div>
         <div class="flex grow flex-col">
-          <div class="flex justify-between pt-3 pb-2">
+          <div class="flex justify-between pt-4 pb-2">
             <span>CPU Memory Usage</span>
             <span class="font-semibold">{{ Math.round(cpuMemoryUsageData.at(-1)?.value ?? 0) }}%</span>
           </div>
@@ -421,7 +421,7 @@ watch(metricsHistorySnapshot, () => {
           </Suspense>
         </div>
         <div class="flex grow flex-col">
-          <div class="flex justify-between pt-3 pb-2">
+          <div class="flex justify-between pt-4 pb-2">
             <span>CPU Temperature</span>
             <span class="font-semibold"
               >{{ cpuTempData.at(-1)?.value === -1 ? "--- " : Math.round(cpuTempData.at(-1)?.value ?? 0) }}°C</span
@@ -434,7 +434,7 @@ watch(metricsHistorySnapshot, () => {
           </Suspense>
         </div>
         <div class="flex grow flex-col">
-          <div class="flex justify-between pt-3 pb-2">
+          <div class="flex justify-between pt-4 pb-2">
             <pv-tooltipped-label
               label="Network Usage"
               :icon="IconInformation"
