@@ -65,16 +65,24 @@ public abstract class CpuImageProcessor extends FrameProvider {
     public final Frame get() {
         var input = getInputMat();
 
-        m_rImagePipe.run(input.colorImage.getMat());
+        var colorMat = input.colorImage;
+        var image = colorMat.getMat();
+        m_rImagePipe.run(image);
 
-        CVMat outputMat = null;
-        if (!input.colorImage.getMat().empty()) {
+        CVMat outputMat;
+        if (!image.empty()) {
             if (m_processType == FrameThresholdType.HSV) {
-                var hsvResult = m_hsvPipe.run(input.colorImage.getMat());
+                var hsvResult = m_hsvPipe.run(image);
                 outputMat = new CVMat(hsvResult.output);
             } else if (m_processType == FrameThresholdType.GREYSCALE) {
-                var result = m_grayPipe.run(input.colorImage.getMat());
-                outputMat = new CVMat(result.output);
+                if (image.channels() == 1) {
+                    // The sink already supplied an owned grayscale frame.
+                    outputMat = colorMat;
+                    colorMat = new CVMat();
+                } else {
+                    var result = m_grayPipe.run(image);
+                    outputMat = new CVMat(result.output);
+                }
             } else {
                 outputMat = new CVMat();
             }
@@ -87,7 +95,7 @@ public abstract class CpuImageProcessor extends FrameProvider {
 
         return new Frame(
                 sequenceID,
-                input.colorImage,
+                colorMat,
                 outputMat,
                 m_processType,
                 input.captureTimestamp,
