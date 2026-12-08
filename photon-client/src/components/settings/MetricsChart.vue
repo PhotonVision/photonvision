@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, watch, useTemplateRef } from "vue";
+import { useResizeObserver } from "@vueuse/core";
 import { useTheme, type ThemeColors } from "@/composables/useTheme";
 
 // Color  -  original        (adjusted)
@@ -128,7 +129,9 @@ const getOptions = (data: ChartData[] = []) => {
         }
       },
       axisLabel: {
-        color: theme.isDark.value ? "#ddd" : "#fff"
+        color: theme.isDark.value ? "#ddd" : "#fff",
+        verticalAlignMaxLabel: "top",
+        verticalAlignMinLabel: "bottom"
       }
     },
     series: getSeries(data),
@@ -211,18 +214,13 @@ onMounted(async () => {
 
   chart = echarts.init(chartRef.value);
   chart.setOption(getOptions(props.data));
-
-  window.addEventListener("resize", resizeChart);
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener("resize", resizeChart);
   chart?.dispose();
 });
 
-function resizeChart() {
-  chart?.resize();
-}
+useResizeObserver(chartRef, () => chart?.resize());
 
 watch(
   () => props.data,
@@ -246,7 +244,8 @@ watch(
 
 <style scoped>
 div {
-  height: 100px;
+  flex: 1 1 0;
+  min-height: 100px;
   overflow: clip;
   width: calc(100% + 20px);
   margin-right: -20px;
