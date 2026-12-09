@@ -17,6 +17,7 @@
 
 package org.photonvision.vision.processes;
 
+import io.avaje.jsonb.Json;
 import io.javalin.websocket.WsContext;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +25,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -665,18 +667,18 @@ public class VisionModule implements AutoCloseable {
                                         ConfigProvider.getInstance().getConfig())));
     }
 
+    @Json
+    record SelectivePipelineUpdate(
+            String cameraUniqueName, Map<String, Object> mutatePipelineSettings) {}
+
     void saveAndBroadcastSelective(WsContext originContext, String propertyName, Object value) {
         logger.trace("Broadcasting PSC mutation - " + propertyName + ": " + value);
         saveModule();
 
-        Map<String, Object> map = new HashMap<>();
-        Map<String, Object> subMap = new HashMap<>();
-        subMap.put(propertyName, value);
-        map.put("mutatePipelineSettings", subMap);
-        map.put("cameraUniqueName", uniqueName());
-
+        var settings = Collections.singletonMap(propertyName, value);
+        var update = new SelectivePipelineUpdate(uniqueName(), settings);
         DataChangeService.getInstance()
-                .publishEvent(new OutgoingUIEvent<>("mutatePipeline", map, originContext));
+                .publishEvent(new OutgoingUIEvent<>("mutatePipeline", update, originContext));
     }
 
     public void setCameraNickname(String newName) {

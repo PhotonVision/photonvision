@@ -18,10 +18,10 @@
 package org.photonvision.common.dataflow.networktables;
 
 import io.avaje.json.JsonException;
+import io.avaje.jsonb.Json;
 import io.avaje.jsonb.Jsonb;
 import java.util.Arrays;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.Map;
 import org.photonvision.PhotonVersion;
 import org.photonvision.common.configuration.CameraConfiguration;
@@ -51,6 +51,12 @@ import org.wpilib.vision.camera.CameraServerJNI;
 public class NetworkTablesManager {
     private static final Logger logger =
             new Logger(NetworkTablesManager.class, LogGroup.NetworkTables);
+
+    @Json
+    public record NetworkTablesConnectedEvent(NetworkTablesConnectionInfo ntConnectionInfo) {}
+
+    @Json
+    public record NetworkTablesConnectionInfo(boolean connected, String address, int clients) {}
 
     private final NetworkTableInstance ntInstance = NetworkTableInstance.getDefault();
     private final String kRootTableName = "/photonvision";
@@ -220,21 +226,27 @@ public class NetworkTablesManager {
     }
 
     private void broadcastConnectedStatusImpl() {
-        Map<String, Object> map = new HashMap<>();
-        Map<String, Object> subMap = new HashMap<>();
-
-        subMap.put("connected", ntInstance.isConnected());
+        NetworkTablesConnectionInfo connectionInfo;
         if (ntInstance.isConnected()) {
             var connections = ntInstance.getConnections();
             if (connections.length > 0) {
-                subMap.put("address", connections[0].remoteIp + ":" + connections[0].remotePort);
+                connectionInfo =
+                        new NetworkTablesConnectionInfo(
+                                true,
+                                connections[0].remoteIp + ":" + connections[0].remotePort,
+                                connections.length);
+            } else {
+                connectionInfo = new NetworkTablesConnectionInfo(true, "", connections.length);
             }
-            subMap.put("clients", connections.length);
+        } else {
+            connectionInfo = new NetworkTablesConnectionInfo(false, "", 0);
         }
 
-        map.put("ntConnectionInfo", subMap);
         DataChangeService.getInstance()
-                .publishEvent(new OutgoingUIEvent<>("networkTablesConnected", map));
+                .publishEvent(
+                        new OutgoingUIEvent<>(
+                                "networkTablesConnected",
+                                new NetworkTablesConnectedEvent(connectionInfo)));
     }
 
     private void broadcastVersion() {

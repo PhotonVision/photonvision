@@ -17,8 +17,8 @@
 
 package org.photonvision.vision.target;
 
+import io.avaje.jsonb.Json;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
@@ -26,7 +26,6 @@ import org.opencv.core.MatOfPoint;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
 import org.opencv.core.RotatedRect;
-import org.photonvision.common.util.SerializationUtils;
 import org.photonvision.common.util.math.MathUtils;
 import org.photonvision.targeting.PhotonTrackedTarget;
 import org.photonvision.targeting.TargetCorner;
@@ -41,6 +40,18 @@ import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
 public class TrackedTarget implements Releasable {
+    @Json
+    public record UiTargetData(
+            double pitch,
+            double yaw,
+            double skew,
+            double area,
+            double ambiguity,
+            double confidence,
+            int classId,
+            Transform3d pose,
+            int fiducialId) {}
+
     public final Contour m_mainContour;
     public List<Contour> m_subContours; // can be empty
 
@@ -333,22 +344,17 @@ public class TrackedTarget implements Releasable {
         this.m_shape = shape;
     }
 
-    public HashMap<String, Object> toHashMap() {
-        var ret = new HashMap<String, Object>();
-        ret.put("pitch", getPitch());
-        ret.put("yaw", getYaw());
-        ret.put("skew", getSkew());
-        ret.put("area", getArea());
-        ret.put("ambiguity", getPoseAmbiguity());
-        ret.put("confidence", m_confidence);
-        ret.put("classId", m_classId);
-
-        var bestCameraToTarget3d = getBestCameraToTarget3d();
-        if (bestCameraToTarget3d != null) {
-            ret.put("pose", SerializationUtils.transformToHashMap(bestCameraToTarget3d));
-        }
-        ret.put("fiducialId", getFiducialId());
-        return ret;
+    public UiTargetData toRecord() {
+        return new UiTargetData(
+                getPitch(),
+                getYaw(),
+                getSkew(),
+                getArea(),
+                getPoseAmbiguity(),
+                m_confidence,
+                m_classId,
+                getBestCameraToTarget3d(),
+                getFiducialId());
     }
 
     public boolean isFiducial() {

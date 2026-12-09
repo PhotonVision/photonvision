@@ -18,8 +18,13 @@
 package org.photonvision.vision.target;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.avaje.jsonb.Jsonb;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.opencv.core.MatOfPoint;
@@ -28,6 +33,9 @@ import org.opencv.core.Size;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.vision.opencv.Contour;
 import org.photonvision.vision.opencv.DualOffsetValues;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
 
 public class TrackedTargetTest {
     @BeforeAll
@@ -67,6 +75,33 @@ public class TrackedTargetTest {
         // TODO change these hardcoded values
         assertEquals(12.0, trackedTarget.getYaw(), 0.05, "Yaw was incorrect");
         assertEquals(0, trackedTarget.getPitch(), 0.05, "Pitch was incorrect");
+
+        var pose = new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(0.1, 0.2, 0.3));
+        trackedTarget.setBestCameraToTarget3d(pose);
+        var targetData = trackedTarget.toRecord();
+        assertEquals(trackedTarget.getYaw(), targetData.yaw());
+        assertEquals(trackedTarget.getFiducialId(), targetData.fiducialId());
+        assertEquals(pose, targetData.pose());
+
+        var targetJson = Jsonb.instance().toJson(Map.of("targets", List.of(targetData)));
+        assertTrue(targetJson.contains("\"x\":1.0"));
+        assertTrue(targetJson.contains("\"qw\":"));
+        var targetRecordJson =
+                Jsonb.instance().type(TrackedTarget.UiTargetData.class).toJson(targetData);
+        var decodedTarget =
+                Jsonb.instance().type(TrackedTarget.UiTargetData.class).fromJson(targetRecordJson);
+        assertEquals(pose.getTranslation(), decodedTarget.pose().getTranslation());
+        assertEquals(
+                pose.getRotation().getQuaternion(),
+                decodedTarget.pose().getRotation().getQuaternion());
+
+        trackedTarget.setBestCameraToTarget3d(null);
+        assertNull(trackedTarget.toRecord().pose());
+        assertFalse(
+                Jsonb.instance()
+                        .type(TrackedTarget.UiTargetData.class)
+                        .toJson(trackedTarget.toRecord())
+                        .contains("\"pose\""));
 
         trackedTarget.close();
     }
