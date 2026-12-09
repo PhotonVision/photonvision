@@ -75,6 +75,12 @@ dependencies {
         transitive = false
     }
 
+    implementation "org.napa:photon-napa-java:$napaVersion"
+
+    wpilibNatives("org.napa:photon-napa-jni:$napaVersion:$jniPlatform") {
+        transitive = false
+    }
+
     testImplementation group: 'org.junit-pioneer' , name: 'junit-pioneer', version: '2.2.0'
 }
 
