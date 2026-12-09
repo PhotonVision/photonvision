@@ -27,8 +27,6 @@
 #include <wpi/simulation/BatterySim.hpp>
 #include <wpi/simulation/RoboRioSim.hpp>
 
-void Robot::RobotInit() {}
-
 void Robot::RobotPeriodic() {
   launcher.periodic();
   drivetrain.Periodic();
@@ -76,11 +74,11 @@ void Robot::TeleopPeriodic() {
 
 void Robot::TeleopExit() {}
 
-void Robot::TestInit() {}
+void Robot::UtilityInit() {}
 
-void Robot::TestPeriodic() {}
+void Robot::UtilityPeriodic() {}
 
-void Robot::TestExit() {}
+void Robot::UtilityExit() {}
 
 void Robot::SimulationPeriodic() {
   launcher.simulationPeriodic();
@@ -102,6 +100,6 @@ void Robot::SimulationPeriodic() {
       wpi::units::math::max(0.1_V, loadedBattVolts));
 }
 
-#ifndef RUNNING_FRC_TESTS
+#ifndef RUNNING_WPILIB_TESTS
 int main() { return wpi::StartRobot<Robot>(); }
 #endif

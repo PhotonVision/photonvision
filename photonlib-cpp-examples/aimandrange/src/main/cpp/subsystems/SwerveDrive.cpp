@@ -26,13 +26,12 @@
 
 #include <string>
 
-#include <wpi/opmode/TimedRobot.hpp>
-#include <wpi/smartdashboard/SmartDashboard.hpp>
+#include <wpi/framework/TimedRobot.hpp>
+#include <wpi/telemetry/Telemetry.hpp>
 
 SwerveDrive::SwerveDrive()
     : poseEstimator(kinematics, GetGyroYaw(), GetModulePositions(),
                     wpi::math::Pose2d{}, {0.1, 0.1, 0.1}, {1.0, 1.0, 1.0}),
-      // gyroSim(gyro),
       swerveDriveSim(
           constants::Swerve::kDriveFF, wpi::math::DCMotor::Falcon500(1),
           constants::Swerve::kDriveGearRatio,
@@ -51,28 +50,27 @@ void SwerveDrive::Periodic() {
 void SwerveDrive::Drive(wpi::units::meters_per_second_t vx,
                         wpi::units::meters_per_second_t vy,
                         wpi::units::radians_per_second_t omega) {
-  wpi::math::ChassisSpeeds newChassisSpeeds =
-      wpi::math::ChassisSpeeds::FromFieldRelativeSpeeds(vx, vy, omega,
-                                                        GetHeading());
+  wpi::math::ChassisVelocities newChassisSpeeds =
+      wpi::math::ChassisVelocities{vx, vy, omega}.ToRobotRelative(GetHeading());
   SetChassisSpeeds(newChassisSpeeds, true, false);
 }
 
 void SwerveDrive::SetChassisSpeeds(
-    const wpi::math::ChassisSpeeds& newChassisSpeeds, bool openLoop,
+    const wpi::math::ChassisVelocities& newChassisSpeeds, bool openLoop,
     bool steerInPlace) {
-  SetModuleStates(kinematics.ToSwerveModuleStates(newChassisSpeeds), true,
+  SetModuleStates(kinematics.ToSwerveModuleVelocities(newChassisSpeeds), true,
                   steerInPlace);
   this->targetChassisSpeeds = newChassisSpeeds;
 }
 
 void SwerveDrive::SetModuleStates(
-    const std::array<wpi::math::SwerveModuleState, 4>& desiredStates,
+    const std::array<wpi::math::SwerveModuleVelocity, 4>& desiredStates,
     bool openLoop, bool steerInPlace) {
-  std::array<wpi::math::SwerveModuleState, 4> desaturatedStates = desiredStates;
-  wpi::math::SwerveDriveKinematics<4>::DesaturateWheelSpeeds(
-      static_cast<wpi::util::array<wpi::math::SwerveModuleState, 4>*>(
-          &desaturatedStates),
-      constants::Swerve::kMaxLinearSpeed);
+  std::array<wpi::math::SwerveModuleVelocity, 4> desaturatedStates =
+      desiredStates;
+  desaturatedStates =
+      wpi::math::SwerveDriveKinematics<4>::DesaturateWheelVelocities(
+          desaturatedStates, constants::Swerve::kMaxLinearSpeed);
   for (int i = 0; i < swerveMods.size(); i++) {
     swerveMods[i].SetDesiredState(desaturatedStates[i], openLoop, steerInPlace);
   }
@@ -86,8 +84,8 @@ void SwerveDrive::ResetPose(const wpi::math::Pose2d& pose, bool resetSimPose) {
     for (int i = 0; i < swerveMods.size(); i++) {
       swerveMods[i].SimulationUpdate(0_m, 0_mps, 0_A, 0_rad, 0_rad_per_s, 0_A);
     }
-    // gyroSim.SetAngle(-pose.Rotation().Degrees());
-    // gyroSim.SetRate(0_rad_per_s);
+    // gyroSim.SetYaw(-pose.Rotation().Radians());
+    // gyroSim.SetGyroRateZ(0_rad_per_s);
   }
 
   poseEstimator.ResetPosition(GetGyroYaw(), GetModulePositions(), pose);
@@ -105,13 +103,13 @@ wpi::math::Rotation2d SwerveDrive::GetGyroYaw() const {
   return gyro.GetRotation2d();
 }
 
-wpi::math::ChassisSpeeds SwerveDrive::GetChassisSpeeds() const {
-  return kinematics.ToChassisSpeeds(GetModuleStates());
+wpi::math::ChassisVelocities SwerveDrive::GetChassisSpeeds() const {
+  return kinematics.ToChassisVelocities(GetModuleStates());
 }
 
-std::array<wpi::math::SwerveModuleState, 4> SwerveDrive::GetModuleStates()
+std::array<wpi::math::SwerveModuleVelocity, 4> SwerveDrive::GetModuleStates()
     const {
-  std::array<wpi::math::SwerveModuleState, 4> moduleStates;
+  std::array<wpi::math::SwerveModuleVelocity, 4> moduleStates;
   moduleStates[0] = swerveMods[0].GetState();
   moduleStates[1] = swerveMods[1].GetState();
   moduleStates[2] = swerveMods[2].GetState();
@@ -142,22 +140,20 @@ std::array<wpi::math::Pose2d, 4> SwerveDrive::GetModulePoses() const {
 void SwerveDrive::Log() {
   std::string table = "Drive/";
   wpi::math::Pose2d pose = GetPose();
-  wpi::SmartDashboard::PutNumber(table + "X", pose.X().to<double>());
-  wpi::SmartDashboard::PutNumber(table + "Y", pose.Y().to<double>());
-  wpi::SmartDashboard::PutNumber(table + "Heading",
-                                 pose.Rotation().Degrees().to<double>());
-  wpi::math::ChassisSpeeds chassisSpeeds = GetChassisSpeeds();
-  wpi::SmartDashboard::PutNumber(table + "VX", chassisSpeeds.vx.to<double>());
-  wpi::SmartDashboard::PutNumber(table + "VY", chassisSpeeds.vy.to<double>());
-  wpi::SmartDashboard::PutNumber(
+  wpi::telemetry::Log(table + "X", pose.X().to<double>());
+  wpi::telemetry::Log(table + "Y", pose.Y().to<double>());
+  wpi::telemetry::Log(table + "Heading",
+                      pose.Rotation().Degrees().to<double>());
+  wpi::math::ChassisVelocities chassisSpeeds = GetChassisSpeeds();
+  wpi::telemetry::Log(table + "VX", chassisSpeeds.vx.to<double>());
+  wpi::telemetry::Log(table + "VY", chassisSpeeds.vy.to<double>());
+  wpi::telemetry::Log(
       table + "Omega Degrees",
       chassisSpeeds.omega.convert<wpi::units::degrees_per_second>()
           .to<double>());
-  wpi::SmartDashboard::PutNumber(table + "Target VX",
-                                 targetChassisSpeeds.vx.to<double>());
-  wpi::SmartDashboard::PutNumber(table + "Target VY",
-                                 targetChassisSpeeds.vy.to<double>());
-  wpi::SmartDashboard::PutNumber(
+  wpi::telemetry::Log(table + "Target VX", targetChassisSpeeds.vx.to<double>());
+  wpi::telemetry::Log(table + "Target VY", targetChassisSpeeds.vy.to<double>());
+  wpi::telemetry::Log(
       table + "Target Omega Degrees",
       targetChassisSpeeds.omega.convert<wpi::units::degrees_per_second>()
           .to<double>());
@@ -177,7 +173,7 @@ void SwerveDrive::SimulationPeriodic() {
   swerveDriveSim.SetDriveInputs(driveInputs);
   swerveDriveSim.SetSteerInputs(steerInputs);
 
-  swerveDriveSim.Update(wpi::TimedRobot::kDefaultPeriod);
+  swerveDriveSim.Update(wpi::TimedRobot::DEFAULT_PERIOD);
 
   auto driveStates = swerveDriveSim.GetDriveStates();
   auto steerStates = swerveDriveSim.GetSteerStates();
@@ -200,8 +196,8 @@ void SwerveDrive::SimulationPeriodic() {
     swerveMods[i].SimulationUpdate(drivePos, driveRate, driveCurrents[i],
                                    steerPos, steerRate, steerCurrents[i]);
   }
-  // gyroSim.SetRate(-swerveDriveSim.GetOmega());
-  // gyroSim.SetAngle(-swerveDriveSim.GetPose().Rotation().Degrees());
+  // gyroSim.SetGyroRateZ(-swerveDriveSim.GetOmega());
+  // gyroSim.SetYaw(-swerveDriveSim.GetPose().Rotation().Radians());
 }
 
 wpi::math::Pose2d SwerveDrive::GetSimPose() const {

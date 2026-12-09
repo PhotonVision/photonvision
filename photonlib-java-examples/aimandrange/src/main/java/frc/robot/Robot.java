@@ -30,13 +30,13 @@ import frc.robot.subsystems.drivetrain.SwerveDrive;
 import org.photonvision.PhotonCamera;
 import org.photonvision.PhotonUtils;
 import org.wpilib.driverstation.XboxController;
+import org.wpilib.framework.TimedRobot;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.util.Units;
-import org.wpilib.opmode.TimedRobot;
 import org.wpilib.simulation.BatterySim;
 import org.wpilib.simulation.RoboRioSim;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.telemetry.Telemetry;
 
 public class Robot extends TimedRobot {
     private SwerveDrive drivetrain;
@@ -50,8 +50,7 @@ public class Robot extends TimedRobot {
 
     private XboxController controller;
 
-    @Override
-    public void robotInit() {
+    public Robot() {
         drivetrain = new SwerveDrive();
         camera = new PhotonCamera(kCameraName);
 
@@ -135,8 +134,8 @@ public class Robot extends TimedRobot {
         drivetrain.drive(forward, strafe, turn);
 
         // Put debug information to the dashboard
-        SmartDashboard.putBoolean("Vision Target Visible", targetVisible);
-        SmartDashboard.putNumber("Vision Target Range (m)", targetRange);
+        Telemetry.log("Vision Target Visible", targetVisible);
+        Telemetry.log("Vision Target Range (m)", targetRange);
     }
 
     @Override
