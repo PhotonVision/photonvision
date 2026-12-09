@@ -30,7 +30,7 @@ ext.localMavenURL = file("$project.buildDir/outputs/maven")
 ext.allOutputsFolder = file("$project.buildDir/outputs")
 
 ext {
-    wpilibVersion = "2027.0.0-alpha-8-195-g34297f134"
+    wpilibVersion = "2027.0.0-alpha-8-203-g74f923c1a"
     mrclibVersion = "2027.1-1.0"
     openCVversion = "2027-4.13.0-4"
     ejmlVersion = "0.46.0";
