@@ -48,7 +48,7 @@ jobs:
   #           java-version: 25
   #           distribution: temurin
   #       - name: Install SystemCore Toolchain
-  #         run: ./gradlew installSystemCoreToolchain
+  #         run: ./gradlew installSystemcoreToolchain
   #       - name: Delete duplicate toolchains
   #         run: |
   #           find ~/.gradle/cache/ -name *bookworm* -exec rm -rf {} +
