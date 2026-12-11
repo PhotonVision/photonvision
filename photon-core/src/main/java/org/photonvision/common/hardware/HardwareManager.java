@@ -25,6 +25,7 @@ import com.diozero.sbc.BoardPinInfo;
 import com.diozero.sbc.DeviceFactoryHelper;
 import java.io.IOException;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -53,6 +54,7 @@ public class HardwareManager implements AutoCloseable {
     private final HardwareConfig hardwareConfig;
     private final HardwareSettings hardwareSettings;
 
+    private final LinkedHashMap<String, PhotonStatus> activeErrors;
     private final Optional<StatusLED> statusLED;
 
     private final IntegerSubscriber ledModeRequest;
@@ -78,6 +80,9 @@ public class HardwareManager implements AutoCloseable {
                         .getIntegerTopic("ledModeState")
                         .publish();
         ledModeState.set(VisionLEDMode.kDefault.value);
+
+        activeErrors = new LinkedHashMap<>();
+        activeErrors.put("Uninitialized", PhotonStatus.GENERIC_ERROR);
 
         // Device factory is lazy to prevent creating one if it will go unused.
         Supplier<NativeDeviceFactoryInterface> lazyDeviceFactory =
@@ -256,12 +261,22 @@ public class HardwareManager implements AutoCloseable {
         updateStatus();
     }
 
-    public void setError(Optional<PhotonStatus> status) {
-        if (status.isEmpty() || !status.get().isError()) {
-            updateStatus();
+    public void setError(String id, boolean active, PhotonStatus status) {
+        if (active) {
+            setError(id, status);
         } else {
-            statusLED.ifPresent(statusLED -> statusLED.setStatus(status.get()));
+            clearError(id);
         }
+    }
+
+    public void setError(String id, PhotonStatus status) {
+        activeErrors.put(id, status);
+        updateStatus();
+    }
+
+    public void clearError(String id) {
+        activeErrors.remove(id);
+        updateStatus();
     }
 
     private void updateStatus() {
@@ -269,19 +284,23 @@ public class HardwareManager implements AutoCloseable {
             return;
         }
         PhotonStatus status;
-        boolean anyTarget = !pipelineTargets.isEmpty();
-        if (ntConnected) {
-            if (anyTarget) {
-                status = PhotonStatus.NT_CONNECTED_TARGETS_VISIBLE;
+        if (activeErrors.isEmpty()) {
+            boolean anyTarget = !pipelineTargets.isEmpty();
+            if (ntConnected) {
+                if (anyTarget) {
+                    status = PhotonStatus.NT_CONNECTED_TARGETS_VISIBLE;
+                } else {
+                    status = PhotonStatus.NT_CONNECTED_TARGETS_MISSING;
+                }
             } else {
-                status = PhotonStatus.NT_CONNECTED_TARGETS_MISSING;
+                if (anyTarget) {
+                    status = PhotonStatus.NT_DISCONNECTED_TARGETS_VISIBLE;
+                } else {
+                    status = PhotonStatus.NT_DISCONNECTED_TARGETS_MISSING;
+                }
             }
         } else {
-            if (anyTarget) {
-                status = PhotonStatus.NT_DISCONNECTED_TARGETS_VISIBLE;
-            } else {
-                status = PhotonStatus.NT_DISCONNECTED_TARGETS_MISSING;
-            }
+            status = activeErrors.firstEntry().getValue();
         }
         statusLED.ifPresent(statusLED -> statusLED.setStatus(status));
     }

@@ -338,7 +338,7 @@ public class Main implements Callable<Integer> {
         VisionSourceManager.getInstance().registerTimedTasks();
 
         logger.info("Starting server...");
-        HardwareManager.getInstance().setError(Optional.empty());
+        HardwareManager.getInstance().clearError("Uninitialized");
         Server.initialize(DEFAULT_WEBPORT);
         return -1; // Don't exit, the server is running
     }
