@@ -294,6 +294,12 @@ public class Main implements Callable<Integer> {
         ConfigProvider.getInstance().load(); // init config manager
         ConfigProvider.getInstance().requestSave();
 
+        var conf = ConfigProvider.getInstance().getConfig();
+
+        logger.debug("Loading HardwareManager...");
+        // This is early so that the status LEDs can indicate if something else fails
+        HardwareManager.initialize(conf.getHardwareConfig(), conf.getHardwareSettings());
+
         logger.info("Loading ML models...");
         var modelManager = NeuralNetworkModelManager.getInstance();
         modelManager.extractModels();
@@ -302,15 +308,9 @@ public class Main implements Callable<Integer> {
         logger.debug("Loading NetworkManager...");
         NetworkManager.getInstance().reinitialize();
 
-        var conf = ConfigProvider.getInstance().getConfig();
-
         logger.debug("Loading NetworkTablesManager...");
         NetworkTablesManager.getInstance().setConfig(conf.getNetworkConfig());
         NetworkTablesManager.getInstance().registerTimedTasks();
-
-        logger.debug("Loading HardwareManager...");
-        // Force load the hardware manager
-        HardwareManager.initialize(conf.getHardwareConfig(), conf.getHardwareSettings());
 
         if (smoketest) {
             logger.info("PhotonVision base functionality loaded -- smoketest complete");
