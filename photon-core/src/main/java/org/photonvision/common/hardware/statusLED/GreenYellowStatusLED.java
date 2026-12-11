@@ -98,7 +98,7 @@ public class GreenYellowStatusLED implements StatusLED {
             case NT_DISCONNECTED_TARGETS_MISSING ->
                     // Green slow, yellow slow
                     setLEDs(slowBlink, slowBlink);
-            case GENERIC_ERROR ->
+            case CAMERA_DISCONNECTED, CAMERA_MISMATCH, GENERIC_ERROR ->
                     // Extra slow alternating blink
                     setLEDs(errorBlink, !errorBlink);
         }

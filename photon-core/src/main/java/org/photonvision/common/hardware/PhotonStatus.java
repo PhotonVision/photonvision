@@ -25,6 +25,8 @@ public enum PhotonStatus {
     NT_DISCONNECTED_TARGETS_MISSING,
 
     // Error states
+    CAMERA_DISCONNECTED(true),
+    CAMERA_MISMATCH(true),
     GENERIC_ERROR(true);
 
     final boolean error;

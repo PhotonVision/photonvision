@@ -103,6 +103,9 @@ public class RGBStatusLED implements StatusLED {
             case NT_DISCONNECTED_TARGETS_MISSING ->
                     // Blinking Yellow
                     setRGB(blink, blink, false);
+            case CAMERA_DISCONNECTED, CAMERA_MISMATCH ->
+                    // Blinking Red/Purple
+                    setRGB(true, false, !blink);
             case GENERIC_ERROR ->
                     // Blinking Red
                     setRGB(blink, false, false);
