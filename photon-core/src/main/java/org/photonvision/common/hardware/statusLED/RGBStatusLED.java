@@ -109,6 +109,9 @@ public class RGBStatusLED implements StatusLED {
             case NETWORK_CONFLICT ->
                     // Blinking Red/Yellow
                     setRGB(true, !blink, false);
+            case PIPELINE_ERROR ->
+                    // Blinking Red/Cyan
+                    setRGB(blink, !blink, !blink);
             case GENERIC_ERROR ->
                     // Blinking Red
                     setRGB(blink, false, false);

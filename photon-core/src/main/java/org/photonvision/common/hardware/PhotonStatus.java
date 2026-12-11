@@ -28,6 +28,7 @@ public enum PhotonStatus {
     CAMERA_DISCONNECTED(true),
     CAMERA_MISMATCH(true),
     NETWORK_CONFLICT(true),
+    PIPELINE_ERROR(true),
     GENERIC_ERROR(true);
 
     final boolean error;
