@@ -94,6 +94,9 @@ public class SPIStatusLED implements StatusLED {
                     case CAMERA_MISMATCH ->
                             pattern.blink(PixelColour.RED)
                                     .wrappedBy(pattern.solid(PixelColour.ORANGE));
+                    case NETWORK_CONFLICT ->
+                            pattern.blink(PixelColour.RED)
+                                    .wrappedBy(pattern.solid(PixelColour.YELLOW));
                     case GENERIC_ERROR -> pattern.blink(PixelColour.RED);
                 }) {
             ledChain.setPixelColour(pixel.position(), pixel.color());
