@@ -119,6 +119,9 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
                     case "robotOffsetPoint" -> {
                         if (currentSettings instanceof AdvancedPipelineSettings curAdvSettings) {
                             robotOffsetPoint(curAdvSettings, (Integer) newPropValue);
+                            // Push the updated offset points to the UI; otherwise they only show
+                            // up after a page reload.
+                            parentModule.saveAndBroadcastAll();
                         }
                     }
                     case "changePipelineType" -> {
