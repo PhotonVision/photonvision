@@ -40,7 +40,7 @@ test("Brightness Slider won't go past max or min", async ({ page }) => {
 });
 
 test("Camera Gain Slider won't go past max or min", async ({ page }) => {
-  await page.goto("http://localhost:5800/#/dashboard");
+  await page.goto("http://localhost:5800/dashboard");
 
   const cameraGainInput = page.getByRole("spinbutton", { name: "Camera Gain value" });
   const increaseCameraGain = page.getByRole("button", { name: "Increase Camera Gain value" });
