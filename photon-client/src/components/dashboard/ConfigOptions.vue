@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { computed, ref } from "vue";
+import IconAlertCircleOutline from "~icons/mdi/alert-circle-outline";
+import type { PvTabItem } from "@/components/common/base/pv-tabs.vue";
+
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
-import { useStateStore } from "@/stores/StateStore";
 import InputTab from "@/components/dashboard/tabs/InputTab.vue";
 import ThresholdTab from "@/components/dashboard/tabs/ThresholdTab.vue";
 import ContoursTab from "@/components/dashboard/tabs/ContoursTab.vue";
 import AprilTagTab from "@/components/dashboard/tabs/AprilTagTab.vue";
-import ArucoTab from "@/components/dashboard/tabs/ArucoTab.vue";
 import ObjectDetectionTab from "@/components/dashboard/tabs/ObjectDetectionTab.vue";
 import OutputTab from "@/components/dashboard/tabs/OutputTab.vue";
 import TargetsTab from "@/components/dashboard/tabs/TargetsTab.vue";
 import PnPTab from "@/components/dashboard/tabs/PnPTab.vue";
 import Map3DTab from "@/components/dashboard/tabs/Map3DTab.vue";
-import { PipelineType } from "@/types/PipelineTypes";
 import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
-import { useDisplay, useTheme } from "vuetify";
-
-const theme = useTheme();
+import { useCustomBreakpoints } from "@/lib/Breakpoints";
 
 interface ConfigOption {
   tabName: string;
@@ -29,7 +27,6 @@ const allTabs = Object.freeze({
   thresholdTab: { tabName: "Threshold", component: ThresholdTab },
   contoursTab: { tabName: "Contours", component: ContoursTab },
   apriltagTab: { tabName: "AprilTag", component: AprilTagTab },
-  arucoTab: { tabName: "ArUco", component: ArucoTab },
   objectDetectionTab: { tabName: "Object Detection", component: ObjectDetectionTab },
   outputTab: { tabName: "Output", component: OutputTab },
   targetsTab: { tabName: "Targets", component: TargetsTab },
@@ -38,42 +35,30 @@ const allTabs = Object.freeze({
 });
 
 const selectedTabs = ref([0, 0, 0, 0]);
-const { smAndDown, mdAndDown, lgAndDown, xl } = useDisplay();
+const breakpoints = useCustomBreakpoints();
+const lgAndDown = breakpoints.smaller("xl");
+const xlAndDown = breakpoints.smaller("3xl");
+const xxlAndUp = breakpoints.greaterOrEqual("3xl");
 
 const getTabGroups = (): ConfigOption[][] => {
-  if (smAndDown.value || useCameraSettingsStore().isDriverMode) {
+  if (lgAndDown.value || useCameraSettingsStore().isDriverMode) {
     return [Object.values(allTabs)];
-  } else if (mdAndDown.value || !useStateStore().sidebarFolded) {
+  } else if (xlAndDown.value) {
     return [
       [
         allTabs.inputTab,
         allTabs.thresholdTab,
         allTabs.contoursTab,
         allTabs.apriltagTab,
-        allTabs.arucoTab,
         allTabs.objectDetectionTab,
         allTabs.outputTab
       ],
       [allTabs.targetsTab, allTabs.pnpTab, allTabs.map3dTab]
     ];
-  } else if (lgAndDown.value) {
+  } else if (xxlAndUp.value) {
     return [
       [allTabs.inputTab],
-      [
-        allTabs.thresholdTab,
-        allTabs.contoursTab,
-        allTabs.apriltagTab,
-        allTabs.arucoTab,
-        allTabs.objectDetectionTab,
-        allTabs.outputTab
-      ],
-      [allTabs.targetsTab, allTabs.pnpTab, allTabs.map3dTab]
-    ];
-  } else if (xl.value) {
-    return [
-      [allTabs.inputTab],
-      [allTabs.thresholdTab],
-      [allTabs.contoursTab, allTabs.apriltagTab, allTabs.arucoTab, allTabs.objectDetectionTab, allTabs.outputTab],
+      [allTabs.thresholdTab, allTabs.contoursTab, allTabs.apriltagTab, allTabs.objectDetectionTab, allTabs.outputTab],
       [allTabs.targetsTab, allTabs.pnpTab, allTabs.map3dTab]
     ];
   }
@@ -86,7 +71,6 @@ const tabGroups = computed<ConfigOption[][]>(() => {
 
   const allow3d = useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled;
   const isAprilTag = useCameraSettingsStore().currentWebsocketPipelineType === WebsocketPipelineType.AprilTag;
-  const isAruco = useCameraSettingsStore().currentWebsocketPipelineType === WebsocketPipelineType.Aruco;
   const isObjectDetection =
     useCameraSettingsStore().currentWebsocketPipelineType === WebsocketPipelineType.ObjectDetection;
 
@@ -95,26 +79,14 @@ const tabGroups = computed<ConfigOption[][]>(() => {
       tabGroup.filter(
         (tabConfig) =>
           !(!allow3d && tabConfig.tabName === "3D") && //Filter out 3D tab any time 3D isn't calibrated
-          !((!allow3d || isAprilTag || isAruco || isObjectDetection) && tabConfig.tabName === "PnP") && //Filter out the PnP config tab if 3D isn't available, or we're doing AprilTags
-          !((isAprilTag || isAruco || isObjectDetection) && tabConfig.tabName === "Threshold") && //Filter out threshold tab if we're doing AprilTags
-          !((isAprilTag || isAruco || isObjectDetection) && tabConfig.tabName === "Contours") && //Filter out contours if we're doing AprilTags
+          !((!allow3d || isAprilTag || isObjectDetection) && tabConfig.tabName === "PnP") && //Filter out the PnP config tab if 3D isn't available, or we're doing AprilTags
+          !((isAprilTag || isObjectDetection) && tabConfig.tabName === "Threshold") && //Filter out threshold tab if we're doing AprilTags
+          !((isAprilTag || isObjectDetection) && tabConfig.tabName === "Contours") && //Filter out contours if we're doing AprilTags
           !(!isAprilTag && tabConfig.tabName === "AprilTag") && //Filter out apriltag unless we actually are doing AprilTags
-          !(!isAruco && tabConfig.tabName === "ArUco") &&
-          !(!isObjectDetection && tabConfig.tabName === "Object Detection") //Filter out ArUco unless we actually are doing ArUco
+          !(!isObjectDetection && tabConfig.tabName === "Object Detection") //Filter out OD unless we actually are doing OD
       )
     )
     .filter((it) => it.length); // Remove empty tab groups
-});
-
-// This boolean is used to satisfy type-checking requirements.
-const shouldUseWideSecondTabGroup = computed(() => {
-  const currentPipelineSettings = useCameraSettingsStore().currentPipelineSettings;
-
-  return (
-    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
-    currentPipelineSettings.doMultiTarget
-  );
 });
 
 const onBeforeTabUpdate = () => {
@@ -122,53 +94,50 @@ const onBeforeTabUpdate = () => {
   if (useCameraSettingsStore().isDriverMode) {
     selectedTabs.value[0] = 0;
   }
+  const tabGroupsValue = tabGroups.value;
+  selectedTabs.value = selectedTabs.value.map((selectedTabIndex, tabGroupIndex) => {
+    const tabGroup = tabGroupsValue[tabGroupIndex];
+    if (!tabGroup) return 0;
+    if (selectedTabIndex >= tabGroup.length) {
+      return 0;
+    }
+    return selectedTabIndex;
+  });
 };
+
+const getSelectedComponent = (tabGroupData: ConfigOption[], selectedTabName: number): Component => {
+  return tabGroupData[selectedTabName]?.component;
+};
+
+const getTabItems = (tabGroupData: ConfigOption[]): PvTabItem<string>[] =>
+  tabGroupData.map((tabConfig) => ({ label: tabConfig.tabName, value: tabConfig.tabName }));
 </script>
 
 <template>
-  <v-row no-gutters class="tabGroups">
+  <div class="tabGroups flex flex-wrap">
     <template v-if="!useCameraSettingsStore().hasConnected">
-      <v-alert
+      <pv-alert
         color="error"
-        density="compact"
         text="Camera is not connected. Please check your connection and try again."
-        icon="mdi-alert-circle-outline"
-        :variant="theme.global.current.value.dark ? 'tonal' : 'elevated'"
+        :icon="IconAlertCircleOutline"
       />
     </template>
     <template v-else>
-      <v-col
+      <div
         v-for="(tabGroupData, tabGroupIndex) in tabGroups"
         :key="tabGroupIndex"
-        :cols="tabGroupIndex === 1 && shouldUseWideSecondTabGroup ? 7 : ''"
-        :class="tabGroupIndex !== tabGroups.length - 1 && 'pr-3'"
+        :class="['min-w-0 flex-1', tabGroupIndex !== tabGroups.length - 1 && 'pb-3 lg:pr-3 lg:pb-0']"
         @vue:before-update="onBeforeTabUpdate"
       >
-        <v-card color="surface" height="100%" class="pr-5 pl-5 rounded-12">
-          <v-tabs v-model="selectedTabs[tabGroupIndex]" grow bg-color="surface" height="48" slider-color="buttonActive">
-            <v-tab v-for="(tabConfig, index) in tabGroupData" :key="index">
-              {{ tabConfig.tabName }}
-            </v-tab>
-          </v-tabs>
-          <div class="pt-10px pb-10px">
+        <pv-card class="h-full">
+          <pv-tabs v-model="selectedTabs[tabGroupIndex]" :items="getTabItems(tabGroupData)" />
+          <div class="py-3">
             <KeepAlive>
-              <Component :is="tabGroupData[selectedTabs[tabGroupIndex]].component" />
+              <Component :is="getSelectedComponent(tabGroupData, selectedTabs[tabGroupIndex])" />
             </KeepAlive>
           </div>
-        </v-card>
-      </v-col>
+        </pv-card>
+      </div>
     </template>
-  </v-row>
+  </div>
 </template>
-
-<style>
-.v-slide-group {
-  transition-duration: 0.28s;
-  transition-property: box-shadow, opacity, background;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-.v-slide-group__next--disabled,
-.v-slide-group__prev--disabled {
-  display: none !important;
-}
-</style>

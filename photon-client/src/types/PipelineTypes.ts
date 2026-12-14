@@ -10,8 +10,15 @@ export enum PipelineType {
   Reflective = 3,
   ColoredShape = 4,
   AprilTag = 5,
-  Aruco = 6,
-  ObjectDetection = 7
+  ObjectDetection = 6
+}
+
+/**
+ * Fiducial detection algorithm used within the AprilTag pipeline.
+ */
+export enum FiducialAlgorithm {
+  Umich,
+  Aruco
 }
 
 export enum AprilTagFamily {
@@ -133,10 +140,6 @@ export interface PipelineSettings {
   crosshair: boolean;
 
   blockForFrames: boolean;
-
-  staticCropEnabled: boolean;
-  staticCropX: WebsocketNumberPair | [number, number];
-  staticCropY: WebsocketNumberPair | [number, number];
 }
 export type ConfigurablePipelineSettings = Partial<
   Omit<
@@ -156,13 +159,6 @@ export type ConfigurablePipelineSettings = Partial<
     | "cornerDetectionStrategy"
   >
 >;
-// Upper crop bound meaning "wherever the frame ends". The crop is clamped to the frame edge, so a
-// sentinel larger than any frame keeps the default crop region -- the whole frame -- independent of the
-// resolution the camera happens to be running at. This has to be Java's Integer.MAX_VALUE, since the
-// backend reads these bounds as ints: a larger value (Number.MAX_SAFE_INTEGER, say) is truncated to
-// its low 32 bits, which turns the sentinel into -1 and the crop into a one-pixel sliver.
-export const FrameEdgeCropBound = 2147483647;
-
 // Omitted settings are changed for all pipeline types
 export const DefaultPipelineSettings: Omit<
   PipelineSettings,
@@ -211,10 +207,7 @@ export const DefaultPipelineSettings: Omit<
   cameraMinExposureRaw: 1,
   cameraMaxExposureRaw: 2,
   crosshair: true,
-  blockForFrames: true,
-  staticCropEnabled: false,
-  staticCropX: { first: 0, second: FrameEdgeCropBound },
-  staticCropY: { first: 0, second: FrameEdgeCropBound }
+  blockForFrames: true
 };
 
 export interface ReflectivePipelineSettings extends PipelineSettings {
@@ -279,6 +272,7 @@ export const DefaultColoredShapePipelineSettings: ColoredShapePipelineSettings =
 
 export interface AprilTagPipelineSettings extends PipelineSettings {
   pipelineType: PipelineType.AprilTag;
+  algorithm: FiducialAlgorithm;
   hammingDist: number;
   numIterations: number;
   decimate: number;
@@ -290,6 +284,20 @@ export interface AprilTagPipelineSettings extends PipelineSettings {
   tagFamily: AprilTagFamily;
   doMultiTarget: boolean;
   doSingleTargetAlways: boolean;
+
+  // ArUco fields (used when algorithm === FiducialAlgorithm.Aruco)
+  threshWinSizes: WebsocketNumberPair | [number, number];
+  threshStepSize: number;
+  threshConstant: number;
+  debugThreshold: boolean;
+
+  useCornerRefinement: boolean;
+  refineNumIterations: number;
+  refineMinErrorPx: number;
+
+  useAruco3: boolean;
+  aruco3MinMarkerSideRatio: number;
+  aruco3MinCanonicalImgSide: number;
 }
 export type ConfigurableAprilTagPipelineSettings = Partial<
   Omit<AprilTagPipelineSettings, "pipelineType" | "hammingDist" | "debug">
@@ -303,6 +311,7 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   outputMaximumTargets: 127,
   cameraExposureRaw: 20,
   pipelineType: PipelineType.AprilTag,
+  algorithm: FiducialAlgorithm.Umich,
   hammingDist: 0,
   numIterations: 40,
   decimate: 1,
@@ -313,50 +322,17 @@ export const DefaultAprilTagPipelineSettings: AprilTagPipelineSettings = {
   threads: 4,
   tagFamily: AprilTagFamily.Family36h11,
   doMultiTarget: false,
-  doSingleTargetAlways: false
-};
-
-export interface ArucoPipelineSettings extends PipelineSettings {
-  pipelineType: PipelineType.Aruco;
-
-  tagFamily: AprilTagFamily;
-
-  threshWinSizes: WebsocketNumberPair | [number, number];
-  threshStepSize: number;
-  threshConstant: number;
-  debugThreshold: boolean;
-
-  useCornerRefinement: boolean;
-
-  useAruco3: boolean;
-  aruco3MinMarkerSideRatio: number;
-  aruco3MinCanonicalImgSide: number;
-
-  doMultiTarget: boolean;
-  doSingleTargetAlways: boolean;
-}
-export type ConfigurableArucoPipelineSettings = Partial<Omit<ArucoPipelineSettings, "pipelineType">> &
-  ConfigurablePipelineSettings;
-export const DefaultArucoPipelineSettings: ArucoPipelineSettings = {
-  ...DefaultPipelineSettings,
-  cameraGain: 75,
-  outputMaximumTargets: 127,
-  targetModel: TargetModel.AprilTag6p5in_36h11,
-  cameraExposureRaw: -1,
-  cameraAutoExposure: true,
-  ledMode: false,
-  pipelineType: PipelineType.Aruco,
-  tagFamily: AprilTagFamily.Family36h11,
+  doSingleTargetAlways: false,
   threshWinSizes: { first: 11, second: 91 },
   threshStepSize: 40,
   threshConstant: 10,
   debugThreshold: false,
   useCornerRefinement: true,
+  refineNumIterations: 30,
+  refineMinErrorPx: 0.005,
   useAruco3: false,
   aruco3MinMarkerSideRatio: 0.02,
-  aruco3MinCanonicalImgSide: 32,
-  doMultiTarget: false,
-  doSingleTargetAlways: false
+  aruco3MinCanonicalImgSide: 32
 };
 
 export interface ObjectDetectionPipelineSettings extends PipelineSettings {
@@ -388,6 +364,8 @@ export const DefaultObjectDetectionPipelineSettings: ObjectDetectionPipelineSett
 export interface Calibration3dPipelineSettings extends PipelineSettings {
   pipelineType: PipelineType.Calibration3d;
   drawAllSnapshots: boolean;
+  showExclusionZone: boolean;
+  autoCalibrate: boolean;
 }
 export type ConfigurableCalibration3dPipelineSettings = Partial<Omit<Calibration3dPipelineSettings, "pipelineType">> &
   ConfigurablePipelineSettings;
@@ -399,14 +377,15 @@ export const DefaultCalibration3dPipelineSettings: Calibration3dPipelineSettings
   ledMode: true,
   outputMaximumTargets: 1,
   cameraExposureRaw: 6,
-  drawAllSnapshots: false
+  drawAllSnapshots: false,
+  showExclusionZone: false,
+  autoCalibrate: false
 };
 
 export type ActivePipelineSettings =
   | ReflectivePipelineSettings
   | ColoredShapePipelineSettings
   | AprilTagPipelineSettings
-  | ArucoPipelineSettings
   | ObjectDetectionPipelineSettings
   | Calibration3dPipelineSettings;
 
@@ -414,6 +393,5 @@ export type ActiveConfigurablePipelineSettings =
   | ConfigurableReflectivePipelineSettings
   | ConfigurableColoredShapePipelineSettings
   | ConfigurableAprilTagPipelineSettings
-  | ConfigurableArucoPipelineSettings
   | ConfigurableObjectDetectionPipelineSettings
   | ConfigurableCalibration3dPipelineSettings;

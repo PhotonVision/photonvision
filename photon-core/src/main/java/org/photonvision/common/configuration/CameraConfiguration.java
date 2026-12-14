@@ -32,7 +32,6 @@ import org.photonvision.vision.camera.QuirkyCamera;
 import org.photonvision.vision.pipeline.CVPipelineSettings;
 import org.photonvision.vision.pipeline.DriverModePipelineSettings;
 import org.photonvision.vision.processes.PipelineManager;
-import org.wpilib.vision.camera.UsbCameraInfo;
 
 @Json
 public class CameraConfiguration {
@@ -110,33 +109,6 @@ public class CameraConfiguration {
         this(UUID.randomUUID().toString(), camInfo);
     }
 
-    public static class LegacyCameraConfigStruct {
-        PVCameraInfo matchedCameraInfo;
-
-        /** Legacy constructor for compat with 2024.3.1 */
-        @Json.Creator
-        public LegacyCameraConfigStruct(
-                String baseName,
-                String path,
-                String[] otherPaths,
-                CameraType cameraType,
-                int usbVID,
-                int usbPID) {
-            if (cameraType == CameraType.UsbCamera) {
-                this.matchedCameraInfo =
-                        PVCameraInfo.fromUsbCameraInfo(
-                                new UsbCameraInfo(-1, path, baseName, otherPaths, usbVID, usbPID));
-            } else if (cameraType == CameraType.ZeroCopyPicam) {
-                this.matchedCameraInfo = PVCameraInfo.fromCSICameraInfo(path, baseName);
-            } else {
-                // wtf
-                logger.error("Camera type is invalid");
-                this.matchedCameraInfo = null;
-                return;
-            }
-        }
-    }
-
     public void addPipelineSettings(List<CVPipelineSettings> settings) {
         for (var setting : settings) {
             addPipelineSetting(setting);
@@ -166,8 +138,8 @@ public class CameraConfiguration {
 
     /**
      * Replace a calibration in our list with the same resolution with a new one, or add it if none
-     * exists yet. If we are replacing an existing calibration, the old one will be "released" and the
-     * underlying data matrices will become invalid.
+     * exists yet. If we are replacing an existing calibration, the old one will be "released" and
+     * the underlying data matrices will become invalid.
      *
      * @param calibration The calibration to add.
      */
@@ -185,8 +157,8 @@ public class CameraConfiguration {
     }
 
     /**
-     * Remove a calibration from our list. If found, the calibration will be "released". If not found,
-     * no-op.
+     * Remove a calibration from our list. If found, the calibration will be "released". If not
+     * found, no-op.
      *
      * @param resolution The resolution to remove.
      */
@@ -203,9 +175,10 @@ public class CameraConfiguration {
     }
 
     /**
-     * cscore will auto-reconnect to the camera path we give it. v4l does not guarantee that if i swap
-     * cameras around, the same /dev/videoN ID will be assigned to that camera. So instead default to
-     * pinning to a particular USB port, or by "path" (appears to be a global identifier on Windows).
+     * cscore will auto-reconnect to the camera path we give it. v4l does not guarantee that if i
+     * swap cameras around, the same /dev/videoN ID will be assigned to that camera. So instead
+     * default to pinning to a particular USB port, or by "path" (appears to be a global identifier
+     * on Windows).
      *
      * <p>This represents our best guess at an immutable path to detect a camera at.
      */
@@ -272,7 +245,9 @@ public class CameraConfiguration {
         ret.pipelineNicknames = pipelineSettings.stream().map(it -> it.pipelineNickname).toList();
         ret.cameraQuirks = cameraQuirks;
         ret.calibrations =
-                calibrations.stream().map(CameraCalibrationCoefficients::cloneWithoutObservations).toList();
+                calibrations.stream()
+                        .map(CameraCalibrationCoefficients::cloneWithoutObservations)
+                        .toList();
 
         return ret;
     }

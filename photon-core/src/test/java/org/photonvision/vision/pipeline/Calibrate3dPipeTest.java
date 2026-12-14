@@ -17,6 +17,7 @@
 
 package org.photonvision.vision.pipeline;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,7 +36,7 @@ import org.opencv.core.MatOfInt;
 import org.opencv.core.Size;
 import org.opencv.imgcodecs.Imgcodecs;
 import org.photonvision.common.LoadJNI;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.LogLevel;
 import org.photonvision.common.logging.Logger;
@@ -126,7 +127,11 @@ public class Calibrate3dPipeTest {
         final boolean useOldPattern;
 
         private CalibrationDatasets(
-                String path, Size image, Size chessboard, BoardType boardType, boolean useOldPattern) {
+                String path,
+                Size image,
+                Size chessboard,
+                BoardType boardType,
+                boolean useOldPattern) {
             this.path = path;
             this.size = image;
             this.boardSize = chessboard;
@@ -145,7 +150,6 @@ public class Calibrate3dPipeTest {
     public void calibrateTestMatrix(
             @Enum(CalibrationDatasets.class) CalibrationDatasets dataset,
             @Values(booleans = {true, false}) boolean useMrCal) {
-        // Pi3 and V1.3 camera
         String squareBase = TestUtils.getSquaresBoardImagesPath().toAbsolutePath().toString();
         String charucoBase = TestUtils.getCharucoBoardImagesPath().toAbsolutePath().toString();
 
@@ -170,14 +174,47 @@ public class Calibrate3dPipeTest {
                     dataset.useOldPattern);
     }
 
-    public static void calibrateCommon(
+    /**
+     * Check that the uncertainty works and returns reasonable looking numbers for a good
+     * calibration dataset. Our other datasets are of questionable quality (not enough pictures, not
+     * enough angles, etc)
+     */
+    @Test
+    public void testCalibrationUncertaintyWithGoodData() throws IOException {
+        var dataset = CalibrationDatasets.CHARUCO_LIFECAM_1280;
+        String charucoBase = TestUtils.getCharucoBoardImagesPath().toAbsolutePath().toString();
+        File charucoDir = Path.of(charucoBase, dataset.path).toFile();
+        var data =
+                calibrateCommon(
+                        dataset.size,
+                        charucoDir,
+                        dataset.boardSize,
+                        dataset.boardType,
+                        true,
+                        dataset.useOldPattern);
+
+        var uncertainty = data.estimateUncertainty();
+        assertNotNull(uncertainty);
+
+        // sanity check that minimum is low
+        var minUncertainty = uncertainty.stream().mapToDouble(p -> p.z).min();
+        assertTrue(minUncertainty.isPresent());
+        assertEquals(1.5, minUncertainty.getAsDouble(), 1.5);
+
+        // print mean uncertainty
+        var meanUncertainty =
+                uncertainty.stream().mapToDouble(p -> p.z).average().orElse(Double.NaN);
+        System.out.println("Mean uncertainty: " + meanUncertainty);
+    }
+
+    public static CameraCalibrationCoefficients calibrateCommon(
             Size imgRes,
             File rootFolder,
             Size boardDim,
             BoardType boardType,
             boolean useMrCal,
             boolean useOldPattern) {
-        calibrateCommon(
+        return calibrateCommon(
                 imgRes,
                 rootFolder,
                 boardDim,
@@ -191,7 +228,7 @@ public class Calibrate3dPipeTest {
                 useOldPattern);
     }
 
-    public static void calibrateCommon(
+    public static CameraCalibrationCoefficients calibrateCommon(
             Size imgRes,
             File rootFolder,
             Size boardDim,
@@ -202,7 +239,7 @@ public class Calibrate3dPipeTest {
             double expectedYCenter,
             boolean useMrCal,
             boolean useOldPattern) {
-        calibrateCommon(
+        return calibrateCommon(
                 imgRes,
                 rootFolder,
                 boardDim,
@@ -216,7 +253,7 @@ public class Calibrate3dPipeTest {
                 useOldPattern);
     }
 
-    public static void calibrateCommon(
+    public static CameraCalibrationCoefficients calibrateCommon(
             Size imgRes,
             File rootFolder,
             Size boardDim,
@@ -256,11 +293,14 @@ public class Calibrate3dPipeTest {
                                     new CVMat(Imgcodecs.imread(file.getAbsolutePath())),
                                     new CVMat(),
                                     FrameThresholdType.NONE,
-                                    new FrameStaticProperties((int) imgRes.width, (int) imgRes.height, 67, null));
+                                    new FrameStaticProperties(
+                                            (int) imgRes.width, (int) imgRes.height, 67, null));
                     try (CVPipelineResult output =
                             calibration3dPipeline.run(frame, QuirkyCamera.DefaultCamera)) {
                         TestUtils.showImage(
-                                output.inputAndOutputFrame.processedImage.getMat(), file.getName(), 1);
+                                output.inputAndOutputFrame.processedImage.getMat(),
+                                file.getName(),
+                                1);
                     }
                 }
             }
@@ -275,12 +315,14 @@ public class Calibrate3dPipeTest {
                             .allMatch(
                                     it ->
                                             it.imagePoints.width() == it.objectPoints.width()
-                                                    && it.imagePoints.height() == it.objectPoints.height()));
+                                                    && it.imagePoints.height()
+                                                            == it.objectPoints.height()));
 
             cal =
                     calibration3dPipeline.tryCalibration(
-                            ConfigManager.getInstance()
-                                    .getCalibrationImageSavePathWithRes(imgRes, "Calibration_Test"));
+                            ConfigProvider.getInstance()
+                                    .getCalibrationImageSavePathWithRes(
+                                            imgRes, "Calibration_Test"));
             calibration3dPipeline.finishCalibration();
         }
 
@@ -291,13 +333,16 @@ public class Calibrate3dPipeTest {
         assertNotNull(cal.observations);
 
         // Confirm the calibrated center pixel is fairly close to of the "expected"
-        // location at the
-        // center of the sensor.
+        // location at the center of the sensor.
         // For all our data samples so far, this should be true.
         double centerXErrPct =
-                Math.abs(cal.cameraIntrinsics.data[2] - expectedXCenter) / (expectedXCenter) * 100.0;
+                Math.abs(cal.cameraIntrinsics.data[2] - expectedXCenter)
+                        / (expectedXCenter)
+                        * 100.0;
         double centerYErrPct =
-                Math.abs(cal.cameraIntrinsics.data[5] - expectedYCenter) / (expectedYCenter) * 100.0;
+                Math.abs(cal.cameraIntrinsics.data[5] - expectedYCenter)
+                        / (expectedYCenter)
+                        * 100.0;
         assertTrue(centerXErrPct < 10.0);
         assertTrue(centerYErrPct < 10.0);
 
@@ -321,6 +366,8 @@ public class Calibrate3dPipeTest {
         // doesn't
         // work in CI
         System.out.println("CVMats left: " + CVMat.getMatCount() + " Start: " + startMatCount);
+
+        return cal;
     }
 
     /**
@@ -339,7 +386,8 @@ public class Calibrate3dPipeTest {
         for (var file : directoryListing) {
             if (file.isFile()) {
                 Mat raw = Imgcodecs.imread(file.getAbsolutePath());
-                Mat undistorted = new Mat(new Size(imgRes.width * 2, imgRes.height * 2), raw.type());
+                Mat undistorted =
+                        new Mat(new Size(imgRes.width * 2, imgRes.height * 2), raw.type());
                 Calib3d.undistort(
                         raw,
                         undistorted,

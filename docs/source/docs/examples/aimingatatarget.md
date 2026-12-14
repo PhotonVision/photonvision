@@ -6,7 +6,7 @@ The following example is from the PhotonLib example repository ([Java](https://g
 
 - A Robot
 - A camera mounted rigidly to the robot's frame, centered and pointed forward.
-- A coprocessor running PhotonVision with an AprilTag or ArUco 2D Pipeline.
+- A coprocessor running PhotonVision with an AprilTag pipeline in 2D mode, using either the UMich or ArUco algorithm.
 - [A printout of AprilTag 7](https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/2026-apriltag-images-user-guide.pdf), mounted on a rigid and flat surface.
 
 ## Code

@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.common.configuration.CameraConfiguration;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.CVPipelineResultConsumer;
 import org.photonvision.common.hardware.HardwareManager;
 import org.photonvision.common.util.TestUtils;
@@ -114,7 +114,8 @@ public class VisionModuleManagerTest {
 
         @Override
         public void setVideoModeInternal(VideoMode videoMode) {
-            this.frameStaticProperties = new FrameStaticProperties(getCurrentVideoMode(), getFOV(), null);
+            this.frameStaticProperties =
+                    new FrameStaticProperties(getCurrentVideoMode(), getFOV(), null);
         }
 
         @Override
@@ -165,9 +166,9 @@ public class VisionModuleManagerTest {
 
     @Test
     public void setupManager() {
-        ConfigManager.getInstance().load();
+        ConfigProvider.getInstance().load();
 
-        var config_manager_conf = ConfigManager.getInstance().getConfig();
+        var config_manager_conf = ConfigProvider.getInstance().getConfig();
         HardwareManager.initialize(
                 config_manager_conf.getHardwareConfig(), config_manager_conf.getHardwareSettings());
 
@@ -192,7 +193,7 @@ public class VisionModuleManagerTest {
 
     @Test
     public void testMultipleStreamIndex() {
-        ConfigManager.getInstance().load();
+        ConfigProvider.getInstance().load();
 
         try (var vmm = new VisionModuleManager()) {
             var conf = new CameraConfiguration(PVCameraInfo.fromFileInfo("Foo", "Bar"));
@@ -230,13 +231,16 @@ public class VisionModuleManagerTest {
             USBCameraSource usbSimulation2 = new MockUsbCameraSource(conf5, 0x6366, 0x0c45);
 
             var modules =
-                    List.of(testSource, testSource2, testSource3, usbSimulation, usbSimulation2).stream()
+                    List.of(testSource, testSource2, testSource3, usbSimulation, usbSimulation2)
+                            .stream()
                             .map(vmm::addSource)
                             .toList();
 
             System.out.println(
                     Arrays.toString(
-                            modules.stream().map(it -> it.getCameraConfiguration().streamIndex).toArray()));
+                            modules.stream()
+                                    .map(it -> it.getCameraConfiguration().streamIndex)
+                                    .toArray()));
             var idxs = modules.stream().map(it -> it.getCameraConfiguration().streamIndex).toList();
 
             assertTrue(usbSimulation.equals(usbSimulation));

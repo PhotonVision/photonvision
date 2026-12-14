@@ -23,7 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.NoSuchElementException;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.configuration.NetworkConfig;
 import org.photonvision.common.dataflow.DataChangeDestination;
 import org.photonvision.common.dataflow.DataChangeService;
@@ -89,18 +89,19 @@ public class NetworkManager {
         }
 
         var physicalDevices = NetworkUtils.getAllActiveWiredInterfaces();
-        var config = ConfigManager.getInstance().getConfig().getNetworkConfig();
+        var config = ConfigProvider.getInstance().getConfig().getNetworkConfig();
         if (physicalDevices.stream()
                 .noneMatch(it -> (it.devName().equals(config.networkManagerIface)))) {
             try {
-                // if the configured interface isn't in the list of available ones, select one that is
+                // if the configured interface isn't in the list of available ones, select one that
+                // is
                 var iFace = physicalDevices.stream().findFirst().orElseThrow();
                 logger.warn(
                         "The configured interface doesn't match any available interface. Applying configuration to "
                                 + iFace.devName());
                 // update NetworkConfig with found interface
                 config.networkManagerIface = iFace.devName();
-                ConfigManager.getInstance().requestSave();
+                ConfigProvider.getInstance().requestSave();
             } catch (NoSuchElementException e) {
                 // if there are no available interfaces, go with the one from settings
                 logger.warn("No physical interface found. Maybe ethernet isn't connected?");
@@ -135,7 +136,7 @@ public class NetworkManager {
     }
 
     public void reinitialize() {
-        initialize(ConfigManager.getInstance().getConfig().getNetworkConfig().shouldManage);
+        initialize(ConfigProvider.getInstance().getConfig().getNetworkConfig().shouldManage);
 
         DataChangeService.getInstance()
                 .publishEvent(
@@ -157,7 +158,8 @@ public class NetworkManager {
             if (!oldHostname.equals(config.hostname)) {
                 var setHostnameRetCode =
                         shell.executeBashCommand(
-                                "echo $NEW_HOSTNAME > /etc/hostname".replace("$NEW_HOSTNAME", config.hostname));
+                                "echo $NEW_HOSTNAME > /etc/hostname"
+                                        .replace("$NEW_HOSTNAME", config.hostname));
                 setHostnameRetCode =
                         shell.executeBashCommand("hostnamectl set-hostname " + config.hostname);
 
@@ -208,7 +210,8 @@ public class NetworkManager {
             // activate it
             logger.info("Activating DHCP connection " + connName);
             shell.executeBashCommand(
-                    "nmcli connection up \"${connection}\"".replace("${connection}", connName), false);
+                    "nmcli connection up \"${connection}\"".replace("${connection}", connName),
+                    false);
             activeConnections.put(config.networkManagerIface, connName);
         } catch (Exception e) {
             logger.error("Exception while setting DHCP!", e);
@@ -249,7 +252,8 @@ public class NetworkManager {
             // activate it
             logger.info("Activating the Static connection " + connName);
             shell.executeBashCommand(
-                    "nmcli connection up \"${connection}\"".replace("${connection}", connName), false);
+                    "nmcli connection up \"${connection}\"".replace("${connection}", connName),
+                    false);
             activeConnections.put(config.networkManagerIface, connName);
         } catch (Exception e) {
             logger.error("Error while setting static IP!", e);
@@ -281,10 +285,16 @@ public class NetworkManager {
                         if (carrier != last.carrier) {
                             if (carrier) {
                                 // carrier came back
-                                logger.info("Interface " + devName + " has re-connected, reinitializing");
+                                logger.info(
+                                        "Interface "
+                                                + devName
+                                                + " has re-connected, reinitializing");
                                 reinitialize();
                             } else {
-                                logger.warn("Interface " + devName + " is disconnected, check Ethernet!");
+                                logger.warn(
+                                        "Interface "
+                                                + devName
+                                                + " is disconnected, check Ethernet!");
                             }
                         }
                         var iFace = NetworkInterface.getByName(devName);
@@ -294,7 +304,11 @@ public class NetworkManager {
                             if (!last.addresses.equals(tmpAddresses)) {
                                 // addresses have changed, log the difference
                                 last.addresses = tmpAddresses;
-                                logger.info("Interface " + devName + " has address(es): " + last.addresses);
+                                logger.info(
+                                        "Interface "
+                                                + devName
+                                                + " has address(es): "
+                                                + last.addresses);
                             }
                             var conn = NetworkUtils.getActiveConnection(devName);
                             if (!conn.equals(activeConnections.get(devName))) {

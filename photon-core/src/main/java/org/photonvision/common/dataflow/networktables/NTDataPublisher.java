@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.CVPipelineResultConsumer;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
@@ -159,11 +159,15 @@ public class NTDataPublisher implements CVPipelineResultConsumer {
 
         pipelineIndexListener =
                 new NTDataChangeListener(
-                        ts.subTable.getInstance(), ts.pipelineIndexRequestSub, this::onPipelineIndexChange);
+                        ts.subTable.getInstance(),
+                        ts.pipelineIndexRequestSub,
+                        this::onPipelineIndexChange);
 
         driverModeListener =
                 new NTDataChangeListener(
-                        ts.subTable.getInstance(), ts.driverModeSubscriber, this::onDriverModeChange);
+                        ts.subTable.getInstance(),
+                        ts.driverModeSubscriber,
+                        this::onDriverModeChange);
 
         fpsLimitListener =
                 new NTDataChangeListener(
@@ -183,11 +187,10 @@ public class NTDataPublisher implements CVPipelineResultConsumer {
     @Override
     public void accept(CVPipelineResult result) {
         CVPipelineResult acceptedResult;
-        if (result
-                instanceof
-                CalibrationPipelineResult) // If the data is from a calibration pipeline, override the list
-            // of targets to be null to prevent the data from being sent and
-            // continue to post blank/zero data to the network tables
+        if (result instanceof CalibrationPipelineResult)
+            // If the data is from a calibration pipeline, override the list of targets to be null
+            // to prevent the data from being sent and continue to post blank/zero data to the
+            // network tables
             acceptedResult =
                     new CVPipelineResult(
                             result.sequenceID,
@@ -211,7 +214,7 @@ public class NTDataPublisher implements CVPipelineResultConsumer {
 
         // random guess at size of the array
         ts.resultPublisher.set(simplified, 1024);
-        if (ConfigManager.getInstance().getConfig().getNetworkConfig().shouldPublishProto) {
+        if (ConfigProvider.getInstance().getConfig().getNetworkConfig().shouldPublishProto) {
             ts.protoResultPublisher.set(simplified);
         }
 
@@ -250,7 +253,8 @@ public class NTDataPublisher implements CVPipelineResultConsumer {
         // Something in the result can sometimes be null -- so check probably too many things
         if (acceptedResult.inputAndOutputFrame != null
                 && acceptedResult.inputAndOutputFrame.frameStaticProperties != null
-                && acceptedResult.inputAndOutputFrame.frameStaticProperties.cameraCalibration != null) {
+                && acceptedResult.inputAndOutputFrame.frameStaticProperties.cameraCalibration
+                        != null) {
             var fsp = acceptedResult.inputAndOutputFrame.frameStaticProperties;
             ts.cameraIntrinsicsPublisher.accept(fsp.cameraCalibration.getIntrinsicsArr());
             ts.cameraDistortionPublisher.accept(fsp.cameraCalibration.getDistCoeffsArr());
