@@ -27,7 +27,6 @@ import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.common.util.ColorHelper;
 import org.photonvision.ncnn.NcnnJNI;
-import org.photonvision.ncnn.NcnnJNI.NcnnSource;
 import org.photonvision.vision.pipe.impl.NeuralNetworkPipeResult;
 
 /** Manages an object detector using the NCNN backend. */
@@ -80,8 +79,7 @@ public class NcnnObjectDetector implements ObjectDetector {
                             model.binFile.getPath(),
                             model.paramFile.getPath(),
                             height,
-                            model.properties.version().ordinal(),
-                            NcnnSource.CPU.value());
+                            model.properties.version().ordinal());
         } catch (Exception e) {
             logger.error("Failed to create detector from path " + model.paramFile.getPath(), e);
             throw new RuntimeException(
