@@ -18,6 +18,7 @@
 package org.photonvision.common.configuration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -34,18 +35,18 @@ public class NeuralNetworkModelManagerNcnnTest {
     }
 
     @Test
-    void rk3588KeepsRknnAndAddsNcnn() {
+    void rk3588KeepsRknnWithoutNcnn() {
         Platform.overridePlatform(Platform.LINUX_RK3588_64);
         var manager = NeuralNetworkModelManager.getInstance(true);
         assertTrue(manager.getSupportedBackends().contains("RKNN"));
-        assertTrue(manager.getSupportedBackends().contains("NCNN"));
+        assertFalse(manager.getSupportedBackends().contains("NCNN"));
     }
 
     @Test
-    void qcs6490KeepsRubikAndAddsNcnn() {
+    void qcs6490KeepsRubikWithoutNcnn() {
         Platform.overridePlatform(Platform.LINUX_QCS6490);
         var manager = NeuralNetworkModelManager.getInstance(true);
         assertTrue(manager.getSupportedBackends().contains("RUBIK"));
-        assertTrue(manager.getSupportedBackends().contains("NCNN"));
+        assertFalse(manager.getSupportedBackends().contains("NCNN"));
     }
 }
