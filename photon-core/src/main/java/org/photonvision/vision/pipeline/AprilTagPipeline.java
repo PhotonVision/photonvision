@@ -46,7 +46,7 @@ import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.CoordinateSystem;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
@@ -95,7 +95,7 @@ public class AprilTagPipeline extends CVPipeline<CVPipelineResult, AprilTagPipel
         }
 
         boolean isTag16h5 = settings.tagFamily == AprilTagFamily.kTag16h5;
-        double tagWidth = Units.inchesToMeters(isTag16h5 ? 6 : 6.5);
+        double tagWidth = UnitConversions.inchesToMeters(isTag16h5 ? 6 : 6.5);
         var tagModel = isTag16h5 ? TargetModel.kAprilTag16h5 : TargetModel.kAprilTag36h11;
         poseEstimatorPipe =
                 switch (settings.algorithm) {
