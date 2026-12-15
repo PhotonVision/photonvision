@@ -271,6 +271,7 @@ public class NeuralNetworkModelManager {
 
     /**
      * Query the list of supported backends to find one that satisfies the predicate
+     *
      * @param familyPredicate
      * @return The first backend that satisfies the predicate
      */

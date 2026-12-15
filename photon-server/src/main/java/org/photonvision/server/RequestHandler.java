@@ -761,21 +761,21 @@ public class RequestHandler {
 
             logger.error("Uploaded file name: " + uploadedName);
 
-
             // changed to avoid duplicating logic in NeuralNetworkManager.java
             Optional<NeuralNetworkModelManager.Family> familyOpt =
                     NeuralNetworkModelManager.getInstance()
                             .findBackendSatisfying(f -> uploadedName.endsWith(f.extension()));
 
             if (familyOpt.isEmpty()) {
-                // NOTE: I can update this to be a more descriptive error message, or revert this to how it
-                // was before.
                 ctx.status(400);
                 ctx.result(
                         "The uploaded file type is not supported on this platform. Supported backends: "
                                 + String.join(", ", supportedBackends));
                 logger.error(
-                        "Unsuppored model upload '" + uploadedName + "' for backends " + supportedBackends);
+                        "Unsupported model upload '"
+                                + uploadedName
+                                + "' for backends "
+                                + supportedBackends);
                 return;
             }
 
@@ -795,14 +795,18 @@ public class RequestHandler {
                             "NCNN models must upload a file ending with '"
                                     + NcnnModel.BIN_EXTENSION
                                     + "' as modelBinFile");
-                    logger.error("NCNN bin upload missing required suffix: " + modelBinFile.filename());
+                    logger.error(
+                            "NCNN bin upload missing required suffix: " + modelBinFile.filename());
                     return;
                 }
 
                 String binName = modelBinFile.filename();
 
-                String paramBase = uploadedName.substring(0, uploadedName.length() - NcnnModel.PARAM_EXTENSION.length());
-                String binBase = binName.substring(0, binName.length() - NcnnModel.BIN_EXTENSION.length());
+                String paramBase =
+                        uploadedName.substring(
+                                0, uploadedName.length() - NcnnModel.PARAM_EXTENSION.length());
+                String binBase =
+                        binName.substring(0, binName.length() - NcnnModel.BIN_EXTENSION.length());
 
                 if (!paramBase.equals(binBase)) {
                     ctx.status(400);

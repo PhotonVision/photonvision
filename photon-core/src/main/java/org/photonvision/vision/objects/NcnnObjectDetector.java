@@ -67,12 +67,12 @@ public class NcnnObjectDetector implements ObjectDetector {
         int height = model.properties.resolutionHeight();
 
         if (width != height) {
-            throw new RuntimeException("Failed to create detector - make sure width and height input dimension are equal!");
+            throw new RuntimeException(
+                    "Failed to create detector - make sure width and height input dimension are equal!");
         }
 
         this.model = model;
-        this.inputSize =
-                new Size(width, height);
+        this.inputSize = new Size(width, height);
 
         try {
             ptr =
@@ -118,7 +118,8 @@ public class NcnnObjectDetector implements ObjectDetector {
 
         Mat letterboxed = new Mat();
         Letterbox scale =
-                Letterbox.letterbox(in, letterboxed, this.inputSize, ColorHelper.colorToScalar(Color.GRAY));
+                Letterbox.letterbox(
+                        in, letterboxed, this.inputSize, ColorHelper.colorToScalar(Color.GRAY));
         if (!letterboxed.size().equals(this.inputSize)) {
             letterboxed.release();
             throw new RuntimeException("Letterboxed frame is not the right size!");
