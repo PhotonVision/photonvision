@@ -386,7 +386,7 @@ public class DbMigration {
                         fieldLayoutJson = result.getString("contents");
                     } else {
                         logger.info(
-                                "No apriltagFieldLayout found in global table. Skipping status LED migration.");
+                                "No apriltagFieldLayout found in global table. Skipping field migration.");
                         return;
                     }
                 } catch (SQLException e) {
