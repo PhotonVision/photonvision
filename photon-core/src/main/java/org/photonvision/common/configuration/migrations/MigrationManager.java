@@ -17,9 +17,9 @@
 
 package org.photonvision.common.configuration.migrations;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -112,14 +112,13 @@ public class MigrationManager {
      */
     public int run(String url) throws MigrationException {
         String filePath = url.replace("jdbc:sqlite:", "");
-        File dbFile = new File(filePath);
+        Path dbFile = Path.of(filePath);
 
-        var newDb = !dbFile.exists();
+        var newDb = !Files.exists(dbFile);
 
         if (newDb) {
             logger.info("Settings database not found");
-            File configDir =
-                    dbFile.getParentFile().getParentFile().toPath().resolve("conf.d").toFile();
+            Path configDir = dbFile.getParent().getParent().resolve("conf.d");
             newDb = !copyDefaultDatabase(dbFile, configDir);
         }
 
@@ -130,11 +129,11 @@ public class MigrationManager {
                 logger.error("Couldn't migrate the existing database: " + e.getMessage());
                 if (!backupDatabase(dbFile, 3)) {
                     try {
-                        Files.deleteIfExists(dbFile.toPath());
-                        logger.info("Deleted failed database " + dbFile.getAbsolutePath());
+                        Files.deleteIfExists(dbFile);
+                        logger.info("Deleted failed database " + dbFile.toAbsolutePath());
                     } catch (IOException deleteException) {
                         logger.error(
-                                "Failed to delete database " + dbFile.getAbsolutePath(),
+                                "Failed to delete database " + dbFile.toAbsolutePath(),
                                 deleteException);
                     }
                 }
@@ -171,26 +170,28 @@ public class MigrationManager {
         }
     }
 
-    private boolean copyDefaultDatabase(File dbFile, File configDir) {
-        // Check for a conf.d directory in the same directory as the database.
-        if (!configDir.exists() || !configDir.isDirectory()) {
-            logger.debug("Config defaults directory not found at: " + configDir.getAbsolutePath());
+    private boolean copyDefaultDatabase(Path dbFile, Path configDir) {
+        // Verify that configDir is a valid directory.
+        if (!Files.exists(configDir) || !Files.isDirectory(configDir)) {
+            logger.debug("Config defaults directory not found at: " + configDir.toAbsolutePath());
             return false;
         }
 
         var sqliteFiles =
-                configDir.listFiles(file -> file.isFile() && file.getName().endsWith(".sqlite"));
+                configDir
+                        .toFile()
+                        .listFiles(file -> file.isFile() && file.getName().endsWith(".sqlite"));
         if (sqliteFiles == null || sqliteFiles.length == 0) {
             logger.debug(
                     "No SQLite files found in config defaults directory: "
-                            + configDir.getAbsolutePath());
+                            + configDir.toAbsolutePath());
             return false;
         }
 
-        File defaultDatabase = sqliteFiles[0];
-        logger.debug("Using default database found at " + defaultDatabase.getAbsolutePath());
+        Path defaultDatabase = sqliteFiles[0].toPath();
+        logger.debug("Using default database found at " + defaultDatabase.toAbsolutePath());
         try {
-            Files.copy(defaultDatabase.toPath(), dbFile.toPath());
+            Files.copy(defaultDatabase, dbFile);
             return true;
         } catch (IOException e) {
             logger.error("Error copying default database", e);
@@ -198,19 +199,23 @@ public class MigrationManager {
         }
     }
 
-    private boolean backupDatabase(File dbFile, int backupVersions) {
+    private boolean backupDatabase(Path dbFile, int backupVersions) {
         backupVersions = Math.max(backupVersions, 1);
 
-        File backupDirectory = dbFile.getAbsoluteFile().getParentFile();
-        String backupPrefix = dbFile.getName() + ".backup.";
-        File newestBackup = new File(backupDirectory, backupPrefix + "1");
+        Path backupDirectory = dbFile.toAbsolutePath().getParent();
+        String backupPrefix = dbFile.getFileName().toString() + ".backup.";
+        Path newestBackup = backupDirectory.resolve(backupPrefix + "1");
 
         try {
-            File[] existingBackups =
-                    backupDirectory.listFiles(
-                            file -> file.isFile() && file.getName().startsWith(backupPrefix));
+            var existingBackups =
+                    backupDirectory
+                            .toFile()
+                            .listFiles(
+                                    file ->
+                                            file.isFile()
+                                                    && file.getName().startsWith(backupPrefix));
             if (existingBackups != null) {
-                for (File existingBackup : existingBackups) {
+                for (var existingBackup : existingBackups) {
                     try {
                         int version =
                                 Integer.parseInt(
@@ -223,20 +228,20 @@ public class MigrationManager {
                 }
             }
 
-            File oldestBackup = new File(backupDirectory, backupPrefix + backupVersions);
-            Files.deleteIfExists(oldestBackup.toPath());
+            Path oldestBackup = backupDirectory.resolve(backupPrefix + backupVersions);
+            Files.deleteIfExists(oldestBackup);
             for (int version = backupVersions - 1; version >= 1; version--) {
-                File source = new File(backupDirectory, backupPrefix + version);
-                File destination = new File(backupDirectory, backupPrefix + (version + 1));
-                if (source.exists()) {
-                    Files.move(source.toPath(), destination.toPath());
+                Path source = backupDirectory.resolve(backupPrefix + version);
+                Path destination = backupDirectory.resolve(backupPrefix + (version + 1));
+                if (Files.exists(source)) {
+                    Files.move(source, destination);
                 }
             }
-            Files.move(dbFile.toPath(), newestBackup.toPath());
-            logger.info("Backed up failed database to " + newestBackup.getAbsolutePath());
+            Files.move(dbFile, newestBackup);
+            logger.info("Backed up failed database to " + newestBackup.toAbsolutePath());
             return true;
         } catch (IOException e) {
-            logger.error("Failed to back up database " + dbFile.getAbsolutePath(), e);
+            logger.error("Failed to back up database " + dbFile.toAbsolutePath(), e);
             return false;
         }
     }
