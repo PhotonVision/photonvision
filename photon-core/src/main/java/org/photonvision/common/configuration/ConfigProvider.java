@@ -377,7 +377,7 @@ public class ConfigProvider {
     }
 
     public int getExpectedVersion() {
-        return migrations.getVersion();
+        return migrations.getLatestVersion();
     }
 
     private void initDatabase() {

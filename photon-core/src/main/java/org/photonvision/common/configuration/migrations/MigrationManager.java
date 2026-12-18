@@ -17,6 +17,10 @@
 
 package org.photonvision.common.configuration.migrations;
 
+import io.avaje.json.mapper.JsonMapper;
+import io.avaje.jsonb.Json;
+import io.avaje.jsonb.JsonType;
+import io.avaje.jsonb.Jsonb;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +30,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.photonvision.PhotonVersion;
 import org.photonvision.common.hardware.Platform;
 import org.photonvision.common.logging.LogGroup;
@@ -58,7 +64,7 @@ public class MigrationManager {
      *
      * @return the latest version, or {@code 0} if no steps are registered
      */
-    public int getVersion() {
+    public int getLatestVersion() {
         return (stepMap.isEmpty()) ? 0 : stepMap.lastEntry().getValue().getVersion();
     }
 
@@ -70,7 +76,7 @@ public class MigrationManager {
      * @return this manager
      */
     public MigrationManager addStep(int toVersion, MigrationFunction migrate) {
-        stepMap.put(toVersion, new MigrationStep(getVersion(), toVersion, migrate));
+        stepMap.put(toVersion, new MigrationStep(getLatestVersion(), toVersion, migrate));
         return this;
     }
 
@@ -114,17 +120,17 @@ public class MigrationManager {
         String filePath = url.replace("jdbc:sqlite:", "");
         Path dbFile = Path.of(filePath);
 
-        var newDb = !Files.exists(dbFile);
+        boolean newDb = !Files.exists(dbFile);
+        Path configDir = dbFile.getParent().getParent().resolve("conf.d");
 
         if (newDb) {
             logger.info("Settings database not found");
-            Path configDir = dbFile.getParent().getParent().resolve("conf.d");
             newDb = !copyDefaultDatabase(dbFile, configDir);
         }
 
         if (!newDb) {
             try {
-                return applyMigrations(url, newDb);
+                return migrateExistingDatabase(url);
             } catch (MigrationException e) {
                 logger.error("Couldn't migrate the existing database: " + e.getMessage());
                 if (!backupDatabase(dbFile, 3)) {
@@ -141,30 +147,138 @@ public class MigrationManager {
         }
 
         logger.info("Creating new database");
-        return applyMigrations(url, true);
+        return createNewDatabase(url, configDir);
     }
 
-    private int applyMigrations(String url, boolean newDb) throws MigrationException {
-        int currentVersion;
+    @Json
+    public record Table(String table, List<Map<String, Object>> rows) {}
+
+    @Json
+    public record Defaults(int user_version, List<Table> tables) {}
+
+    private Defaults loadDefaultJSON(Path configDir) {
+        Jsonb jsonb = Jsonb.builder().build();
+        JsonType<Defaults> defaultsType = jsonb.type(Defaults.class);
+
+        Path defaultJsonPath = configDir.resolve("photon.json");
+        if (!Files.exists(defaultJsonPath)) {
+            return null;
+        }
+
+        try (var reader = Files.newBufferedReader(defaultJsonPath)) {
+            Defaults defaults = defaultsType.fromJson(reader);
+            if (defaults.user_version() == 0) {
+                logger.debug(
+                        "Default JSON file at "
+                                + defaultJsonPath.toAbsolutePath()
+                                + " does not contain a version field");
+                return null;
+            }
+            return defaults;
+        } catch (IOException e) {
+            logger.debug(
+                    "Could not read default JSON file at: " + defaultJsonPath.toAbsolutePath());
+            return null;
+        }
+    }
+
+    private void applyDefaults(Connection conn, Defaults defaults) {
+        try {
+            JsonMapper jsonMapper = JsonMapper.builder().build();
+            conn.setAutoCommit(false);
+            for (var table : defaults.tables()) {
+                String tableName = table.table();
+                for (var row : table.rows()) {
+                    StringBuilder columns = new StringBuilder();
+                    StringBuilder placeholders = new StringBuilder();
+                    for (String column : row.keySet()) {
+                        if (columns.length() > 0) {
+                            columns.append(", ");
+                            placeholders.append(", ");
+                        }
+                        columns.append(column);
+                        placeholders.append("?");
+                    }
+                    String sql =
+                            String.format(
+                                    "INSERT INTO %s (%s) VALUES (%s);",
+                                    tableName, columns.toString(), placeholders.toString());
+                    try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                        int index = 1;
+                        for (Object value : row.values()) {
+                            if (value instanceof String stringValue) {
+                                pstmt.setString(index++, stringValue);
+                            } else {
+                                pstmt.setObject(index++, jsonMapper.toJson(value));
+                            }
+                        }
+                        pstmt.executeUpdate();
+                    }
+                }
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            try {
+                conn.rollback();
+            } catch (SQLException e2) {
+                e.addSuppressed(e2);
+            }
+            logger.error("Failed to apply default values", e);
+        }
+    }
+
+    private int createNewDatabase(String url, Path configDir) throws MigrationException {
+        int currentVersion = 0;
+
+        int defaultJSONVersion = 0;
+        var defaults = loadDefaultJSON(configDir);
+
+        if (defaults != null) {
+            defaultJSONVersion = defaults.user_version();
+            logger.info("Found default JSON file with version: " + defaultJSONVersion);
+        }
+
+        try (Connection conn = DriverManager.getConnection(url)) {
+            for (var step : this.stepMap.values()) {
+                currentVersion = step.run(conn);
+                if (currentVersion == defaultJSONVersion) {
+                    logger.info("Applying default values from JSON file");
+                    applyDefaults(conn, defaults);
+                }
+            }
+            logger.info("Created new database. Current database version: " + currentVersion);
+            return currentVersion;
+        } catch (SQLException e) {
+            throw new MigrationException("Error creating new database: " + url, e);
+        }
+    }
+
+    private int migrateExistingDatabase(String url) throws MigrationException {
+        int currentVersion = 0;
+
         try (Connection conn = DriverManager.getConnection(url)) {
             currentVersion = SQLUtils.getUserVersion(conn);
-            if (newDb || stepMap.containsKey(currentVersion)) {
-                if (currentVersion == getVersion()) {
-                    logger.info(
-                            "Database is already up-to-date. Current database version: "
-                                    + currentVersion);
-                } else {
-                    for (var step : this.stepMap.values()) {
-                        currentVersion = step.run(conn);
-                    }
-                    logger.info("Migration completed. Current database version: " + currentVersion);
-                }
-                return currentVersion;
-            } else {
+            if (!stepMap.containsKey(currentVersion)) {
                 // database version isn't recognized for migration
                 throw new MigrationException(
                         "Database version " + currentVersion + " is not supported for migration");
             }
+            if (currentVersion == getLatestVersion()) {
+                // no need to migrate, so skip
+                logger.info("Database is already up-to-date.");
+            } else {
+                logger.info(
+                        "Migrating database from version "
+                                + currentVersion
+                                + " to "
+                                + getLatestVersion());
+                for (var step : this.stepMap.values()) {
+                    currentVersion = step.run(conn);
+                }
+                logger.info("Migration completed.");
+            }
+            logger.info("Current database version: " + currentVersion);
+            return currentVersion;
         } catch (SQLException e) {
             throw new MigrationException("Error connecting to database: " + url, e);
         }
