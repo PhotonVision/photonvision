@@ -5,4 +5,5 @@
 about-object-detection
 opi
 rubik
+cpu
 ```

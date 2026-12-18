@@ -64,6 +64,7 @@ import org.photonvision.tflite.TFLiteJNI.TFLiteSource;
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
 import org.photonvision.vision.camera.CameraQuirk;
 import org.photonvision.vision.camera.PVCameraInfo;
+import org.photonvision.vision.objects.NcnnModel;
 import org.photonvision.vision.objects.ObjectDetector;
 import org.photonvision.vision.objects.RknnModel;
 import org.photonvision.vision.objects.TFLiteModel;
@@ -692,8 +693,9 @@ public class RequestHandler {
 
     public static void onImportObjectDetectionModelRequest(Context ctx) {
         try {
-            // Retrieve the uploaded files
+            // Retrieve the uploaded files. NCNN also requires modelBinFile.
             var modelFile = ctx.uploadedFile("modelFile");
+            var modelBinFile = ctx.uploadedFile("modelBinFile");
 
             // Strip any whitespaces on either side of the commas
             LinkedList<String> labels = new LinkedList<>();
@@ -747,46 +749,86 @@ public class RequestHandler {
                 return;
             }
 
-            NeuralNetworkModelManager.Family family;
-
-            switch (Platform.getCurrentPlatform()) {
-                case LINUX_QCS6490:
-                    family = NeuralNetworkModelManager.Family.RUBIK;
-                    break;
-                case LINUX_RK3588_64:
-                    family = NeuralNetworkModelManager.Family.RKNN;
-                    break;
-                default:
-                    ctx.status(400);
-                    ctx.result("The current platform does not support object detection models");
-                    logger.error("The current platform does not support object detection models");
-                    return;
-            }
-
-            // If adding additional platforms, check platform matches
-            if (!modelFile.extension().contains(family.extension())) {
+            var supportedBackends = NeuralNetworkModelManager.getInstance().getSupportedBackends();
+            if (supportedBackends.isEmpty()) {
                 ctx.status(400);
-                ctx.result(
-                        "The uploaded file was not of type '"
-                                + family.extension()
-                                + "'. The uploaded file should be a ."
-                                + family.extension()
-                                + " file.");
-                logger.error(
-                        "The uploaded file was not of type '"
-                                + family.extension()
-                                + "'. The uploaded file should be a ."
-                                + family.extension()
-                                + " file.");
+                ctx.result("The current platform does not support object detection models");
+                logger.error("The current platform does not support object detection models");
                 return;
             }
 
-            Path modelPath =
-                    Paths.get(
-                            ConfigProvider.getInstance().getModelsDirectory().toString(),
-                            modelFile.filename());
+            String uploadedName = modelFile.filename();
 
-            if (modelPath.toFile().exists()) {
+            logger.error("Uploaded file name: " + uploadedName);
+
+            // changed to avoid duplicating logic in NeuralNetworkManager.java
+            Optional<NeuralNetworkModelManager.Family> familyOpt =
+                    NeuralNetworkModelManager.getInstance()
+                            .findBackendSatisfying(f -> uploadedName.endsWith(f.extension()));
+
+            if (familyOpt.isEmpty()) {
+                ctx.status(400);
+                ctx.result(
+                        "The uploaded file type is not supported on this platform. Supported backends: "
+                                + String.join(", ", supportedBackends));
+                logger.error(
+                        "Unsupported model upload '"
+                                + uploadedName
+                                + "' for backends "
+                                + supportedBackends);
+                return;
+            }
+
+            NeuralNetworkModelManager.Family family = familyOpt.get();
+
+            if (family == NeuralNetworkModelManager.Family.NCNN) {
+                if (modelBinFile == null) {
+                    ctx.status(400);
+                    ctx.result(
+                            "NCNN models require both files. Upload the .ncnn.bin file at the key 'modelBinFile'");
+                    logger.error("NCNN bin file was not provided");
+                    return;
+                }
+                if (!modelBinFile.filename().endsWith(NcnnModel.BIN_EXTENSION)) {
+                    ctx.status(400);
+                    ctx.result(
+                            "NCNN models must upload a file ending with '"
+                                    + NcnnModel.BIN_EXTENSION
+                                    + "' as modelBinFile");
+                    logger.error(
+                            "NCNN bin upload missing required suffix: " + modelBinFile.filename());
+                    return;
+                }
+
+                String binName = modelBinFile.filename();
+
+                String paramBase =
+                        uploadedName.substring(
+                                0, uploadedName.length() - NcnnModel.PARAM_EXTENSION.length());
+                String binBase =
+                        binName.substring(0, binName.length() - NcnnModel.BIN_EXTENSION.length());
+
+                if (!paramBase.equals(binBase)) {
+                    ctx.status(400);
+                    ctx.result(
+                            "NCNN .ncnn.param and .ncnn.bin files must share the same basename (e.g. model.ncnn.param and model.ncnn.bin)");
+                    logger.error(
+                            "NCNN upload basename mismatch: "
+                                    + modelFile.filename()
+                                    + " / "
+                                    + modelBinFile.filename());
+                    return;
+                }
+            }
+
+            Path modelsDirectory = ConfigProvider.getInstance().getModelsDirectory().toPath();
+            Path modelPath = modelsDirectory.resolve(modelFile.filename());
+            Path binPath =
+                    family == NeuralNetworkModelManager.Family.NCNN
+                            ? modelsDirectory.resolve(modelBinFile.filename())
+                            : null;
+
+            if (modelPath.toFile().exists() || (binPath != null && binPath.toFile().exists())) {
                 ctx.status(400);
                 ctx.result(
                         "The model file already exists. Please delete the existing model file before uploading a new one.");
@@ -797,6 +839,11 @@ public class RequestHandler {
 
             try (InputStream modelFileStream = modelFile.content()) {
                 Files.copy(modelFileStream, modelPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (binPath != null) {
+                try (InputStream binFileStream = modelBinFile.content()) {
+                    Files.copy(binFileStream, binPath, StandardCopyOption.REPLACE_EXISTING);
+                }
             }
 
             int idx = modelFile.filename().lastIndexOf('.');
@@ -815,6 +862,7 @@ public class RequestHandler {
                                 case RUBIK ->
                                         new TFLiteModel(modelProperties, TFLiteSource.RUBIK).load();
                                 case RKNN -> new RknnModel(modelProperties).load();
+                                case NCNN -> new NcnnModel(modelProperties).load();
                             };
                 } catch (RuntimeException e) {
                     ctx.status(400);
@@ -822,6 +870,9 @@ public class RequestHandler {
 
                     try {
                         Files.deleteIfExists(modelPath);
+                        if (binPath != null) {
+                            Files.deleteIfExists(binPath);
+                        }
                     } catch (IOException ex) {
                         e.addSuppressed(ex);
                     }
@@ -1025,11 +1076,25 @@ public class RequestHandler {
                 return;
             }
 
+            Path pairedBinPath = null;
+            if (request.modelPath.toString().endsWith(NcnnModel.PARAM_EXTENSION)) {
+                pairedBinPath = NcnnModel.pairedBinPath(request.modelPath);
+            }
+
             if (!request.modelPath.toFile().delete()) {
                 ctx.status(500);
                 ctx.result("Unable to delete the model file");
                 logger.error("Unable to delete the model file");
                 return;
+            }
+
+            if (pairedBinPath != null && pairedBinPath.toFile().exists()) {
+                if (!pairedBinPath.toFile().delete()) {
+                    ctx.status(500);
+                    ctx.result("Unable to delete the paired NCNN .ncnn.bin file");
+                    logger.error("Unable to delete the paired NCNN bin file: " + pairedBinPath);
+                    return;
+                }
             }
 
             if (!ConfigProvider.getInstance()

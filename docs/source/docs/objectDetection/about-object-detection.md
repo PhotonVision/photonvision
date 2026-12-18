@@ -2,7 +2,7 @@
 
 ## How does it work?
 
-PhotonVision supports object detection using neural network accelerator hardware, commonly known as an NPU. The two coprocessors currently supported are the {ref}`Orange Pi 5 <docs/objectDetection/opi:Orange Pi 5 (and variants) Object Detection>` and the {ref}`Rubik Pi 3 <docs/objectDetection/rubik:Rubik Pi 3 Object Detection>`.
+PhotonVision supports object detection on neural network accelerator hardware (an NPU) and on the CPU. The currently supported options are the {ref}`Orange Pi 5 <docs/objectDetection/opi:Orange Pi 5 (and variants) Object Detection>`, the {ref}`Rubik Pi 3 <docs/objectDetection/rubik:Rubik Pi 3 Object Detection>`, and {ref}`CPU inference with NCNN <docs/objectDetection/cpu:CPU Object Detection>`.
 
 PhotonVision currently ships with a model trained on the [COCO dataset](https://cocodataset.org/) by [Ultralytics](https://github.com/ultralytics/ultralytics) (this model is licensed under [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.en.html)). This model is meant to be used for testing and other miscellaneous purposes. It is not meant to be used in competition. For the 2026 season, PhotonVision ships with a model to detect FUEL, this is also licensed under AGPL.
 
@@ -37,10 +37,11 @@ It is recommended that you select a resolution that results in the smaller dimen
 
 ## Custom Models
 
-For information regarding converting custom models and supported models for each platform, refer to the page detailing information about your specific coprocessor.
+For information regarding converting custom models and supported models for each platform, refer to the page for your coprocessor or for CPU inference.
 
 - {ref}`Orange Pi 5 <docs/objectDetection/opi:Orange Pi 5 (and variants) Object Detection>`
 - {ref}`Rubik Pi 3 <docs/objectDetection/rubik:Rubik Pi 3 Object Detection>`
+- {ref}`CPU <docs/objectDetection/cpu:CPU Object Detection>`
 
 ### Training Custom Models
 

@@ -47,6 +47,8 @@ ext {
     wpilibYear = "2027_alpha7"
     mrcalVersion = "dev-v2027.0.2-12-gdc31176";
 
+    ncnnVersion = "dev-local"
+
     pubVersion = versionString
     isDev = pubVersion.startsWith("dev")
 

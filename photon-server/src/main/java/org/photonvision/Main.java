@@ -279,6 +279,12 @@ public class Main implements Callable<Integer> {
             logger.warn("Platform does not support Rubik based machine learning!");
         }
 
+        if (Platform.isLinux() && Platform.is64Bit()) {
+            tryLoadJNI(JNITypes.NCNN_DETECTOR);
+        } else {
+            logger.warn("Platform is not supported for NCNN based machine learning!");
+        }
+
         tryLoadJNI(JNITypes.MRCAL);
 
         CVMat.enablePrint(false);
