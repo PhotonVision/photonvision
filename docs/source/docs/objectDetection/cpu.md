@@ -33,7 +33,7 @@ model.export(format="ncnn", imgsz=320)
 ```
 
 :::{note}
-Quantization and precision are optional. `quantize=16` stores FP16 weights. In PhotonVision testing, neither quantization nor a lower precision improved inference performance. FP16 does make the model file smaller.
+Quantization and precision are optional. `quantize=16` stores FP16 weights. In our testing, neither quantization nor a lower precision improved inference latency significantly. FP16 does make the model file smaller.
 :::
 
 Exporting generates a `*_ncnn_model/` directory containing `model.ncnn.param` and `model.ncnn.bin`. Upload both files via the **Object Detection** tab in **Settings**, and set the width and height to match the `imgsz` value used during export.
