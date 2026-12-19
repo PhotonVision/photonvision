@@ -18,19 +18,13 @@
 package org.photonvision.vision.pipe.impl;
 
 import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
-import org.photonvision.vision.frame.FrameDivisor;
-import org.photonvision.vision.target.TargetModel;
 
-public class Draw3dArucoPipe extends Draw3dTargetsPipe {
-    public static class Draw3dArucoParams extends Draw3dContoursParams {
-        public Draw3dArucoParams(
-                boolean shouldDraw,
-                CameraCalibrationCoefficients cameraCalibrationCoefficients,
-                TargetModel targetModel,
-                FrameDivisor divisor) {
-            super(shouldDraw, cameraCalibrationCoefficients, targetModel, divisor);
-            this.shouldDrawHull = false;
-            this.redistortPoints = true;
-        }
-    }
-}
+/**
+ * Shared settings for single-tag pose estimator pipes.
+ *
+ * @param calibration Camera calibration used for undistortion and projection
+ * @param tagWidth Tag side length, in meters
+ * @param numIterations Orthogonal iteration count (ignored by estimators that don't iterate)
+ */
+public record PoseEstimatorPipeParams(
+        CameraCalibrationCoefficients calibration, double tagWidth, int numIterations) {}
