@@ -68,4 +68,45 @@ class MigrationManagerTest {
             assertEquals("{\"ledBrightnessPercentage\":100}", result.getString("contents"));
         }
     }
+
+    @Test
+    void doublesRoundTripCorrectly() throws Exception {
+        Path configDir = tempDir.resolve("conf.d");
+        Path databaseDir = tempDir.resolve("settings");
+        Files.createDirectories(configDir);
+        Files.createDirectories(databaseDir);
+        Files.writeString(
+                configDir.resolve("photon.json"),
+                """
+                {
+                  "user_version": 1,
+                  "tables": [
+                    {
+                      "table": "settings",
+                      "rows": [
+                        {
+                          "config_name": "hardwareSettings",
+                          "contents": {
+                            "ledBrightnessPercentage": 100.0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """);
+
+        MigrationManager manager =
+                new MigrationManager(1, "CREATE TABLE settings (config_name TEXT, contents TEXT);");
+        Path database = databaseDir.resolve("photon.sqlite");
+        manager.run("jdbc:sqlite:" + database.toAbsolutePath());
+
+        try (var connection =
+                        DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath());
+                var statement = connection.createStatement();
+                var result = statement.executeQuery("SELECT config_name, contents FROM settings")) {
+            assertEquals("hardwareSettings", result.getString("config_name"));
+            assertEquals("{\"ledBrightnessPercentage\":100.0}", result.getString("contents"));
+        }
+    }
 }
