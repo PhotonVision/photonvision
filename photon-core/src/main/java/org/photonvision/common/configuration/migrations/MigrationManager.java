@@ -17,9 +17,11 @@
 
 package org.photonvision.common.configuration.migrations;
 
-import io.avaje.json.mapper.JsonMapper;
+import io.avaje.json.node.JsonArray;
+import io.avaje.json.node.JsonNode;
+import io.avaje.json.node.JsonNodeMapper;
+import io.avaje.json.node.JsonObject;
 import io.avaje.jsonb.Json;
-import io.avaje.jsonb.JsonType;
 import io.avaje.jsonb.Jsonb;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,6 +31,8 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +44,7 @@ import org.photonvision.common.logging.Logger;
 /** Manages the ordered migration steps for a SQLite settings database. */
 public class MigrationManager {
     private static final Logger logger = new Logger(MigrationManager.class, LogGroup.Config);
+    private static final JsonNodeMapper jsonNodeMapper = JsonNodeMapperFactory.create();
 
     private final LinkedHashMap<Integer, MigrationStep> stepMap = new LinkedHashMap<>();
 
@@ -157,16 +162,26 @@ public class MigrationManager {
     public record Defaults(int user_version, List<Table> tables) {}
 
     private Defaults loadDefaultJSON(Path configDir) {
-        Jsonb jsonb = Jsonb.builder().build();
-        JsonType<Defaults> defaultsType = jsonb.type(Defaults.class);
-
         Path defaultJsonPath = configDir.resolve("photon.json");
         if (!Files.exists(defaultJsonPath)) {
             return null;
         }
 
         try (var reader = Files.newBufferedReader(defaultJsonPath)) {
-            Defaults defaults = defaultsType.fromJson(reader);
+            JsonObject root = jsonNodeMapper.objectMapper().fromJson(reader);
+            int userVersion = root.extract("user_version", 0);
+            List<Table> tables = new ArrayList<>();
+            JsonArray tableNodes = (JsonArray) root.get("tables");
+            for (JsonNode tableNode : tableNodes.elements()) {
+                JsonObject table = (JsonObject) tableNode;
+                List<Map<String, Object>> rows = new ArrayList<>();
+                JsonArray rowNodes = (JsonArray) table.get("rows");
+                for (JsonNode rowNode : rowNodes.elements()) {
+                    rows.add(((JsonObject) rowNode).toPlain());
+                }
+                tables.add(new Table(table.extract("table"), rows));
+            }
+            Defaults defaults = new Defaults(userVersion, tables);
             if (defaults.user_version() == 0) {
                 logger.debug(
                         "Default JSON file at "
@@ -184,32 +199,24 @@ public class MigrationManager {
 
     private void applyDefaults(Connection conn, Defaults defaults) {
         try {
-            JsonMapper jsonMapper = JsonMapper.builder().build();
+            Jsonb jsonb = Jsonb.builder().serializeEmpty(true).build();
             conn.setAutoCommit(false);
             for (var table : defaults.tables()) {
                 String tableName = table.table();
                 for (var row : table.rows()) {
-                    StringBuilder columns = new StringBuilder();
-                    StringBuilder placeholders = new StringBuilder();
-                    for (String column : row.keySet()) {
-                        if (columns.length() > 0) {
-                            columns.append(", ");
-                            placeholders.append(", ");
-                        }
-                        columns.append(column);
-                        placeholders.append("?");
-                    }
+                    String columns = String.join(", ", row.keySet());
+                    String placeholders = String.join(", ", Collections.nCopies(row.size(), "?"));
                     String sql =
                             String.format(
                                     "INSERT INTO %s (%s) VALUES (%s);",
-                                    tableName, columns.toString(), placeholders.toString());
+                                    tableName, columns, placeholders);
                     try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                         int index = 1;
                         for (Object value : row.values()) {
                             if (value instanceof String stringValue) {
                                 pstmt.setString(index++, stringValue);
                             } else {
-                                pstmt.setObject(index++, jsonMapper.toJson(value));
+                                pstmt.setObject(index++, jsonb.toJson(value));
                             }
                         }
                         pstmt.executeUpdate();
@@ -417,7 +424,6 @@ class MigrationStep {
         return (Connection conn) -> {
             try (Statement stmt = conn.createStatement()) {
                 for (String command : sql.split(";")) {
-                    // logger.debug(command);
                     if (!command.isBlank()) {
                         stmt.addBatch(command.strip() + ";");
                     }
