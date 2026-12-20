@@ -22,6 +22,7 @@ sys.path.insert(
 from discovery.network_scan_discovery import (  # noqa: E402
     parse_host_ipv4,
     parse_ip_addr_output,
+    ping_command,
     team_from_local_ips,
 )
 
@@ -80,3 +81,30 @@ def test_host_header_drives_team_guess():
 def test_host_header_loopback_falls_through_to_system_ips():
     assert parse_host_ipv4("127.0.0.1:9002") is None
     assert team_from_local_ips(["10.0.0.3", "10.111.76.58"]) == "11176"
+
+
+def test_ping_command_linux_uses_whole_seconds():
+    # busybox ping rejects fractional -W values, so sub-second timeouts round up.
+    assert ping_command("10.17.36.11", 0.5, "Linux") == [
+        "ping",
+        "-c",
+        "1",
+        "-W",
+        "1",
+        "10.17.36.11",
+    ]
+
+
+def test_ping_command_linux_rounds_up_fractional_seconds():
+    assert ping_command("10.17.36.11", 1.2, "Linux")[4] == "2"
+
+
+def test_ping_command_windows_uses_milliseconds():
+    assert ping_command("10.17.36.11", 0.5, "Windows") == [
+        "ping",
+        "-n",
+        "1",
+        "-w",
+        "500",
+        "10.17.36.11",
+    ]

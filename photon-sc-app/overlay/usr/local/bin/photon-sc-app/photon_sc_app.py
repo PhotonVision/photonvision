@@ -17,6 +17,8 @@ Key Features:
 - Graceful shutdown via SIGINT/SIGTERM
 """
 
+from __future__ import annotations
+
 import argparse
 import http.server
 import json

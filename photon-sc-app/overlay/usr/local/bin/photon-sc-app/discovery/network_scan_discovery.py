@@ -15,16 +15,23 @@ Returns:
     Set of IP addresses that respond to ping or reachability probes.
 """
 
+from __future__ import annotations
+
 import ipaddress
 import logging
+import math
+import platform
 import socket
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Callable, Optional, Set
+from typing import Callable, List, Optional, Set
 
 logger = logging.getLogger(__name__)
 PING_WORKERS = 10
 PING_TIMEOUT = 0.5
+# Extra time allowed for the ping process itself to start and exit, so a host
+# that answers just inside PING_TIMEOUT is not reported as unreachable.
+PING_PROCESS_SLACK = 0.3
 
 
 def discover_network_scan(
@@ -179,6 +186,20 @@ def local_ipv4_addresses(nt_server: str | None = None) -> list[str]:
     return sorted(addresses)
 
 
+def ping_command(ip: str, timeout: float, system: str) -> List[str]:
+    """Build a single-echo ping command for the given platform.
+
+    Windows takes its reply wait in milliseconds. On Linux, busybox ping only
+    accepts whole seconds for ``-W`` (a fractional value makes it exit with an
+    error, which would look like "no reply"), so the value is rounded up to an
+    integer. The sub-second deadline is enforced by the caller's process
+    timeout instead.
+    """
+    if system.lower() == "windows":
+        return ["ping", "-n", "1", "-w", str(max(1, int(timeout * 1000))), ip]
+    return ["ping", "-c", "1", "-W", str(max(1, math.ceil(timeout))), ip]
+
+
 def _probe_ping(ip: str, timeout: float = 1.0) -> bool:
     """Probe the given IP address with a single ping.
 
@@ -187,24 +208,20 @@ def _probe_ping(ip: str, timeout: float = 1.0) -> bool:
 
     Args:
         ip: IP address to probe.
-        timeout: Timeout in seconds for the ping command.
+        timeout: How long to wait for a reply, in seconds. The ping process is
+            given an extra ``PING_PROCESS_SLACK`` to start up and exit.
 
     Returns:
         True if the host responded to ping, False otherwise.
     """
-    import platform
-
-    if platform.system().lower() == "windows":
-        command = ["ping", "-n", "1", "-w", str(int(timeout * 1000)), ip]
-    else:
-        command = ["ping", "-c", "1", "-W", str(timeout), ip]
+    command = ping_command(ip, timeout, platform.system())
 
     try:
         result = subprocess.run(
             command,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=timeout,
+            timeout=timeout + PING_PROCESS_SLACK,
             check=False,
         )
         return result.returncode == 0

@@ -106,10 +106,14 @@ echo "Creating control.tar.gz"
         tar --null --files-from=- -czf "$BUILD_DIR/control.tar.gz"
 )
 
+echo "Creating debian-binary"
+printf '2.0\n' > "$BUILD_DIR/debian-binary"
+
 echo "Creating IPK..."
 mkdir -p "$OUTPUT_DIR"
 rm -f "$OUTPUT_IPK"
-ar r "$OUTPUT_IPK" control.tar.gz data.tar.gz
+# Standard ipk/deb member order: debian-binary must come first.
+ar rc "$OUTPUT_IPK" debian-binary control.tar.gz data.tar.gz
 
 cd "$SCRIPT_DIR"
 
