@@ -97,10 +97,6 @@ public class DataSocketHandler {
     static record WSMessage(
             @Nullable String cameraUniqueName, @Json.Unmapped Map<String, Object> properties) {}
 
-    @Json
-    static record WSPipelineSettings(
-            String cameraUniqueName, @Json.Unmapped Map<String, Object> settings) {}
-
     @SuppressWarnings({"unchecked"})
     public void onBinaryMessage(WsBinaryMessageContext context) {
         try {
@@ -131,18 +127,16 @@ public class DataSocketHandler {
                                 HardwareManager.getInstance()
                                         .setBrightnessPercent(((Long) entryValue).intValue());
                         case SMT_PIPELINESETTINGCHANGE -> {
-                            WSPipelineSettings changedPipelineSettings =
-                                    msgpackJsonb
-                                            .type(WSPipelineSettings.class)
-                                            .fromObject(entryValue);
+                            Map<String, Object> changedPipelineSettings =
+                                    (Map<String, Object>) entryValue;
 
-                            for (var dataEntry : changedPipelineSettings.settings.entrySet()) {
+                            for (var dataEntry : changedPipelineSettings.entrySet()) {
                                 dcService.publishEvent(
                                         new IncomingWebSocketEvent(
                                                 DataChangeDestination.DCD_ACTIVEPIPELINESETTINGS,
                                                 dataEntry.getKey(),
                                                 dataEntry.getValue(),
-                                                changedPipelineSettings.cameraUniqueName,
+                                                message.cameraUniqueName,
                                                 context));
                             }
                         }
