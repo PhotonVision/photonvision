@@ -23,6 +23,7 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.photonvision.common.configuration.ConfigProvider;
@@ -275,21 +276,9 @@ public class NetworkUtils {
             if (config.networkManagerIface == null || config.networkManagerIface.isBlank()) {
                 // Use NT client IP address to find the interface in use, if a client
                 if (!config.runNTServer) {
-                    var conn = NetworkTableInstance.getDefault().getConnections();
-                    if (conn.length > 0) {
-                        var localIp = conn[0].localIp;
-                        if (localIp != null && !localIp.isBlank()) {
-                            var localAddr = InetAddress.getByName(localIp);
-                            if (!localAddr.isLoopbackAddress() && !localAddr.isAnyLocalAddress()) {
-                                var iface = NetworkInterface.getByInetAddress(localAddr);
-                                if (iface != null) {
-                                    byte[] mac = iface.getHardwareAddress();
-                                    if (mac != null && mac.length > 0) {
-                                        return formatMacAddress(mac);
-                                    }
-                                }
-                            }
-                        }
+                    var clientMac = getMacAddressFromNTClient();
+                    if (clientMac.isPresent()) {
+                        return clientMac.get();
                     }
                 }
                 // Connected to a localhost server or we are the server? Try resolving ourselves.
@@ -324,6 +313,35 @@ public class NetworkUtils {
         }
 
         return "";
+    }
+
+    private static Optional<String> getMacAddressFromNTClient() throws IOException {
+        var connections = NetworkTableInstance.getDefault().getConnections();
+        if (connections.length == 0) {
+            return Optional.empty();
+        }
+
+        var localIp = connections[0].localIp;
+        if (localIp == null || localIp.isBlank()) {
+            return Optional.empty();
+        }
+
+        var localAddress = InetAddress.getByName(localIp);
+        if (localAddress.isLoopbackAddress() || localAddress.isAnyLocalAddress()) {
+            return Optional.empty();
+        }
+
+        var networkInterface = NetworkInterface.getByInetAddress(localAddress);
+        if (networkInterface == null) {
+            return Optional.empty();
+        }
+
+        var mac = networkInterface.getHardwareAddress();
+        if (mac == null || mac.length == 0) {
+            return Optional.empty();
+        }
+
+        return Optional.of(formatMacAddress(mac));
     }
 
     private static String formatMacAddress(byte[] mac) {
