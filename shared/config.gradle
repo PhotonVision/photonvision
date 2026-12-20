@@ -1,7 +1,7 @@
 // Configure Native-Utils WPI Plugin
 nativeUtils.addWpiNativeUtils()
 nativeUtils.withCrossLinuxArm64()
-nativeUtils.withCrossSystemCore()
+nativeUtils.withCrossSystemcore()
 
 // Configure WPI dependencies.
 nativeUtils.wpi.configureDependencies {

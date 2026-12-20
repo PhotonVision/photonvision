@@ -33,7 +33,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.util.MathUtil;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.simulation.EncoderSim;
 import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
@@ -157,9 +157,11 @@ public class SwerveModule {
                 Math.toDegrees(MathUtil.angleModulus(state.angle.getRadians())));
         Telemetry.log(
                 table + "Steer Target Degrees", Math.toDegrees(steerPidController.getSetpoint()));
-        Telemetry.log(table + "Drive Velocity Feet", Units.metersToFeet(state.velocity));
         Telemetry.log(
-                table + "Drive Velocity Target Feet", Units.metersToFeet(desiredState.velocity));
+                table + "Drive Velocity Feet", UnitConversions.metersToFeet(state.velocity));
+        Telemetry.log(
+                table + "Drive Velocity Target Feet",
+                UnitConversions.metersToFeet(desiredState.velocity));
         Telemetry.log(table + "Drive Current", driveCurrentSim);
         Telemetry.log(table + "Steer Current", steerCurrentSim);
     }

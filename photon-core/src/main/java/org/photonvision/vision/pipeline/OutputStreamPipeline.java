@@ -40,8 +40,6 @@ public class OutputStreamPipeline implements Releasable {
     private final Draw3dAprilTagsPipe draw3dAprilTagsPipe = new Draw3dAprilTagsPipe();
     private final DrawCalibrationPipe drawCalibrationPipe = new DrawCalibrationPipe();
 
-    private final Draw2dArucoPipe draw2dArucoPipe = new Draw2dArucoPipe();
-    private final Draw3dArucoPipe draw3dArucoPipe = new Draw3dArucoPipe();
     private final CalculateFPSPipe calculateFPSPipe = new CalculateFPSPipe();
     private final ResizeImagePipe resizeImagePipe = new ResizeImagePipe();
 
@@ -68,12 +66,6 @@ public class OutputStreamPipeline implements Releasable {
                         settings.outputMaximumTargets,
                         settings.streamingFrameDivisor));
 
-        draw2dArucoPipe.setParams(
-                new Draw2dArucoPipe.Draw2dArucoParams(
-                        settings.outputShouldDraw,
-                        settings.outputMaximumTargets,
-                        settings.streamingFrameDivisor));
-
         draw2dCrosshairPipe.setParams(
                 new Draw2dCrosshairPipe.Draw2dCrosshairParams(
                         settings.outputShouldDraw,
@@ -93,13 +85,6 @@ public class OutputStreamPipeline implements Releasable {
 
         draw3dAprilTagsPipe.setParams(
                 new Draw3dAprilTagsPipe.Draw3dAprilTagsParams(
-                        settings.outputShouldDraw,
-                        frameStaticProperties.cameraCalibration,
-                        settings.targetModel,
-                        settings.streamingFrameDivisor));
-
-        draw3dArucoPipe.setParams(
-                new Draw3dArucoPipe.Draw3dArucoParams(
                         settings.outputShouldDraw,
                         frameStaticProperties.cameraCalibration,
                         settings.targetModel,
@@ -151,7 +136,6 @@ public class OutputStreamPipeline implements Releasable {
             sumPipeNanosElapsed += pipeProfileNanos[3] = draw2dCrosshairResultOnInput.nanosElapsed;
 
             if (!(settings instanceof AprilTagPipelineSettings)
-                    && !(settings instanceof ArucoPipelineSettings)
                     && !(settings instanceof Calibration3dPipelineSettings)) {
                 // If we're processing anything other than AprilTags or Aruco targets
                 var draw2dCrosshairResultOnOutput =
@@ -187,9 +171,9 @@ public class OutputStreamPipeline implements Releasable {
 
                 pipeProfileNanos[8] = 0;
             } else if (settings instanceof AprilTagPipelineSettings) {
-                // If we are doing apriltags...
+                // If we are doing fiducials (AprilTag or ArUco)...
                 if (settings.solvePNPEnabled) {
-                    // Draw 3d Apriltag markers (camera is calibrated and running in 3d mode)
+                    // Draw 3d fiducial markers (camera is calibrated and running in 3d mode)
                     pipeProfileNanos[5] = 0;
                     pipeProfileNanos[6] = 0;
 
@@ -199,29 +183,9 @@ public class OutputStreamPipeline implements Releasable {
                     pipeProfileNanos[8] = 0;
 
                 } else {
-                    // Draw 2d apriltag markers
+                    // Draw 2d fiducial markers
                     var draw2dTargetsOnInput =
                             draw2dAprilTagsPipe.run(Pair.of(outMat, targetsToDraw));
-                    sumPipeNanosElapsed += pipeProfileNanos[5] = draw2dTargetsOnInput.nanosElapsed;
-
-                    pipeProfileNanos[6] = 0;
-                    pipeProfileNanos[7] = 0;
-                    pipeProfileNanos[8] = 0;
-                }
-            } else if (settings instanceof ArucoPipelineSettings) {
-                if (settings.solvePNPEnabled) {
-                    // Draw 3d aruco markers (camera is calibrated and running in 3d mode)
-                    pipeProfileNanos[5] = 0;
-                    pipeProfileNanos[6] = 0;
-
-                    var drawOnInputResult = draw3dArucoPipe.run(Pair.of(outMat, targetsToDraw));
-                    sumPipeNanosElapsed += pipeProfileNanos[7] = drawOnInputResult.nanosElapsed;
-
-                    pipeProfileNanos[8] = 0;
-
-                } else {
-                    // Draw 2d aruco markers
-                    var draw2dTargetsOnInput = draw2dArucoPipe.run(Pair.of(outMat, targetsToDraw));
                     sumPipeNanosElapsed += pipeProfileNanos[5] = draw2dTargetsOnInput.nanosElapsed;
 
                     pipeProfileNanos[6] = 0;
@@ -252,8 +216,6 @@ public class OutputStreamPipeline implements Releasable {
         draw3dAprilTagsPipe.release();
         drawCalibrationPipe.release();
 
-        draw2dArucoPipe.release();
-        draw3dArucoPipe.release();
         calculateFPSPipe.release();
         resizeImagePipe.release();
     }

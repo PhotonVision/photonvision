@@ -27,7 +27,7 @@ package frc.robot.subsystems;
 import org.wpilib.drivers.motor.PWMSparkMax;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.simulation.FlywheelSim;
 import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
@@ -50,7 +50,8 @@ public class GamepieceLauncher {
 
     public void periodic() {
         double maxRPM =
-                Units.radiansPerSecondToRotationsPerMinute(DCMotor.getFalcon500(1).freeSpeed);
+                UnitConversions.radiansPerSecondToRotationsPerMinute(
+                        DCMotor.getFalcon500(1).freeSpeed);
         curMotorCmd = curDesSpd / maxRPM;
         curMotorCmd = Math.clamp(curMotorCmd, 0.0, 1.0);
         motor.setThrottle(curMotorCmd);
