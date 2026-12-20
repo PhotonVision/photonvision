@@ -210,9 +210,9 @@ export const useCameraSettingsStore = defineStore("cameraSettings", {
     ) {
       const payload = {
         changePipelineSetting: {
-          ...settings,
-          cameraUniqueName: cameraUniqueName
-        }
+          ...settings
+        },
+        cameraUniqueName: cameraUniqueName
       };
 
       if (updateStore) {

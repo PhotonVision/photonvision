@@ -22,7 +22,6 @@ import java.lang.reflect.Type;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
-import org.photonvision.server.DataSocketHandler.WSPipelineSettings;
 import org.photonvision.vision.pipeline.PipelineType;
 import org.photonvision.vision.pipeline.UICalibrationData;
 import org.wpilib.util.Pair;
@@ -38,7 +37,7 @@ public enum DataSocketMessageType {
     SMT_DUPLICATEPIPELINE("duplicatePipeline", Integer.class),
     SMT_CHANGEPIPELINENAME("changePipelineName", String.class),
     SMT_CHANGEPIPELINETYPE("pipelineType", Integer.class),
-    SMT_PIPELINESETTINGCHANGE("changePipelineSetting", WSPipelineSettings.class),
+    SMT_PIPELINESETTINGCHANGE("changePipelineSetting", Types.mapOf(Object.class)),
     SMT_DELETECURRENTPIPELINE("deleteCurrentPipeline"),
     SMT_STARTPNPCALIBRATION("startPnpCalibration", UICalibrationData.class),
     SMT_SAVEINPUTSNAPSHOT("saveInputSnapshot"),
