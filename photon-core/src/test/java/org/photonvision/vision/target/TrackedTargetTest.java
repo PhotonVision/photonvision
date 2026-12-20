@@ -84,8 +84,9 @@ public class TrackedTargetTest {
         assertEquals(pose, targetData.pose());
 
         var targetJson = Jsonb.instance().toJson(Map.of("targets", List.of(targetData)));
-        assertTrue(targetJson.contains("\"x\":1.0"));
-        assertTrue(targetJson.contains("\"qw\":"));
+        assertTrue(
+                targetJson.contains("\"translation\":{\"x\":1.0,\"y\":2.0,\"z\":3.0}"));
+        assertTrue(targetJson.contains("\"rotation\":{\"quaternion\":{\"W\":"));
         var targetRecordJson =
                 Jsonb.instance().type(TrackedTarget.UiTargetData.class).toJson(targetData);
         var decodedTarget =
