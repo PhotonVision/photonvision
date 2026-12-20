@@ -460,6 +460,12 @@ public class VideoSimUtil {
         return list;
     }
 
+    // Copy of MathUtils.map
+    private static double map(
+            double value, double in_min, double in_max, double out_min, double out_max) {
+        return (value - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+    }
+
     /**
      * The translations used to draw the field floor subdivisions (not the floor outline). It is a
      * List of Lists because the translations are not all connected.
@@ -468,26 +474,22 @@ public class VideoSimUtil {
      *     subdivisions would mean 2 lines along the length and 2 lines along the width creating a
      *     3x3 "grid".
      */
-    private static List<List<Translation3d>> getFieldFloorLines(
+    static List<List<Translation3d>> getFieldFloorLines(
             int subdivisions, double fieldLengthMeters, double fieldWidthMeters) {
         var list = new ArrayList<List<Translation3d>>();
-        final double xMin = -fieldLengthMeters / 2;
-        final double yMin = -fieldWidthMeters / 2;
-        final double subLength = fieldLengthMeters / subdivisions;
-        final double subWidth = fieldWidthMeters / subdivisions;
 
-        // field floor subdivisions
-        for (int i = 0; i < subdivisions; i++) {
-            list.add(
-                    List.of(
-                            new Translation3d(xMin, yMin + subWidth * (i + 1), 0),
-                            new Translation3d(
-                                    xMin + fieldLengthMeters, yMin + subWidth * (i + 1), 0)));
-            list.add(
-                    List.of(
-                            new Translation3d(xMin + subLength * (i + 1), yMin, 0),
-                            new Translation3d(
-                                    xMin + subLength * (i + 1), yMin + fieldWidthMeters, 0)));
+        final double xMin = -fieldLengthMeters / 2.0;
+        final double xMax = fieldLengthMeters / 2.0;
+        final double yMin = -fieldWidthMeters / 2.0;
+        final double yMax = fieldWidthMeters / 2.0;
+
+        for (int i = 1; i < subdivisions; i++) {
+            double x = map(i, 0, subdivisions, xMin, xMax);
+            double y = map(i, 0, subdivisions, yMin, yMax);
+
+            list.add(List.of(new Translation3d(xMin, y, 0), new Translation3d(xMax, y, 0)));
+
+            list.add(List.of(new Translation3d(x, yMin, 0), new Translation3d(x, yMax, 0)));
         }
 
         return list;
