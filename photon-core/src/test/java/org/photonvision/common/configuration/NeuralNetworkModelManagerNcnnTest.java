@@ -75,11 +75,11 @@ public class NeuralNetworkModelManagerNcnnTest {
             NeuralNetworkModelManager.extractModelResources(
                     classLoader,
                     outputDirectory,
-                    Set.of("yolov8-640.ncnn.param", "yolov8-640.ncnn.bin"));
+                    Set.of("yolov8-320.ncnn.param", "yolov8-320.ncnn.bin"));
         }
 
-        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.param")));
-        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.bin")));
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-320.ncnn.param")));
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-320.ncnn.bin")));
         assertTrue(Files.exists(outputDirectory.resolve("AGPL-LICENSE.txt")));
     }
 
@@ -89,8 +89,8 @@ public class NeuralNetworkModelManagerNcnnTest {
         try (JarOutputStream jarOutput = new JarOutputStream(Files.newOutputStream(jarPath))) {
             jarOutput.putNextEntry(new JarEntry("models/"));
             jarOutput.closeEntry();
-            addJarResource(jarOutput, "models/yolov8-640.ncnn.param", "param");
-            addJarResource(jarOutput, "models/yolov8-640.ncnn.bin", "bin");
+            addJarResource(jarOutput, "models/yolov8-320.ncnn.param", "param");
+            addJarResource(jarOutput, "models/yolov8-320.ncnn.bin", "bin");
             addJarResource(jarOutput, "models/AGPL-LICENSE.txt", "license");
         }
 
@@ -101,18 +101,18 @@ public class NeuralNetworkModelManagerNcnnTest {
             NeuralNetworkModelManager.extractModelResources(
                     classLoader,
                     outputDirectory,
-                    Set.of("yolov8-640.ncnn.param", "yolov8-640.ncnn.bin"));
+                    Set.of("yolov8-320.ncnn.param", "yolov8-320.ncnn.bin"));
         }
 
-        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.param")));
-        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.bin")));
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-320.ncnn.param")));
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-320.ncnn.bin")));
         assertTrue(Files.exists(outputDirectory.resolve("AGPL-LICENSE.txt")));
     }
 
     private void writeModelResources(Path resourceDirectory) throws IOException {
         Files.createDirectories(resourceDirectory);
-        Files.writeString(resourceDirectory.resolve("yolov8-640.ncnn.param"), "param");
-        Files.writeString(resourceDirectory.resolve("yolov8-640.ncnn.bin"), "bin");
+        Files.writeString(resourceDirectory.resolve("yolov8-320.ncnn.param"), "param");
+        Files.writeString(resourceDirectory.resolve("yolov8-320.ncnn.bin"), "bin");
         Files.writeString(resourceDirectory.resolve("AGPL-LICENSE.txt"), "license");
     }
 

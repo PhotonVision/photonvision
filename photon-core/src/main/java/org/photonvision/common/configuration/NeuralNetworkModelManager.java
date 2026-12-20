@@ -185,7 +185,7 @@ public class NeuralNetworkModelManager {
 
         nnProps.addModelProperties(
                 new ModelProperties(
-                        Path.of(modelsDirectory.getAbsolutePath(), "yolov8-640.ncnn.param"),
+                        Path.of(modelsDirectory.getAbsolutePath(), "yolov8-320.ncnn.param"),
                         "COCO",
                         cocoLabels,
                         640,
