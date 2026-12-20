@@ -5,7 +5,8 @@ import { useStateStore } from "@/stores/StateStore";
 import { angleModulus, toDeg } from "@/lib/MathUtils";
 import type { Transform3d } from "@/types/PhotonTrackingTypes";
 import { computed } from "vue";
-const { Euler, Quaternion: ThreeQuaternion } = await import("three");
+import { Euler } from "three/src/math/Euler.js";
+import { Quaternion as ThreeQuaternion } from "three/src/math/Quaternion.js";
 // TODO fix pipeline typing in order to fix this, the store settings call should be able to infer that only valid pipeline type settings are exposed based on pre-checks for the entire config section
 // Defer reference to store access method
 const currentPipelineSettings = computed<ActivePipelineSettings>(
