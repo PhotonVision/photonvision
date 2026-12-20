@@ -21,11 +21,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Family;
 import org.photonvision.common.hardware.Platform;
 
 public class NeuralNetworkModelManagerNcnnTest {
+    @TempDir Path tempDir;
+
     @Test
     void linux64EnablesNcnnBackend() {
         Platform.overridePlatform(Platform.LINUX_64);
@@ -48,5 +60,66 @@ public class NeuralNetworkModelManagerNcnnTest {
         var manager = NeuralNetworkModelManager.getInstance(true);
         assertTrue(manager.getSupportedBackends().contains("RUBIK"));
         assertFalse(manager.getSupportedBackends().contains("NCNN"));
+    }
+
+    @Test
+    void extractsSupportedModelsFromExplodedResources() throws Exception {
+        Path resourceDirectory = tempDir.resolve("resources/models");
+        writeModelResources(resourceDirectory);
+        Path outputDirectory = tempDir.resolve("extracted");
+        Files.createDirectories(outputDirectory);
+
+        try (URLClassLoader classLoader =
+                new URLClassLoader(
+                        new URL[] {tempDir.resolve("resources").toUri().toURL()}, null)) {
+            NeuralNetworkModelManager.extractModelResources(
+                    classLoader,
+                    outputDirectory,
+                    Set.of("yolov8-640.ncnn.param", "yolov8-640.ncnn.bin"));
+        }
+
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.param")));
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.bin")));
+        assertTrue(Files.exists(outputDirectory.resolve("AGPL-LICENSE.txt")));
+    }
+
+    @Test
+    void extractsSupportedModelsFromJarResources() throws Exception {
+        Path jarPath = tempDir.resolve("models.jar");
+        try (JarOutputStream jarOutput = new JarOutputStream(Files.newOutputStream(jarPath))) {
+            jarOutput.putNextEntry(new JarEntry("models/"));
+            jarOutput.closeEntry();
+            addJarResource(jarOutput, "models/yolov8-640.ncnn.param", "param");
+            addJarResource(jarOutput, "models/yolov8-640.ncnn.bin", "bin");
+            addJarResource(jarOutput, "models/AGPL-LICENSE.txt", "license");
+        }
+
+        Path outputDirectory = tempDir.resolve("extracted");
+        Files.createDirectories(outputDirectory);
+        try (URLClassLoader classLoader =
+                new URLClassLoader(new URL[] {jarPath.toUri().toURL()}, null)) {
+            NeuralNetworkModelManager.extractModelResources(
+                    classLoader,
+                    outputDirectory,
+                    Set.of("yolov8-640.ncnn.param", "yolov8-640.ncnn.bin"));
+        }
+
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.param")));
+        assertTrue(Files.exists(outputDirectory.resolve("yolov8-640.ncnn.bin")));
+        assertTrue(Files.exists(outputDirectory.resolve("AGPL-LICENSE.txt")));
+    }
+
+    private void writeModelResources(Path resourceDirectory) throws IOException {
+        Files.createDirectories(resourceDirectory);
+        Files.writeString(resourceDirectory.resolve("yolov8-640.ncnn.param"), "param");
+        Files.writeString(resourceDirectory.resolve("yolov8-640.ncnn.bin"), "bin");
+        Files.writeString(resourceDirectory.resolve("AGPL-LICENSE.txt"), "license");
+    }
+
+    private void addJarResource(JarOutputStream jarOutput, String name, String contents)
+            throws IOException {
+        jarOutput.putNextEntry(new JarEntry(name));
+        jarOutput.write(contents.getBytes(StandardCharsets.UTF_8));
+        jarOutput.closeEntry();
     }
 }
