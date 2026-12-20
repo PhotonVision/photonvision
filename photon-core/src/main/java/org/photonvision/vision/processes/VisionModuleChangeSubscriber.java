@@ -226,6 +226,7 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
     }
 
     public void duplicatePipeline(int index) {
+        logger.info("Duplicating pipe@index" + index + " for camera " + parentModule.uniqueName());
         var newIndex = parentModule.pipelineManager.duplicatePipeline(index);
         parentModule.setPipeline(newIndex);
         parentModule.saveAndBroadcastAll();
