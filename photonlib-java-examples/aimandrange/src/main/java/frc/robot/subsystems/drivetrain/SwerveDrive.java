@@ -41,6 +41,7 @@ import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.numbers.*;
 import org.wpilib.math.system.DCMotor;
+import org.wpilib.simulation.OnboardIMUSim;
 import org.wpilib.telemetry.Telemetry;
 
 public class SwerveDrive {
@@ -69,8 +70,6 @@ public class SwerveDrive {
     private ChassisVelocities targetChassisSpeeds = new ChassisVelocities();
 
     // ----- Simulation
-    // TODO(Jade) Onboard IMU doesnt have sim yet
-    // private final ADXRS450_GyroSim gyroSim;
     private final SwerveDriveSim swerveDriveSim;
     private double totalCurrentDraw = 0;
 
@@ -91,7 +90,6 @@ public class SwerveDrive {
                         visionStdDevs);
 
         // ----- Simulation
-        // gyroSim = new ADXRS450_GyroSim(gyro);
         swerveDriveSim =
                 new SwerveDriveSim(
                         kDriveFF,
@@ -191,8 +189,8 @@ public class SwerveDrive {
             for (int i = 0; i < swerveMods.length; i++) {
                 swerveMods[i].simulationUpdate(0, 0, 0, 0, 0, 0);
             }
-            // gyroSim.setAngle(-pose.getRotation().getDegrees());
-            // gyroSim.setRate(0);
+            OnboardIMUSim.setYaw(-pose.getRotation().getDegrees());
+            OnboardIMUSim.setGyroRateZ(0);
         }
 
         poseEstimator.resetPosition(getGyroYaw(), getModulePositions(), pose);
@@ -315,8 +313,8 @@ public class SwerveDrive {
                     drivePos, driveRate, driveCurrents[i], steerPos, steerRate, steerCurrents[i]);
         }
 
-        // gyroSim.setRate(-swerveDriveSim.getOmegaRadsPerSec());
-        // gyroSim.setAngle(-swerveDriveSim.getPose().getRotation().getDegrees());
+        OnboardIMUSim.setGyroRateZ(-swerveDriveSim.getOmegaRadsPerSec());
+        OnboardIMUSim.setYaw(-swerveDriveSim.getPose().getRotation().getDegrees());
     }
 
     /**

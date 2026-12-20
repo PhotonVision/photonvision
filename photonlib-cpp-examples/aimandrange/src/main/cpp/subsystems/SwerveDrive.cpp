@@ -84,8 +84,8 @@ void SwerveDrive::ResetPose(const wpi::math::Pose2d& pose, bool resetSimPose) {
     for (int i = 0; i < swerveMods.size(); i++) {
       swerveMods[i].SimulationUpdate(0_m, 0_mps, 0_A, 0_rad, 0_rad_per_s, 0_A);
     }
-    // gyroSim.SetYaw(-pose.Rotation().Radians());
-    // gyroSim.SetGyroRateZ(0_rad_per_s);
+    gyroSim.SetYaw(-pose.Rotation().Radians());
+    gyroSim.SetGyroRateZ(0_rad_per_s);
   }
 
   poseEstimator.ResetPosition(GetGyroYaw(), GetModulePositions(), pose);
@@ -196,8 +196,8 @@ void SwerveDrive::SimulationPeriodic() {
     swerveMods[i].SimulationUpdate(drivePos, driveRate, driveCurrents[i],
                                    steerPos, steerRate, steerCurrents[i]);
   }
-  // gyroSim.SetGyroRateZ(-swerveDriveSim.GetOmega());
-  // gyroSim.SetYaw(-swerveDriveSim.GetPose().Rotation().Radians());
+  gyroSim.SetGyroRateZ(-swerveDriveSim.GetOmega());
+  gyroSim.SetYaw(-swerveDriveSim.GetPose().Rotation().Radians());
 }
 
 wpi::math::Pose2d SwerveDrive::GetSimPose() const {
