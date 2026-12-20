@@ -572,7 +572,10 @@ public class PhotonCameraSim implements AutoCloseable {
                         6,
                         1,
                         new Scalar(30),
-                        videoSimFrameRaw);
+                        videoSimFrameRaw,
+                        tagLayout.getFieldLength(),
+                        tagLayout.getFieldWidth(),
+                        tagLayout.getOrigin());
             }
 
             // draw targets
