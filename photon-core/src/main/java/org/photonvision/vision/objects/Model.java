@@ -21,21 +21,33 @@ import java.nio.file.Path;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Family;
 import org.photonvision.common.configuration.NeuralNetworkModelsSettings.ModelProperties;
 
-public interface Model {
-    public ObjectDetector load();
+public abstract class Model {
+    public final ModelProperties properties;
+
+    protected Model(ModelProperties properties) {
+        this.properties = properties;
+    }
+
+    public abstract ObjectDetector load();
 
     /**
      * Gets the path to the model file. This is being used as a UID.
      *
      * @return the path to the model file (for use as a UID)
      */
-    public Path getPath();
+    public Path getPath() {
+        return properties.modelPath();
+    }
 
-    public String getNickname();
+    public String getNickname() {
+        return properties.nickname();
+    }
 
-    public Family getFamily();
+    public Family getFamily() {
+        return properties.family();
+    }
 
-    public ModelProperties getProperties();
-
-    public String toString();
+    public ModelProperties getProperties() {
+        return properties;
+    }
 }

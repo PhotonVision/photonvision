@@ -18,14 +18,12 @@
 package org.photonvision.vision.objects;
 
 import java.io.File;
-import java.nio.file.Path;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Family;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Version;
 import org.photonvision.common.configuration.NeuralNetworkModelsSettings.ModelProperties;
 
-public class RknnModel implements Model {
+public class RknnModel extends Model {
     public final File modelFile;
-    public final ModelProperties properties;
 
     /**
      * rknn model constructor.
@@ -34,6 +32,7 @@ public class RknnModel implements Model {
      * @throws IllegalArgumentException
      */
     public RknnModel(ModelProperties properties) throws IllegalArgumentException {
+        super(properties);
         modelFile = new File(properties.modelPath().toString());
         if (!modelFile.exists()) {
             throw new IllegalArgumentException("Model file does not exist: " + modelFile);
@@ -56,25 +55,6 @@ public class RknnModel implements Model {
                 && properties.version() != Version.YOLOV11) {
             throw new IllegalArgumentException("Model version must be YOLOV5, YOLOV8, or YOLOV11");
         }
-
-        this.properties = properties;
-    }
-
-    /** Return the unique identifier for the model. In this case, it's the model's path. */
-    public Path getPath() {
-        return properties.modelPath();
-    }
-
-    public String getNickname() {
-        return properties.nickname();
-    }
-
-    public Family getFamily() {
-        return properties.family();
-    }
-
-    public ModelProperties getProperties() {
-        return properties;
     }
 
     public ObjectDetector load() {

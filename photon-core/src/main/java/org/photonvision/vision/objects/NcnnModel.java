@@ -23,13 +23,12 @@ import org.photonvision.common.configuration.NeuralNetworkModelManager.Family;
 import org.photonvision.common.configuration.NeuralNetworkModelManager.Version;
 import org.photonvision.common.configuration.NeuralNetworkModelsSettings.ModelProperties;
 
-public class NcnnModel implements Model {
+public class NcnnModel extends Model {
     public static final String PARAM_EXTENSION = ".ncnn.param";
     public static final String BIN_EXTENSION = ".ncnn.bin";
 
     public final File paramFile;
     public final File binFile;
-    public final ModelProperties properties;
 
     /**
      * NCNN model constructor.
@@ -39,6 +38,7 @@ public class NcnnModel implements Model {
      * @throws IllegalArgumentException if the model files or metadata are invalid
      */
     public NcnnModel(ModelProperties properties) throws IllegalArgumentException {
+        super(properties);
         if (properties.family() != Family.NCNN) {
             throw new IllegalArgumentException("Model family must be NCNN");
         }
@@ -72,8 +72,6 @@ public class NcnnModel implements Model {
         if (!binFile.exists()) {
             throw new IllegalArgumentException("Model bin file does not exist: " + binFile);
         }
-
-        this.properties = properties;
     }
 
     public static Path pairedBinPath(Path paramFilePath) {
@@ -86,26 +84,6 @@ public class NcnnModel implements Model {
                 fileName.substring(0, fileName.length() - NcnnModel.PARAM_EXTENSION.length())
                         + NcnnModel.BIN_EXTENSION;
         return paramFilePath.resolveSibling(reqName);
-    }
-
-    @Override
-    public Path getPath() {
-        return properties.modelPath();
-    }
-
-    @Override
-    public String getNickname() {
-        return properties.nickname();
-    }
-
-    @Override
-    public Family getFamily() {
-        return properties.family();
-    }
-
-    @Override
-    public ModelProperties getProperties() {
-        return properties;
     }
 
     @Override
