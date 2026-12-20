@@ -28,27 +28,35 @@ import org.photonvision.vision.pipeline.UICalibrationData;
 import org.wpilib.util.Pair;
 
 public enum DataSocketMessageType {
-    SMT_DRIVERMODE("driverMode"),
-    SMT_CURRENTCAMERA("currentCamera"),
-    SMT_CHANGECAMERANAME("changeCameraName"),
-    SMT_CURRENTPIPELINE("currentPipeline"),
-    SMT_ADDNEWPIPELINE("addNewPipeline"),
-    SMT_DUPLICATEPIPELINE("duplicatePipeline"),
-    SMT_CHANGEPIPELINENAME("changePipelineName"),
-    SMT_CHANGEPIPELINETYPE("pipelineType"),
-    SMT_PIPELINESETTINGCHANGE("changePipelineSetting"),
+    SMT_DRIVERMODE("driverMode", Boolean.class),
+    SMT_CURRENTCAMERA("currentCamera", Integer.class),
+    SMT_CHANGECAMERANAME("changeCameraName", String.class),
+    SMT_CURRENTPIPELINE("currentPipeline", Integer.class),
+    SMT_ADDNEWPIPELINE(
+            "addNewPipeline",
+            Types.newParameterizedType(Pair.class, String.class, PipelineType.class)),
+    SMT_DUPLICATEPIPELINE("duplicatePipeline", Integer.class),
+    SMT_CHANGEPIPELINENAME("changePipelineName", String.class),
+    SMT_CHANGEPIPELINETYPE("pipelineType", Integer.class),
+    SMT_PIPELINESETTINGCHANGE("changePipelineSetting", WSPipelineSettings.class),
     SMT_DELETECURRENTPIPELINE("deleteCurrentPipeline"),
-    SMT_STARTPNPCALIBRATION("startPnpCalibration"),
+    SMT_STARTPNPCALIBRATION("startPnpCalibration", UICalibrationData.class),
     SMT_SAVEINPUTSNAPSHOT("saveInputSnapshot"),
     SMT_SAVEOUTPUTSNAPSHOT("saveOutputSnapshot"),
     SMT_TAKECALIBRATIONSNAPSHOT("takeCalibrationSnapshot"),
-    SMT_CHANGEBRIGHTNESS("enabledLEDPercentage"),
-    SMT_ROBOTOFFSETPOINT("robotOffsetPoint");
+    SMT_CHANGEBRIGHTNESS("enabledLEDPercentage", Integer.class),
+    SMT_ROBOTOFFSETPOINT("robotOffsetPoint", Integer.class);
 
     public final String entryKey;
+    public final Type dataType;
+
+    DataSocketMessageType(String entryKey, Type dataType) {
+        this.entryKey = entryKey;
+        this.dataType = dataType;
+    }
 
     DataSocketMessageType(String entryKey) {
-        this.entryKey = entryKey;
+        this(entryKey, Void.TYPE);
     }
 
     private static final Map<String, DataSocketMessageType> entryKeyToValueMap = new HashMap<>();
@@ -61,29 +69,6 @@ public enum DataSocketMessageType {
 
     public static DataSocketMessageType fromEntryKey(String entryKey) {
         return entryKeyToValueMap.get(entryKey);
-    }
-
-    Type dataType() {
-        return switch (this) {
-            case SMT_DRIVERMODE -> Boolean.class;
-            case SMT_CURRENTCAMERA -> Integer.class;
-            case SMT_CHANGECAMERANAME -> String.class;
-            case SMT_CURRENTPIPELINE -> Integer.class;
-            case SMT_ADDNEWPIPELINE ->
-                    Types.newParameterizedType(Pair.class, String.class, PipelineType.class);
-            case SMT_DUPLICATEPIPELINE -> Integer.class;
-            case SMT_CHANGEPIPELINENAME -> String.class;
-            case SMT_CHANGEPIPELINETYPE -> Integer.class;
-            case SMT_PIPELINESETTINGCHANGE -> WSPipelineSettings.class;
-            case SMT_DELETECURRENTPIPELINE -> Void.class;
-            case SMT_STARTPNPCALIBRATION -> UICalibrationData.class;
-            case SMT_SAVEINPUTSNAPSHOT -> Void.class;
-            case SMT_SAVEOUTPUTSNAPSHOT -> Void.class;
-            case SMT_TAKECALIBRATIONSNAPSHOT -> Void.class;
-            case SMT_CHANGEBRIGHTNESS -> Integer.class;
-            case SMT_ROBOTOFFSETPOINT -> Integer.class;
-            default -> Void.class; // Don't attempt to deserialize unknown fields
-        };
     }
 
     // TODO: make names consistent between ws and data change messages
