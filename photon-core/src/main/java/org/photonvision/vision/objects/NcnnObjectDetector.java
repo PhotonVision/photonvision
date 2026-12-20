@@ -29,7 +29,6 @@ import org.photonvision.common.util.ColorHelper;
 import org.photonvision.ncnn.NcnnJNI;
 import org.photonvision.vision.pipe.impl.NeuralNetworkPipeResult;
 
-/** Manages an object detector using the NCNN backend. */
 public class NcnnObjectDetector implements ObjectDetector {
     private static final Logger logger = new Logger(NcnnObjectDetector.class, LogGroup.General);
 
