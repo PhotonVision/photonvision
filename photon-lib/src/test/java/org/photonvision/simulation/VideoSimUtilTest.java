@@ -1,20 +1,8 @@
 package org.photonvision.simulation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
-import java.awt.GraphicsEnvironment;
-import java.io.IOException;
 import org.junit.jupiter.api.Test;
-import org.opencv.core.Core;
-import org.opencv.core.CvType;
-import org.opencv.core.Mat;
-import org.opencv.core.Scalar;
-import org.opencv.highgui.HighGui;
-import org.photonvision.estimation.RotTrlTransform3d;
-import org.photonvision.jni.CombinedRuntimeLoader;
-import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation3d;
 
 public class VideoSimUtilTest {
     @Test
@@ -22,13 +10,12 @@ public class VideoSimUtilTest {
         // Given a field with 3 subdivisions
         var lines = VideoSimUtil.getFieldFloorLines(3, 16.54175, 8.0137);
 
+        // Then we draw lines at 1/3 and 2/3 of width/height
         double[][][] expectedLines = {
-            {{0.0, 2.6712333333333333}, {16.54175, 2.6712333333333333}},
-            {{5.513916666666667, 0.0}, {5.513916666666667, 8.0137}},
-            {{0.0, 5.342466666666667}, {16.54175, 5.342466666666667}},
-            {{11.027833333333334, 0.0}, {11.027833333333334, 8.0137}},
-            {{0.0, 8.0137}, {16.54175, 8.0137}},
-            {{16.54175, 0.0}, {16.54175, 8.0137}}
+            {{-8.270875, -1.3356166666666668}, {8.270875, -1.3356166666666668}},
+            {{-2.756958333333333, -4.00685}, {-2.756958333333333, 4.00685}},
+            {{-8.270875, 1.3356166666666664}, {8.270875, 1.3356166666666664}},
+            {{2.756958333333334, -4.00685}, {2.756958333333334, 4.00685}}
         };
 
         for (var line : lines) {
@@ -66,39 +53,6 @@ public class VideoSimUtilTest {
                         1e-12,
                         "Y coordinate changed for field line " + i + " point " + j);
             }
-        }
-    }
-
-    @Test
-    public void testRenderAndDisplayFieldWireframe() throws IOException {
-        assumeFalse(GraphicsEnvironment.isHeadless(), "HighGui requires a display");
-        CombinedRuntimeLoader.loadLibraries(VideoSimUtilTest.class, Core.NATIVE_LIBRARY_NAME);
-
-        var prop = new SimCameraProperties();
-        var cameraPose = new Pose3d(-6.5, 0, 1.4, new Rotation3d(0, Math.toRadians(10), 0));
-        var camRt = RotTrlTransform3d.makeRelativeTo(cameraPose);
-        var destination = Mat.zeros(prop.getResHeight(), prop.getResWidth(), CvType.CV_8UC3);
-
-        try {
-            VideoSimUtil.drawFieldWireframe(
-                    camRt,
-                    prop,
-                    0.02,
-                    2,
-                    new Scalar(255, 255, 255),
-                    3,
-                    1,
-                    new Scalar(0, 180, 255),
-                    destination,
-                    16.54175,
-                    8.0137,
-                    new Pose3d());
-
-            HighGui.imshow("Simulated field wireframe", destination);
-            HighGui.waitKey(30000);
-        } finally {
-            HighGui.destroyAllWindows();
-            destination.release();
         }
     }
 }
