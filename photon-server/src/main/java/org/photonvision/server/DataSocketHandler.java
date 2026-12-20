@@ -152,7 +152,7 @@ public class DataSocketHandler {
                                                 DataChangeDestination.DCD_ACTIVEMODULE,
                                                 socketMessageType.dataMessageName(),
                                                 msgpackJsonb
-                                                        .type(socketMessageType.dataType())
+                                                        .type(socketMessageType.dataType)
                                                         .fromObject(entryValue),
                                                 message.cameraUniqueName,
                                                 context));
