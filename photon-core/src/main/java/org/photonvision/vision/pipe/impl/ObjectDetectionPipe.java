@@ -36,7 +36,7 @@ public class ObjectDetectionPipe
 
     public ObjectDetectionPipe() {
         Optional<Model> defaultModel = NeuralNetworkModelManager.getInstance().getDefaultModel();
-        detector = defaultModel.map(Model::load).orElse(NullModel.getInstance());
+        detector = defaultModel.map(Model::load).orElse(NullModel.getInstance().load());
     }
 
     @Override
