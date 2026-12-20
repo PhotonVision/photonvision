@@ -71,6 +71,7 @@ const selectedModel = computed<string>({
 
 <template>
   <div v-if="currentPipelineSettings.pipelineType === PipelineType.ObjectDetection">
+    {{ useSettingsStore().general }}
     <pv-select
       v-model="selectedModel"
       label="Model"

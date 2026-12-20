@@ -124,6 +124,7 @@ compile_commands.json
 .DS_Store
 # *.iml
 *.bin
+!photon-server/src/main/resources/models/yolov8-640.ncnn.bin
 .gradle
 .gradle/*
 photonvision_config*

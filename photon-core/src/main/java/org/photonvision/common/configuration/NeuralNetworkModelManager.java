@@ -186,6 +186,16 @@ public class NeuralNetworkModelManager {
                         Family.RUBIK,
                         Version.YOLOV11));
 
+        nnProps.addModelProperties(
+                new ModelProperties(
+                        Path.of(modelsDirectory.getAbsolutePath(), "yolov8-640.ncnn.param"),
+                        "COCO",
+                        cocoLabels,
+                        640,
+                        640,
+                        Family.NCNN,
+                        Version.YOLOV8));
+
         return nnProps;
     }
 
@@ -318,7 +328,7 @@ public class NeuralNetworkModelManager {
 
     /** The default model when no model is specified. */
     public Optional<Model> getDefaultModel() {
-        if (models == null || supportedBackends.isEmpty()) {
+        if (models == null || models.isEmpty() || supportedBackends.isEmpty()) {
             return Optional.empty();
         }
 
@@ -461,7 +471,14 @@ public class NeuralNetworkModelManager {
         // Used for checking if the model to be extracted is supported for this architecture
         ArrayList<String> supportedModelFileNames = new ArrayList<String>();
         for (ModelProperties model : supportedProperties.getModels()) {
+            logger.debug("Adding supported model: " + model.modelPath().getFileName());
+
             supportedModelFileNames.add(model.modelPath().getFileName().toString());
+            if (model.family() == Family.NCNN) {
+                logger.debug("Adding paired NCNN bin file: " + NcnnModel.pairedBinPath(model.modelPath()));
+                supportedModelFileNames.add(
+                        NcnnModel.pairedBinPath(model.modelPath()).getFileName().toString());
+            }
         }
 
         if (!modelsDirectory.exists() && !modelsDirectory.mkdirs()) {
@@ -516,13 +533,13 @@ public class NeuralNetworkModelManager {
         }
 
         // Combine with existing properties
-        ConfigProvider.getInstance()
+        ConfigProvider configProvider = ConfigProvider.getInstance();
+        configProvider
                 .getConfig()
                 .setNeuralNetworkProperties(
                         supportedProperties.sum(
-                                ConfigProvider.getInstance()
-                                        .getConfig()
-                                        .getNeuralNetworkProperties()));
+                                configProvider.getConfig().getNeuralNetworkProperties()));
+        configProvider.requestSave();
     }
 
     public boolean clearModels() {
