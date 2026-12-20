@@ -25,11 +25,11 @@
 #pragma once
 
 #include <wpi/drivers/motor/PWMSparkMax.hpp>
-#include <wpi/hardware/rotation/Encoder.hpp>
+#include <wpi/hardware/rotation/QuadratureEncoder.hpp>
 #include <wpi/math/controller/PIDController.hpp>
 #include <wpi/math/kinematics/SwerveModulePosition.hpp>
 #include <wpi/math/kinematics/SwerveModuleVelocity.hpp>
-#include <wpi/simulation/EncoderSim.hpp>
+#include <wpi/simulation/QuadratureEncoderSim.hpp>
 #include <wpi/units/current.hpp>
 
 #include "Constants.h"
@@ -60,9 +60,9 @@ class SwerveModule {
   const constants::Swerve::ModuleConstants moduleConstants;
 
   wpi::PWMSparkMax driveMotor;
-  wpi::Encoder driveEncoder;
+  wpi::QuadratureEncoder driveEncoder;
   wpi::PWMSparkMax steerMotor;
-  wpi::Encoder steerEncoder;
+  wpi::QuadratureEncoder steerEncoder;
 
   wpi::math::SwerveModuleVelocity desiredState{};
   bool openLoop{false};
@@ -74,8 +74,8 @@ class SwerveModule {
                                               constants::Swerve::kSteerKI,
                                               constants::Swerve::kSteerKD};
 
-  wpi::sim::EncoderSim driveEncoderSim;
+  wpi::sim::QuadratureEncoderSim driveEncoderSim;
   wpi::units::ampere_t driveCurrentSim{0};
-  wpi::sim::EncoderSim steerEncoderSim;
+  wpi::sim::QuadratureEncoderSim steerEncoderSim;
   wpi::units::ampere_t steerCurrentSim{0};
 };

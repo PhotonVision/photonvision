@@ -33,11 +33,11 @@
 SwerveModule::SwerveModule(const constants::Swerve::ModuleConstants& consts)
     : moduleConstants(consts),
       driveMotor(wpi::PWMSparkMax{moduleConstants.driveMotorId}),
-      driveEncoder(wpi::Encoder{moduleConstants.driveEncoderA,
-                                moduleConstants.driveEncoderB}),
+      driveEncoder(wpi::QuadratureEncoder{moduleConstants.driveEncoderA,
+                                          moduleConstants.driveEncoderB}),
       steerMotor(wpi::PWMSparkMax{moduleConstants.steerMotorId}),
-      steerEncoder(wpi::Encoder{moduleConstants.steerEncoderA,
-                                moduleConstants.steerEncoderB}),
+      steerEncoder(wpi::QuadratureEncoder{moduleConstants.steerEncoderA,
+                                          moduleConstants.steerEncoderB}),
       driveEncoderSim(driveEncoder),
       steerEncoderSim(steerEncoder) {
   driveEncoder.SetDistancePerPulse(

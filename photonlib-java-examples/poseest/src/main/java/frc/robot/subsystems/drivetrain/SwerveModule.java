@@ -27,14 +27,14 @@ package frc.robot.subsystems.drivetrain;
 import static frc.robot.Constants.Swerve.*;
 
 import org.wpilib.drivers.motor.PWMSparkMax;
-import org.wpilib.hardware.rotation.Encoder;
+import org.wpilib.hardware.rotation.QuadratureEncoder;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.util.UnitConversions;
-import org.wpilib.simulation.EncoderSim;
+import org.wpilib.simulation.QuadratureEncoderSim;
 import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
 
@@ -44,9 +44,9 @@ public class SwerveModule {
 
     // --- Hardware
     private final PWMSparkMax driveMotor;
-    private final Encoder driveEncoder;
+    private final QuadratureEncoder driveEncoder;
     private final PWMSparkMax steerMotor;
-    private final Encoder steerEncoder;
+    private final QuadratureEncoder steerEncoder;
 
     // --- Control
     private SwerveModuleVelocity desiredState = new SwerveModuleVelocity();
@@ -58,26 +58,28 @@ public class SwerveModule {
     private PIDController steerPidController = new PIDController(kSteerKP, kSteerKI, kSteerKD);
 
     // --- Simulation
-    private final EncoderSim driveEncoderSim;
+    private final QuadratureEncoderSim driveEncoderSim;
     private double driveCurrentSim = 0;
-    private final EncoderSim steerEncoderSim;
+    private final QuadratureEncoderSim steerEncoderSim;
     private double steerCurrentSim = 0;
 
     public SwerveModule(ModuleConstants moduleConstants) {
         this.moduleConstants = moduleConstants;
 
         driveMotor = new PWMSparkMax(moduleConstants.driveMotorID);
-        driveEncoder = new Encoder(moduleConstants.driveEncoderA, moduleConstants.driveEncoderB);
+        driveEncoder =
+                new QuadratureEncoder(moduleConstants.driveEncoderA, moduleConstants.driveEncoderB);
         driveEncoder.setDistancePerPulse(kDriveDistPerPulse);
         steerMotor = new PWMSparkMax(moduleConstants.steerMotorID);
-        steerEncoder = new Encoder(moduleConstants.steerEncoderA, moduleConstants.steerEncoderB);
+        steerEncoder =
+                new QuadratureEncoder(moduleConstants.steerEncoderA, moduleConstants.steerEncoderB);
         steerEncoder.setDistancePerPulse(kSteerRadPerPulse);
 
         steerPidController.enableContinuousInput(-Math.PI, Math.PI);
 
         // --- Simulation
-        driveEncoderSim = new EncoderSim(driveEncoder);
-        steerEncoderSim = new EncoderSim(steerEncoder);
+        driveEncoderSim = new QuadratureEncoderSim(driveEncoder);
+        steerEncoderSim = new QuadratureEncoderSim(steerEncoder);
     }
 
     public void periodic() {
@@ -141,8 +143,7 @@ public class SwerveModule {
     }
 
     /**
-     * Constants about this module, like motor IDs, encoder angle offset, and translation from
-     * center.
+     * Constants about this module, like motor IDs, encoder angle offset, and translation from center.
      */
     public ModuleConstants getModuleConstants() {
         return moduleConstants;
@@ -153,15 +154,11 @@ public class SwerveModule {
 
         String table = "Module " + moduleConstants.moduleNum + "/";
         Telemetry.log(
-                table + "Steer Degrees",
-                Math.toDegrees(MathUtil.angleModulus(state.angle.getRadians())));
+                table + "Steer Degrees", Math.toDegrees(MathUtil.angleModulus(state.angle.getRadians())));
+        Telemetry.log(table + "Steer Target Degrees", Math.toDegrees(steerPidController.getSetpoint()));
+        Telemetry.log(table + "Drive Velocity Feet", UnitConversions.metersToFeet(state.velocity));
         Telemetry.log(
-                table + "Steer Target Degrees", Math.toDegrees(steerPidController.getSetpoint()));
-        Telemetry.log(
-                table + "Drive Velocity Feet", UnitConversions.metersToFeet(state.velocity));
-        Telemetry.log(
-                table + "Drive Velocity Target Feet",
-                UnitConversions.metersToFeet(desiredState.velocity));
+                table + "Drive Velocity Target Feet", UnitConversions.metersToFeet(desiredState.velocity));
         Telemetry.log(table + "Drive Current", driveCurrentSim);
         Telemetry.log(table + "Steer Current", steerCurrentSim);
     }

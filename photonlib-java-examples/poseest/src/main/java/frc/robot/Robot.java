@@ -33,7 +33,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.simulation.BatterySim;
-import org.wpilib.simulation.RoboRioSim;
+import org.wpilib.simulation.SystemcoreSim;
 
 public class Robot extends TimedRobot {
     private SwerveDrive drivetrain;
@@ -68,8 +68,7 @@ public class Robot extends TimedRobot {
         // You probably don't want this on a real robot, just delete it.
         if (controller.getBButtonPressed()) {
             var disturbance =
-                    new Transform2d(
-                            new Translation2d(1.0, 1.0), new Rotation2d(0.17 * 2 * Math.PI));
+                    new Transform2d(new Translation2d(1.0, 1.0), new Rotation2d(0.17 * 2 * Math.PI));
             drivetrain.resetPose(drivetrain.getPose().plus(disturbance), false);
         }
 
@@ -83,7 +82,7 @@ public class Robot extends TimedRobot {
     }
 
     @Override
-    public void teleopInit() {
+    public void teleopStart() {
         resetPose();
     }
 
@@ -99,8 +98,7 @@ public class Robot extends TimedRobot {
 
         // Calculate whether the gamepiece launcher runs based on our global pose estimate.
         var curPose = drivetrain.getPose();
-        var shouldRun =
-                (curPose.getY() > 2.0 && curPose.getX() < 4.0); // Close enough to blue speaker
+        var shouldRun = (curPose.getY() > 2.0 && curPose.getX() < 4.0); // Close enough to blue speaker
         gpLauncher.setRunning(shouldRun);
     }
 
@@ -125,7 +123,7 @@ public class Robot extends TimedRobot {
 
         // Using max(0.1, voltage) here isn't a *physically correct* solution,
         // but it avoids problems with battery voltage measuring 0.
-        RoboRioSim.setVInVoltage(Math.max(0.1, batteryVoltage));
+        SystemcoreSim.setVInVoltage(Math.max(0.1, batteryVoltage));
     }
 
     public void resetPose() {
