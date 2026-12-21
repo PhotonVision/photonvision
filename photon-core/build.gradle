@@ -48,7 +48,7 @@ dependencies {
         wpilibNatives("org.photonvision:tflite_jni-jni:$tfliteVersion:$jniPlatform") {
             transitive = false
         }
-        wpilibNatives("org.photonvision:ncnn_jni-jni:$ncnnVersion:$jniPlatform") {
+        wpilibNatives("org.photonvision:ncnn_jni-jni:$ncnnVersion:${jniPlatform}Release-${jniPlatform}") {
             transitive = false
         }
         wpilibNatives("org.photonvision:photon-libcamera-gl-driver-jni:$libcameraDriverVersion:$jniPlatform") {
