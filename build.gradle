@@ -16,11 +16,11 @@ plugins {
 
 allprojects {
     repositories {
-        maven { url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/" }
-        mavenCentral()
         mavenLocal()
+        maven { url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/" }
         maven { url = "https://maven.photonvision.org/releases" }
         maven { url = "https://maven.photonvision.org/snapshots" }
+        maven { url = uri('https://maven.photonvision.org/gradleplugins') }
     }
     wpilibRepositories.addAllReleaseRepositories(it)
     wpilibRepositories.addAllDevelopmentRepositories(it)
