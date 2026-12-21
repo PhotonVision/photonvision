@@ -156,7 +156,7 @@ def test_lowestAmbiguityStrategy():
     assert estimatedPose.targetsUsed[0].fiducialId == 1
 
 
-def test_pnpDistanceTrigSolve():
+def test_pnpDistanceTrigSolve() -> None:
     aprilTags = fakeFieldLayout()
     cameraOne = PhotonCameraInjector()
     latencySecs: wpimath.units.seconds = 1
