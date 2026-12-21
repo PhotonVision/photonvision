@@ -2,7 +2,13 @@ name: Website
 
 on:
   push:
+    branches:
+      - '**'
+    paths:
+      - 'website/**'
   pull_request:
+    paths:
+      - 'website/**'
 
 jobs:
   rsync:
