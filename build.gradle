@@ -1,4 +1,5 @@
 import org.wpilib.toolchain.*
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 
 plugins {
     id "cpp"
@@ -16,14 +17,58 @@ plugins {
 
 allprojects {
     repositories {
-        maven { url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/" }
-        mavenCentral()
         mavenLocal()
-        maven { url = "https://maven.photonvision.org/releases" }
-        maven { url = "https://maven.photonvision.org/snapshots" }
+        maven {
+            url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/"
+            content {
+                excludeGroupAndSubgroups("org.photonvision")
+                excludeGroupAndSubgroups("org.wpilib")
+                excludeGroupAndSubgroups("org.ysb33r")
+                excludeGroupAndSubgroups("com.github.node-gradle")
+            }
+        }
+        maven {
+            url = "https://maven.photonvision.org/releases"
+            content {
+                includeGroupAndSubgroups("org.photonvision")
+                // https://docs.gradle.org/current/kotlin-dsl/gradle/org.gradle.api.artifacts.repositories/-repository-content-descriptor/index.html#309394624%2FFunctions%2F-1793262594
+                excludeVersionByRegex("org\\.photonvision(\\..*)?", ".*", "dev-.*")
+            }
+        }
+        maven {
+            url = "https://maven.photonvision.org/snapshots"
+            content {
+                includeGroupAndSubgroups("org.photonvision")
+            }
+        }
+        maven {
+            url = uri('https://maven.photonvision.org/gradleplugins')
+            content {
+                includeGroupAndSubgroups("com.diffplug")
+                includeGroupAndSubgroups("com.github.node-gradle")
+                includeGroupAndSubgroups("com.google.protobuf")
+                includeGroupAndSubgroups("com.gradleup")
+                includeGroupAndSubgroups("org.photonvision")
+                // https://docs.gradle.org/current/kotlin-dsl/gradle/org.gradle.api.artifacts.repositories/-inclusive-repository-content-descriptor/include-group-by-regex.html
+                includeGroupByRegex("org\\.wpilib(\\.(WPILibRepositoriesPlugin|NativeUtils|DeployUtils|GradleJni))?")
+                includeGroupAndSubgroups("org.ysb33r")
+            }
+        }
     }
     wpilibRepositories.addAllReleaseRepositories(it)
     wpilibRepositories.addAllDevelopmentRepositories(it)
+    repositories.withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.name in [
+                    "Local-Release",
+                    "Remote-Release",
+                    "Local-Development",
+                    "Remote-Development"
+                ]) {
+            repo.content {
+                includeGroupAndSubgroups("org.wpilib")
+            }
+        }
+    }
 }
 
 ext.localMavenURL = file("$project.buildDir/outputs/maven")
