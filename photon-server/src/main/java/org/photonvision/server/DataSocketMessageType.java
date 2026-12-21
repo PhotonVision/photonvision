@@ -55,7 +55,7 @@ public enum DataSocketMessageType {
     }
 
     DataSocketMessageType(String entryKey) {
-        this(entryKey, Void.TYPE);
+        this(entryKey, Void.class);
     }
 
     private static final Map<String, DataSocketMessageType> entryKeyToValueMap = new HashMap<>();
