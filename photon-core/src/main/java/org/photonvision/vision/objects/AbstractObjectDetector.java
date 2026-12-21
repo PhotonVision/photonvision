@@ -31,8 +31,7 @@ import org.photonvision.vision.pipe.impl.NeuralNetworkPipeResult;
 /** Shared preprocessing and postprocessing for native object detectors. */
 public abstract class AbstractObjectDetector<TModel extends Model> implements ObjectDetector {
     private static final Cleaner cleaner = Cleaner.create();
-    private static final Logger logger =
-            new Logger(AbstractObjectDetector.class, LogGroup.General);
+    private static final Logger logger = new Logger(AbstractObjectDetector.class, LogGroup.General);
 
     protected final TModel model;
     protected final Size inputSize;

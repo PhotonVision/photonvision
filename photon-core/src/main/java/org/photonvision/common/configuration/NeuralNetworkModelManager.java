@@ -472,7 +472,9 @@ public class NeuralNetworkModelManager {
 
             supportedModelFileNames.add(model.modelPath().getFileName().toString());
             if (model.family() == Family.NCNN) {
-                logger.debug("Adding paired NCNN bin file: " + NcnnModel.pairedBinPath(model.modelPath()));
+                logger.debug(
+                        "Adding paired NCNN bin file: "
+                                + NcnnModel.pairedBinPath(model.modelPath()));
                 supportedModelFileNames.add(
                         NcnnModel.pairedBinPath(model.modelPath()).getFileName().toString());
             }
