@@ -34,7 +34,7 @@
 #include <photon/simulation/VisionSystemSim.h>
 #include <photon/simulation/VisionTargetSim.h>
 #include <photon/targeting/PhotonPipelineResult.h>
-#include <wpi/apriltag/AprilTagFields.hpp>
+#include <wpi/fields/fields.hpp>
 
 #include "Constants.h"
 

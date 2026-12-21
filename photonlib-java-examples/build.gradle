@@ -16,9 +16,7 @@ allprojects {
 spotless {
     java {
         toggleOffOn()
-        googleJavaFormat()
-        indentWithTabs(2)
-        leadingTabsToSpaces(4)
+        googleJavaFormat().aosp()
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()

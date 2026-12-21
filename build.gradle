@@ -89,7 +89,7 @@ ext {
     libcameraDriverVersion = "v2027.0.0-alpha-1"
     rknnVersion = "v2027.0.0"
     tfliteVersion = "v2027.0.2-alpha-1"
-    wpilibCompatibilityVersion = "2027.1-1"
+    wpilibCompatibilityVersion = "2027.1-1.0-beta"
     mrcalVersion = "dev-v2027.0.2-12-gdc31176";
 
     pubVersion = versionString

@@ -41,9 +41,9 @@ void GamepieceLauncher::periodic() {
                   60 / (2 * std::numbers::pi);
   curMotorCmd = curDesSpd / maxRPM;
   curMotorCmd = std::clamp(curMotorCmd, 0.0, 1.0);
-  motor->Set(curMotorCmd);
+  motor->SetThrottle(curMotorCmd);
 
-  wpi::SmartDashboard::PutNumber("GPLauncher Des Spd (RPM)", curDesSpd);
+  wpi::telemetry::Log("GPLauncher Des Spd (RPM)", curDesSpd);
 }
 
 void GamepieceLauncher::simulationPeriodic() {
@@ -52,7 +52,7 @@ void GamepieceLauncher::simulationPeriodic() {
   launcherSim.Update(0.02_s);
   auto spd = launcherSim.GetAngularVelocity().to<double>() * 60 /
              (2 * std::numbers::pi);
-  wpi::SmartDashboard::PutNumber("GPLauncher Act Spd (RPM)", spd);
+  wpi::telemetry::Log("GPLauncher Act Spd (RPM)", spd);
 }
 
 void GamepieceLauncher::simulationInit() {}
