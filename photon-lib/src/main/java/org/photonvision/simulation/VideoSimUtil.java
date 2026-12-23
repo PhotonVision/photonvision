@@ -42,8 +42,9 @@ import org.opencv.imgproc.Imgproc;
 import org.photonvision.estimation.OpenCVHelp;
 import org.photonvision.estimation.RotTrlTransform3d;
 import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.util.RawFrame;
 import org.wpilib.vision.apriltag.AprilTagImageGenerator;
 import org.wpilib.vision.camera.CvSource;
@@ -57,10 +58,6 @@ public class VideoSimUtil {
     private static final Map<Integer, Mat> kTag36h11Images = new HashMap<>();
     // Points corresponding to marker(black square) corners of 10x10 36h11 tag images
     public static final Point[] kTag36h11MarkerPts;
-
-    // field dimensions for wireframe
-    private static double fieldLength = 16.54175;
-    private static double fieldWidth = 8.0137;
 
     static {
         OpenCvLoader.forceStaticLoad();
@@ -397,73 +394,76 @@ public class VideoSimUtil {
     }
 
     /**
-     * Set the field dimensions that are used for drawing the field wireframe.
-     *
-     * @param fieldLengthMeters field length in meters (x direction)
-     * @param fieldWidthMeters field width in meters (y direction)
+     * The translations used to draw the field side walls and driver station walls, expressed in the
+     * WPILib field coordinate system (origin at field center on the floor, +X toward the blue
+     * alliance wall, +Y left when facing +X). It is a List of Lists because the translations are
+     * not all connected.
      */
-    public static void setFieldDimensionsMeters(double fieldLengthMeters, double fieldWidthMeters) {
-        fieldLength = fieldLengthMeters;
-        fieldWidth = fieldWidthMeters;
-    }
-
-    /**
-     * The translations used to draw the field side walls and driver station walls. It is a List of
-     * Lists because the translations are not all connected.
-     */
-    private static List<List<Translation3d>> getFieldWallLines() {
+    private static List<List<Translation3d>> getFieldWallLines(
+            double fieldLengthMeters, double fieldWidthMeters) {
         var list = new ArrayList<List<Translation3d>>();
 
-        final double sideHt = Units.inchesToMeters(19.5);
-        final double driveHt = Units.inchesToMeters(35);
-        final double topHt = Units.inchesToMeters(78);
+        final double xMin = -fieldLengthMeters / 2;
+        final double xMax = fieldLengthMeters / 2;
+        final double yMin = -fieldWidthMeters / 2;
+        final double yMax = fieldWidthMeters / 2;
+
+        final double sideHt = UnitConversions.inchesToMeters(19.5);
+        final double driveHt = UnitConversions.inchesToMeters(35);
+        final double topHt = UnitConversions.inchesToMeters(78);
 
         // field floor
         list.add(
                 List.of(
-                        new Translation3d(0, 0, 0),
-                        new Translation3d(fieldLength, 0, 0),
-                        new Translation3d(fieldLength, fieldWidth, 0),
-                        new Translation3d(0, fieldWidth, 0),
-                        new Translation3d(0, 0, 0)));
-        // right side wall
+                        new Translation3d(xMin, yMin, 0),
+                        new Translation3d(xMax, yMin, 0),
+                        new Translation3d(xMax, yMax, 0),
+                        new Translation3d(xMin, yMax, 0),
+                        new Translation3d(xMin, yMin, 0)));
+        // yMin side wall
         list.add(
                 List.of(
-                        new Translation3d(0, 0, 0),
-                        new Translation3d(0, 0, sideHt),
-                        new Translation3d(fieldLength, 0, sideHt),
-                        new Translation3d(fieldLength, 0, 0)));
-        // red driverstation
+                        new Translation3d(xMin, yMin, 0),
+                        new Translation3d(xMin, yMin, sideHt),
+                        new Translation3d(xMax, yMin, sideHt),
+                        new Translation3d(xMax, yMin, 0)));
+        // blue driverstation (+X end)
         list.add(
                 List.of(
-                        new Translation3d(fieldLength, 0, sideHt),
-                        new Translation3d(fieldLength, 0, topHt),
-                        new Translation3d(fieldLength, fieldWidth, topHt),
-                        new Translation3d(fieldLength, fieldWidth, sideHt)));
+                        new Translation3d(xMax, yMin, sideHt),
+                        new Translation3d(xMax, yMin, topHt),
+                        new Translation3d(xMax, yMax, topHt),
+                        new Translation3d(xMax, yMax, sideHt)));
         list.add(
                 List.of(
-                        new Translation3d(fieldLength, 0, driveHt),
-                        new Translation3d(fieldLength, fieldWidth, driveHt)));
-        // left side wall
+                        new Translation3d(xMax, yMin, driveHt),
+                        new Translation3d(xMax, yMax, driveHt)));
+        // yMax side wall
         list.add(
                 List.of(
-                        new Translation3d(0, fieldWidth, 0),
-                        new Translation3d(0, fieldWidth, sideHt),
-                        new Translation3d(fieldLength, fieldWidth, sideHt),
-                        new Translation3d(fieldLength, fieldWidth, 0)));
-        // blue driverstation
+                        new Translation3d(xMin, yMax, 0),
+                        new Translation3d(xMin, yMax, sideHt),
+                        new Translation3d(xMax, yMax, sideHt),
+                        new Translation3d(xMax, yMax, 0)));
+        // red driverstation (-X end)
         list.add(
                 List.of(
-                        new Translation3d(0, 0, sideHt),
-                        new Translation3d(0, 0, topHt),
-                        new Translation3d(0, fieldWidth, topHt),
-                        new Translation3d(0, fieldWidth, sideHt)));
+                        new Translation3d(xMin, yMin, sideHt),
+                        new Translation3d(xMin, yMin, topHt),
+                        new Translation3d(xMin, yMax, topHt),
+                        new Translation3d(xMin, yMax, sideHt)));
         list.add(
                 List.of(
-                        new Translation3d(0, 0, driveHt),
-                        new Translation3d(0, fieldWidth, driveHt)));
+                        new Translation3d(xMin, yMin, driveHt),
+                        new Translation3d(xMin, yMax, driveHt)));
 
         return list;
+    }
+
+    // Copy of MathUtils.map
+    private static double map(
+            double value, double in_min, double in_max, double out_min, double out_max) {
+        return (value - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
     }
 
     /**
@@ -474,21 +474,22 @@ public class VideoSimUtil {
      *     subdivisions would mean 2 lines along the length and 2 lines along the width creating a
      *     3x3 "grid".
      */
-    private static List<List<Translation3d>> getFieldFloorLines(int subdivisions) {
+    static List<List<Translation3d>> getFieldFloorLines(
+            int subdivisions, double fieldLengthMeters, double fieldWidthMeters) {
         var list = new ArrayList<List<Translation3d>>();
-        final double subLength = fieldLength / subdivisions;
-        final double subWidth = fieldWidth / subdivisions;
 
-        // field floor subdivisions
-        for (int i = 0; i < subdivisions; i++) {
-            list.add(
-                    List.of(
-                            new Translation3d(0, subWidth * (i + 1), 0),
-                            new Translation3d(fieldLength, subWidth * (i + 1), 0)));
-            list.add(
-                    List.of(
-                            new Translation3d(subLength * (i + 1), 0, 0),
-                            new Translation3d(subLength * (i + 1), fieldWidth, 0)));
+        final double xMin = -fieldLengthMeters / 2.0;
+        final double xMax = fieldLengthMeters / 2.0;
+        final double yMin = -fieldWidthMeters / 2.0;
+        final double yMax = fieldWidthMeters / 2.0;
+
+        for (int i = 1; i < subdivisions; i++) {
+            double x = map(i, 0, subdivisions, xMin, xMax);
+            double y = map(i, 0, subdivisions, yMin, yMax);
+
+            list.add(List.of(new Translation3d(xMin, y, 0), new Translation3d(xMax, y, 0)));
+
+            list.add(List.of(new Translation3d(x, yMin, 0), new Translation3d(x, yMax, 0)));
         }
 
         return list;
@@ -591,6 +592,12 @@ public class VideoSimUtil {
      *     This is scaled by {@link #getScaledThickness(double, Mat)}.
      * @param floorColor Color of the lines used for drawing the field floor grid.
      * @param destination The destination image to draw to.
+     * @param fieldLengthMeters Field length in meters, matching the {@link
+     *     org.wpilib.fields.Field#getFieldLength()} of the layout used for tag poses.
+     * @param fieldWidthMeters Field width in meters, matching the {@link
+     *     org.wpilib.fields.Field#getFieldWidth()} of the layout used for tag poses.
+     * @param fieldOrigin The origin that {@link org.wpilib.fields.Field#getTagPose(int)} transforms
+     *     tag poses into; the wireframe is drawn in that same coordinate frame.
      */
     public static void drawFieldWireframe(
             RotTrlTransform3d camRt,
@@ -601,10 +608,16 @@ public class VideoSimUtil {
             int floorSubdivisions,
             double floorThickness,
             Scalar floorColor,
-            Mat destination) {
-        for (var trls : getFieldFloorLines(floorSubdivisions)) {
+            Mat destination,
+            double fieldLengthMeters,
+            double fieldWidthMeters,
+            Pose3d fieldOrigin) {
+        for (var trls :
+                getFieldFloorLines(floorSubdivisions, fieldLengthMeters, fieldWidthMeters)) {
+            var worldTrls = toWorldFrame(trls, fieldOrigin);
             var polys =
-                    VideoSimUtil.polyFrom3dLines(camRt, prop, trls, resolution, false, destination);
+                    VideoSimUtil.polyFrom3dLines(
+                            camRt, prop, worldTrls, resolution, false, destination);
             for (var poly : polys) {
                 drawPoly(
                         poly,
@@ -614,9 +627,11 @@ public class VideoSimUtil {
                         destination);
             }
         }
-        for (var trls : getFieldWallLines()) {
+        for (var trls : getFieldWallLines(fieldLengthMeters, fieldWidthMeters)) {
+            var worldTrls = toWorldFrame(trls, fieldOrigin);
             var polys =
-                    VideoSimUtil.polyFrom3dLines(camRt, prop, trls, resolution, false, destination);
+                    VideoSimUtil.polyFrom3dLines(
+                            camRt, prop, worldTrls, resolution, false, destination);
             for (var poly : polys) {
                 drawPoly(
                         poly,
@@ -626,5 +641,16 @@ public class VideoSimUtil {
                         destination);
             }
         }
+    }
+
+    /**
+     * Expresses field-center-frame points in the coordinate frame that {@link
+     * org.wpilib.fields.Field#getTagPose(int)} returns, matching how simulated tag poses are placed
+     * in the world.
+     */
+    private static List<Translation3d> toWorldFrame(List<Translation3d> trls, Pose3d fieldOrigin) {
+        return trls.stream()
+                .map(t -> new Pose3d(t, Rotation3d.ZERO).relativeTo(fieldOrigin).getTranslation())
+                .toList();
     }
 }
