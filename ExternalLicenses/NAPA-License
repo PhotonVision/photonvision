@@ -7,6 +7,10 @@ NAPA is dual-licensed. You may use it under either:
 2. a commercial license from Zachary Wilson, for uses the GPL doesn't allow, such as closed-source
    products. Ask through https://github.com/zwatx/NAPA.
 
+QuestNav (https://github.com/QuestNav/QuestNav) may also use NAPA under the NAPA QuestNav
+Integration License in NAPA's LICENSE-QUESTNAV, which allows noncommercial use in QuestNav without
+applying the GPL to QuestNav's own code.
+
 Additional term under section 7(b) of the GPL: copies, forks, and works based on NAPA must keep this
 notice and credit Zachary Wilson as NAPA's author in their Appropriate Legal Notices.
 
