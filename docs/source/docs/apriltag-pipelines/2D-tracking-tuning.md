@@ -65,6 +65,10 @@ NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** s
 
 Min Tag Size is the smallest tag side length, in pixels, that NAPA looks for. It is not a hard cutoff, so NAPA may still find some smaller tags. Lower values find farther tags but reduce FPS. NAPA uses this setting in steps, so small changes may have no effect. We recommend keeping the default and lowering it only if you need to see farther tags and have FPS to spare.
 
+### Fit Tag Edges
+
+Fit Tag Edges is a NAPA-only setting that refits each tag's corners to all of its outer and inner edges. It is experimental, off by default, and only works with 36h11 tags. It can improve corners on blurred or overexposed tags, but it reduces FPS, more so with many tags in view. Calibrate the camera at the resolution you are using before turning it on, because lens distortion can otherwise make corners worse.
+
 ## ArUco settings
 
 ArUco uses adaptive threshold controls and optional corner refinement instead of the UMich settings above. Enable **Debug Threshold** to inspect the first thresholding step in the color stream. Enable **ArUco3** to trade some detection accuracy for speed.

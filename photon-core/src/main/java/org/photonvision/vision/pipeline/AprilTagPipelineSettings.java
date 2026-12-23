@@ -52,6 +52,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
 
     // NAPA fields (used when algorithm == FiducialAlgorithm.Napa)
     public int napaMinTagPx = 22;
+    public boolean napaFitTagEdges = false;
 
     // 3d settings
 
@@ -96,6 +97,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
         result = prime * result + (int) (temp ^ (temp >>> 32));
         result = prime * result + aruco3MinCanonicalImgSide;
         result = prime * result + napaMinTagPx;
+        result = prime * result + (napaFitTagEdges ? 1231 : 1237);
         return result;
     }
 
@@ -133,6 +135,7 @@ public class AprilTagPipelineSettings extends AdvancedPipelineSettings {
                 != Double.doubleToLongBits(other.aruco3MinMarkerSideRatio)) return false;
         if (aruco3MinCanonicalImgSide != other.aruco3MinCanonicalImgSide) return false;
         if (napaMinTagPx != other.napaMinTagPx) return false;
+        if (napaFitTagEdges != other.napaFitTagEdges) return false;
         return true;
     }
 }

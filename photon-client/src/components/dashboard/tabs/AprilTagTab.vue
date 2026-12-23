@@ -142,6 +142,19 @@ const activeAlgorithm = computed(() => (napaFallback.value ? FiducialAlgorithm.U
             value !== undefined && useCameraSettingsStore().changeCurrentPipelineSetting({ refineEdges: value }, false)
         "
       />
+      <pv-switch
+        v-if="activeAlgorithm === FiducialAlgorithm.Napa"
+        v-model="currentPipelineSettings.napaFitTagEdges"
+        :disabled="currentPipelineSettings.tagFamily !== AprilTagFamily.Family36h11"
+        :switch-cols="interactiveCols"
+        label="Fit Tag Edges"
+        tooltip="Experimental. Refits the corners of 36h11 tags to all of their edges, which can help with blurred or overexposed tags but reduces FPS. Calibrate the camera first."
+        @update:modelValue="
+          (value: boolean | undefined) =>
+            value !== undefined &&
+            useCameraSettingsStore().changeCurrentPipelineSetting({ napaFitTagEdges: value }, false)
+        "
+      />
     </template>
     <template v-if="algorithm === FiducialAlgorithm.Aruco">
       <pv-range-slider

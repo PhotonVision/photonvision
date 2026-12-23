@@ -73,6 +73,7 @@ public class NapaDetectionPipe
             configuredFamily = settings.tagFamily;
         }
         m_detector.setThreads(settings.threads);
+        m_detector.setFitTagEdges(settings.napaFitTagEdges);
 
         super.setParams(settings);
     }

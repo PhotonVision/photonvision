@@ -367,31 +367,59 @@ public class AprilTagTest {
     @Test
     public void testNapaLensChange() {
         var family = AprilTagFamily.kTag16h5;
-        var calibration = TestUtils.getCoeffs(TestUtils.LIMELIGHT_480P_CAL_FILE, false);
-        try (var pipeline = new AprilTagPipeline()) {
+        var image = TestUtils.ApriltagTestImages.kTag_corner_1280;
+        try (var calibration = TestUtils.getCoeffs(TestUtils.LIMELIGHT_480P_CAL_FILE, false);
+                var pipeline = new AprilTagPipeline()) {
             pipeline.getSettings().algorithm = FiducialAlgorithm.Napa;
-            var calibrated = napaCorners(pipeline, family, calibration);
+            var calibrated = napaCorners(pipeline, family, image, calibration);
             assertEquals(1, calibrated.size());
 
             // a new family makes a new detector, which needs the lens again
-            napaCorners(pipeline, AprilTagFamily.kTag36h11, calibration);
-            assertEquals(calibrated, napaCorners(pipeline, family, calibration));
+            napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration);
+            assertEquals(calibrated, napaCorners(pipeline, family, image, calibration));
 
-            var uncalibrated = napaCorners(pipeline, family, null);
+            var uncalibrated = napaCorners(pipeline, family, image, null);
             assertNotEquals(calibrated, uncalibrated);
-            assertEquals(calibrated, napaCorners(pipeline, family, calibration));
+            assertEquals(calibrated, napaCorners(pipeline, family, image, calibration));
+        }
+    }
+
+    @Test
+    public void testNapaFitTagEdges() {
+        try (var calibration = TestUtils.get2020LifeCamCoeffs(false);
+                var pipeline = new AprilTagPipeline()) {
+            var settings = pipeline.getSettings();
+            settings.algorithm = FiducialAlgorithm.Napa;
+            var image = TestUtils.ApriltagTestImages.kTag1_640_480;
+            var plain = napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration);
+            assertEquals(1, plain.size());
+
+            settings.napaFitTagEdges = true;
+            var fitted = napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration);
+            assertEquals(1, fitted.size());
+            assertNotEquals(plain, fitted);
+
+            var other = TestUtils.ApriltagTestImages.kTag_corner_1280;
+            assertEquals(
+                    1, napaCorners(pipeline, AprilTagFamily.kTag16h5, other, calibration).size());
+
+            assertEquals(
+                    fitted, napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration));
+            settings.napaFitTagEdges = false;
+            assertEquals(
+                    plain, napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration));
         }
     }
 
     private static List<List<Point>> napaCorners(
             AprilTagPipeline pipeline,
             AprilTagFamily family,
+            TestUtils.ApriltagTestImages image,
             CameraCalibrationCoefficients calibration) {
         pipeline.getSettings().tagFamily = family;
         try (var frameProvider =
                 new FileFrameProvider(
-                        TestUtils.getApriltagImagePath(
-                                TestUtils.ApriltagTestImages.kTag_corner_1280, false),
+                        TestUtils.getApriltagImagePath(image, false),
                         TestUtils.WPI2020Image.FOV,
                         calibration)) {
             frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
