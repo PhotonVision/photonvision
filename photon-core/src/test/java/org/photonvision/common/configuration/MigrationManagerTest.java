@@ -201,12 +201,12 @@ class MigrationManagerTest {
                     String.format(
                             """
                 SELECT 'In DB1, not DB2' AS source, * FROM (
-                    SELECT * FROM main."%s" EXCEPT SELECT * FROM db2."%s"
+                    SELECT * FROM main."%1$s" EXCEPT SELECT * FROM db2."%1$s"
                 ) UNION ALL
                 SELECT 'In DB2, not DB1' AS source, * FROM (
-                    SELECT * FROM db2."%s" EXCEPT SELECT * FROM main."%s"
+                    SELECT * FROM db2."%1$s" EXCEPT SELECT * FROM main."%1$s"
                 )""",
-                            table, table, table, table);
+                            table);
 
             try (Statement tableStmt = conn.createStatement();
                     ResultSet rs = tableStmt.executeQuery(dataDiffSql)) {
@@ -215,27 +215,23 @@ class MigrationManagerTest {
                 boolean tableHasDiff = false;
                 while (rs.next()) {
                     if (!tableHasDiff) {
-                        System.out.println("Differences in table: " + table);
+                        System.out.println("\nDifferences in table: " + table);
                         tableHasDiff = true;
                         hasDiff = true;
                     }
                     StringBuilder row = new StringBuilder("[" + rs.getString(1) + "] ");
                     for (int i = 2; i <= colCount; i++) {
-                        String difference = rs.getObject(i).toString();
-                        if (difference.length() > maxLength) {
-                            difference = difference.substring(0, maxLength - 3) + "...";
+                        String diffString = rs.getObject(i).toString();
+                        if (diffString.length() > maxLength) {
+                            diffString = diffString.substring(0, maxLength - 3) + "...";
                         }
                         row.append(meta.getColumnName(i))
                                 .append("=")
-                                .append(difference)
+                                .append(diffString)
                                 .append(" | ");
                     }
                     System.out.println(row);
                 }
-
-            } catch (SQLException e) {
-                System.out.println(
-                        "Skipped data diff for table '" + table + "' : " + e.getMessage());
             }
         }
         return hasDiff;
@@ -294,7 +290,6 @@ class MigrationManagerTest {
                                     + String.join(", ", setClause)
                                     + " WHERE "
                                     + String.join(" OR ", whereClause);
-                    System.out.println(updateStatement);
                     try (Statement update = connWrite.createStatement(); ) {
                         int rowsUpdated = update.executeUpdate(updateStatement);
                         System.out.println(rowsUpdated + " rows updated in " + tableName);
@@ -303,89 +298,4 @@ class MigrationManagerTest {
             }
         }
     }
-    // @Test
-    // void appliesStringDefaultsWithoutJsonQuotes() throws Exception {
-    //     Path configDir = tempDir.resolve("conf.d");
-    //     Path databaseDir = tempDir.resolve("settings");
-    //     Files.createDirectories(configDir);
-    //     Files.createDirectories(databaseDir);
-    //     Files.writeString(
-    //             configDir.resolve("photon.json"),
-    //             """
-    //             {
-    //               "user_version": 1,
-    //               "tables": [
-    //                 {
-    //                   "table": "settings",
-    //                   "rows": [
-    //                     {
-    //                       "config_name": "hardwareSettings",
-    //                       "contents": {
-    //                         "ledBrightnessPercentage": 100
-    //                       }
-    //                     }
-    //                   ]
-    //                 }
-    //               ]
-    //             }
-    //             """);
-
-    //     MigrationManager manager =
-    //             new MigrationManager(1, "CREATE TABLE settings (config_name TEXT, contents
-    // TEXT);");
-    //     Path database = databaseDir.resolve("photon.sqlite");
-    //     manager.run("jdbc:sqlite:" + database.toAbsolutePath());
-
-    //     try (var connection =
-    //                     DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath());
-    //             var statement = connection.createStatement();
-    //             var result = statement.executeQuery("SELECT config_name, contents FROM
-    // settings")) {
-    //         assertEquals("hardwareSettings", result.getString("config_name"));
-    //         assertEquals("{\"ledBrightnessPercentage\":100}", result.getString("contents"));
-    //     }
-    // }
-
-    // @Test
-    // void doublesRoundTripCorrectly() throws Exception {
-    //     Path configDir = tempDir.resolve("conf.d");
-    //     Path databaseDir = tempDir.resolve("settings");
-    //     Files.createDirectories(configDir);
-    //     Files.createDirectories(databaseDir);
-    //     Files.writeString(
-    //             configDir.resolve("photon.json"),
-    //             """
-    //             {
-    //               "user_version": 1,
-    //               "tables": [
-    //                 {
-    //                   "table": "settings",
-    //                   "rows": [
-    //                     {
-    //                       "config_name": "hardwareSettings",
-    //                       "contents": {
-    //                         "ledBrightnessPercentage": 100.0
-    //                       }
-    //                     }
-    //                   ]
-    //                 }
-    //               ]
-    //             }
-    //             """);
-
-    //     MigrationManager manager =
-    //             new MigrationManager(1, "CREATE TABLE settings (config_name TEXT, contents
-    // TEXT);");
-    //     Path database = databaseDir.resolve("photon.sqlite");
-    //     manager.run("jdbc:sqlite:" + database.toAbsolutePath());
-
-    //     try (var connection =
-    //                     DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath());
-    //             var statement = connection.createStatement();
-    //             var result = statement.executeQuery("SELECT config_name, contents FROM
-    // settings")) {
-    //         assertEquals("hardwareSettings", result.getString("config_name"));
-    //         assertEquals("{\"ledBrightnessPercentage\":100.0}", result.getString("contents"));
-    //     }
-    // }
 }
