@@ -130,10 +130,6 @@ public class ConfigProvider {
         return FileUtils.deleteDirectory(getRootFolder());
     }
 
-    public static boolean isSettingsZip(File zip) {
-        return ZipUtil.containsEntry(zip, dbNameDefault);
-    }
-
     public static boolean saveUploadedSettingsZip(File uploadPath) {
         var folderPath = Path.of(System.getProperty("java.io.tmpdir"), "photonvision").toFile();
         folderPath.mkdirs();

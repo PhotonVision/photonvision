@@ -129,7 +129,7 @@ public class RequestHandler {
         }
 
         // Importing deletes the current config, so check this before touching anything
-        if (!ConfigProvider.isSettingsZip(tempFilePath.get())) {
+        if (!ZipUtil.containsEntry(tempFilePath.get(), "photon.sqlite")) {
             ctx.status(400);
             ctx.result("The uploaded zip is not a settings export (no photon.sqlite found)");
             logger.error("The uploaded zip is not a settings export (no photon.sqlite found)");
