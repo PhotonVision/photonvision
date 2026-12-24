@@ -39,21 +39,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.photonvision.common.LoadJNI;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.LogLevel;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.common.util.TestUtils;
-import org.photonvision.vision.opencv.CVMat;
 
 class MigrationManagerTest {
     @TempDir private Path tempDir;
 
     @BeforeAll
     public static void init() {
-        LoadJNI.loadLibraries();
-        CVMat.enablePrint(false);
-
         var logLevel = LogLevel.DEBUG;
         Logger.setLevel(LogGroup.Camera, logLevel);
         Logger.setLevel(LogGroup.WebServer, logLevel);
@@ -87,18 +82,22 @@ class MigrationManagerTest {
 
         convertSqlToJson(sourceDb, defaultsFolder);
 
-        // migrate the database and save with a different name
+        // directly migrate the test database and move it so that there is no photon.sqlite file in
+        // the config directory
+        System.out.println("*** Migrating test database ***");
         Files.copy(sourceDb, settingsDb);
         var provider = new ConfigProvider(configFolder);
         provider.closeForTesting();
         assertTrue(Files.isRegularFile(settingsDb));
         Files.move(settingsDb, comparisonDb);
         assertFalse(Files.exists(settingsDb));
+        // some of the test databases have JSON in pretty form, which causes the comparisons to
+        // fail, so make sure that the JSON is in compact form
+        normalizeJson(comparisonDb);
 
-        System.out.print("\n\n");
-        // System.out.println("Migrated the sql database and moved it to: " + comparisonDb);
-
-        // migrate again without the source, so it is created from the JSON
+        // migrate again without the source, which should create the database from the JSON defaults
+        System.out.print(
+                "\n*** Creating new database and seeding it from the JSON defaults file ***");
         provider = new ConfigProvider(configFolder);
         provider.closeForTesting();
         assertTrue(Files.isRegularFile(settingsDb));
@@ -109,11 +108,14 @@ class MigrationManagerTest {
             Statement stmt = conn.createStatement();
             stmt.execute(
                     "ATTACH DATABASE '" + comparisonDb.toString().replace("'", "''") + "' AS db2;");
-            assertFalse(compareSchema(stmt), "The database schemas are different.");
+            assertFalse(compareSchema(stmt), "The database schema are different.");
             assertFalse(compareData(conn, stmt), "The database contents are different.");
         }
     }
 
+    /*****************
+     * Helper methods
+     ******************/
     private void convertSqlToJson(Path sourceDb, Path defaultsFolder)
             throws IOException, InterruptedException {
         ProcessBuilder converter =
@@ -123,7 +125,6 @@ class MigrationManagerTest {
                         "-o",
                         defaultsFolder.toString(),
                         sourceDb.toString());
-        // converter.directory(Path.of("../scripts").toFile());
         converter.redirectErrorStream(true);
 
         Process process = converter.start();
@@ -175,6 +176,7 @@ class MigrationManagerTest {
 
     private boolean compareData(Connection conn, Statement stmt) throws SQLException {
         boolean hasDiff = false;
+        int maxLength = 200;
         List<String> commonTables = new ArrayList<>();
         String commonTablesSql =
                 """
@@ -208,7 +210,6 @@ class MigrationManagerTest {
 
             try (Statement tableStmt = conn.createStatement();
                     ResultSet rs = tableStmt.executeQuery(dataDiffSql)) {
-
                 ResultSetMetaData meta = rs.getMetaData();
                 int colCount = meta.getColumnCount();
                 boolean tableHasDiff = false;
@@ -218,11 +219,15 @@ class MigrationManagerTest {
                         tableHasDiff = true;
                         hasDiff = true;
                     }
-                    StringBuilder row = new StringBuilder("    [" + rs.getString(1) + "] ");
+                    StringBuilder row = new StringBuilder("[" + rs.getString(1) + "] ");
                     for (int i = 2; i <= colCount; i++) {
+                        String difference = rs.getObject(i).toString();
+                        if (difference.length() > maxLength) {
+                            difference = difference.substring(0, maxLength - 3) + "...";
+                        }
                         row.append(meta.getColumnName(i))
                                 .append("=")
-                                .append(rs.getObject(i))
+                                .append(difference)
                                 .append(" | ");
                     }
                     System.out.println(row);
@@ -236,6 +241,68 @@ class MigrationManagerTest {
         return hasDiff;
     }
 
+    private void normalizeJson(Path databasePath) throws SQLException {
+        String url = "jdbc:sqlite:" + databasePath.toString();
+        Connection connRead = DriverManager.getConnection(url);
+        Connection connWrite = DriverManager.getConnection(url);
+        List<String> tableNames = new ArrayList<>();
+
+        String tableQuery =
+                """
+        SELECT name FROM main.sqlite_master
+            WHERE type='table' AND name NOT LIKE 'sqlite_%'
+        """;
+        try (Statement stmt = connRead.createStatement();
+                ResultSet rs = stmt.executeQuery(tableQuery)) {
+            while (rs.next()) {
+                tableNames.add(rs.getString("name"));
+            }
+        }
+
+        String columnQuery =
+                """
+                SELECT * FROM pragma_table_info('%s')
+                """;
+        for (String tableName : tableNames) {
+            if (tableName.equals("dbversion")) {
+                continue;
+            }
+            try (Statement stmt = connRead.createStatement();
+                    ResultSet rs = stmt.executeQuery(String.format(columnQuery, tableName))) {
+                List<String> setClause = new ArrayList<>();
+                List<String> whereClause = new ArrayList<>();
+                while (rs.next()) {
+                    if (rs.getBoolean("pk")) continue;
+                    String type = rs.getString("type").toUpperCase();
+                    if (type.contains("TEXT") || type.contains("CHAR") || type.contains("JSON")) {
+                        String column = rs.getString("name");
+                        setClause.add(
+                                String.format(
+                                        " %1$s = CASE WHEN json_valid(%1$s) THEN json(%1$s) ELSE %1$s END",
+                                        stmt.enquoteIdentifier(column, false)));
+                        whereClause.add(
+                                String.format(
+                                        " (json_valid(%1$s) AND %1$s != json(%1$s))",
+                                        stmt.enquoteIdentifier(column, false)));
+                    }
+                }
+                if (!setClause.isEmpty()) {
+                    String updateStatement =
+                            "UPDATE '"
+                                    + tableName
+                                    + "' SET "
+                                    + String.join(", ", setClause)
+                                    + " WHERE "
+                                    + String.join(" OR ", whereClause);
+                    System.out.println(updateStatement);
+                    try (Statement update = connWrite.createStatement(); ) {
+                        int rowsUpdated = update.executeUpdate(updateStatement);
+                        System.out.println(rowsUpdated + " rows updated in " + tableName);
+                    }
+                }
+            }
+        }
+    }
     // @Test
     // void appliesStringDefaultsWithoutJsonQuotes() throws Exception {
     //     Path configDir = tempDir.resolve("conf.d");

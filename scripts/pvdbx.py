@@ -4,9 +4,9 @@
 # dependencies = []
 # ///
 import argparse
-from pathlib import Path
-import sqlite3
 import json
+import sqlite3
+from pathlib import Path
 
 
 def _decode_json(value: object) -> object:
@@ -73,7 +73,9 @@ def schema(db: Path):
 def main():
     parser = argparse.ArgumentParser()
     parser.description = "Convert a PhotonVision settings database into a formatted JSON representation that can be re-imported by PhotonVision."
-    parser.add_argument("db", type=Path, help="Path to the SQLite database to convert to JSON")
+    parser.add_argument(
+        "db", type=Path, help="Path to the SQLite database to convert to JSON"
+    )
     parser.add_argument(
         "-o",
         "--output-dir",
