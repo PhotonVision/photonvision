@@ -126,6 +126,10 @@ const handleClick = (event: MouseEvent) => {
   width: 1em;
 }
 
+.pv-icon > * {
+  width: 100%;
+}
+
 .pv-icon--disabled {
   opacity: var(--pv-disabled-opacity);
   pointer-events: none;
