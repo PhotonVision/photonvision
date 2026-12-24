@@ -803,6 +803,12 @@ public class ConfigProvider {
         this.config = config;
     }
 
+    /**
+     * Terminates the save thread to prevent it from continuing to run in the background. This is
+     * intended for use in testing only!
+     *
+     * @throws InterruptedException
+     */
     void closeForTesting() throws InterruptedException {
         Thread thread;
         synchronized (this) {
