@@ -75,6 +75,7 @@ public class ConfigProvider {
     private long saveRequestTimestamp = -1;
     private boolean flushOnShutdown = true;
     private boolean allowWriteTask = true;
+    private boolean closed;
 
     static class GlobalKeys {
         static final String NETWORK_CONFIG = "networkConfig";
@@ -279,6 +280,9 @@ public class ConfigProvider {
         saveRequestTimestamp = System.currentTimeMillis();
         if (settingsSaveThread == null) {
             synchronized (this) {
+                if (closed) {
+                    return;
+                }
                 if (settingsSaveThread == null) {
                     settingsSaveThread = new Thread(this::saveAndWriteTask);
                     settingsSaveThread.setDaemon(true);
@@ -312,6 +316,8 @@ public class ConfigProvider {
                 Thread.sleep(1000);
             } catch (InterruptedException e) {
                 logger.error("Exception waiting for settings semaphore", e);
+                Thread.currentThread().interrupt();
+                break;
             }
         }
     }
@@ -798,5 +804,19 @@ public class ConfigProvider {
 
     public void setConfig(PhotonConfiguration config) {
         this.config = config;
+    }
+
+    void closeForTesting() throws InterruptedException {
+        Thread thread;
+        synchronized (this) {
+            closed = true;
+            thread = settingsSaveThread;
+            settingsSaveThread = null;
+        }
+
+        if (thread != null) {
+            thread.interrupt();
+            thread.join();
+        }
     }
 }
