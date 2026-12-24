@@ -17,9 +17,6 @@
 
 package org.photonvision.common.configuration;
 
-import static org.photonvision.common.configuration.migrations.DbMigration.Columns;
-import static org.photonvision.common.configuration.migrations.DbMigration.Tables;
-
 import io.avaje.json.JsonException;
 import io.avaje.jsonb.Jsonb;
 import io.avaje.jsonb.jackson.JacksonAdapter;
