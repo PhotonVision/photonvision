@@ -322,7 +322,7 @@ public class SQLConfigTest {
     }
 
     @Test
-    public void testFieldLayoutNewKeyRoundTrip() {
+    public void testFieldLayoutNewKeyRoundTrip() throws InterruptedException {
         var folder = tmpDir.resolve("field-new-key");
         var provider = new ConfigProvider(folder);
         provider.load();
@@ -331,9 +331,8 @@ public class SQLConfigTest {
         assertTrue(
                 provider.saveUploadedFieldLayout(Jsonb.instance().type(Field.class).toJson(field)));
 
-        // TODO: Shouldn't we close the ConfigProvider before creating a new one?
-        // Need to make ConfigProvider implement AutoCloseable and close the database connection in
-        // close().
+        provider.closeForTesting();
+
         var reloaded = new ConfigProvider(folder);
         reloaded.load();
         assertEquals(field, reloaded.getConfig().getFieldLayout());
@@ -349,7 +348,8 @@ public class SQLConfigTest {
                 "{\"field-dimensions\":{\"length\":12,\"width\":6}} {}",
                 "{\"field-dimensions\":{\"length\":12,\"width\":6},\"field-tags\":[{\"ID\":9}]}"
             })
-    public void testInvalidFieldLayoutPreservesSavedLayout(String invalidLayout) {
+    public void testInvalidFieldLayoutPreservesSavedLayout(String invalidLayout)
+            throws InterruptedException {
         var provider = new ConfigProvider(tmpDir);
         provider.load();
         var previousField = testField("SavedLayout");
@@ -358,6 +358,7 @@ public class SQLConfigTest {
                         Jsonb.instance().type(Field.class).toJson(previousField)));
 
         assertThrows(JsonException.class, () -> provider.saveUploadedFieldLayout(invalidLayout));
+        provider.closeForTesting();
 
         var reloaded = new ConfigProvider(tmpDir);
         reloaded.load();
