@@ -128,6 +128,14 @@ public class RequestHandler {
             return;
         }
 
+        // Importing deletes the current config, so check this before touching anything
+        if (!ZipUtil.containsEntry(tempFilePath.get(), "photon.sqlite")) {
+            ctx.status(400);
+            ctx.result("The uploaded zip is not a settings export (no photon.sqlite found)");
+            logger.error("The uploaded zip is not a settings export (no photon.sqlite found)");
+            return;
+        }
+
         ConfigProvider.getInstance().setWriteTaskEnabled(false);
         ConfigProvider.getInstance().disableFlushOnShutdown();
         // We want to delete the -whole- zip file, so we need to teardown loggers for now
