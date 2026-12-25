@@ -18,18 +18,25 @@
 package org.photonvision.vision.processes;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.photonvision.common.LoadJNI;
 import org.photonvision.common.configuration.CameraConfiguration;
 import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.CVPipelineResultConsumer;
+import org.photonvision.common.dataflow.DataChangeService;
+import org.photonvision.common.dataflow.DataChangeSubscriber;
+import org.photonvision.common.dataflow.events.DataChangeEvent;
+import org.photonvision.common.dataflow.events.OutgoingUIEvent;
 import org.photonvision.common.hardware.HardwareManager;
 import org.photonvision.common.util.TestUtils;
 import org.photonvision.jni.LibraryLoader;
@@ -260,5 +267,57 @@ public class VisionModuleManagerTest {
         } catch (InterruptedException e) {
             // ignored
         }
+    }
+
+    @Test
+    public void testBroadcastCalibrationState() throws Exception {
+        ConfigProvider.getInstance().load();
+
+        var events = new LinkedBlockingQueue<Object>();
+        var subscriber =
+                new DataChangeSubscriber() {
+                    @Override
+                    public <T> void onDataChangeEvent(DataChangeEvent<T> event) {
+                        if (event instanceof OutgoingUIEvent<T> uiEvent
+                                && uiEvent.propertyName.equals("calibrationData")) {
+                            events.add(uiEvent.data);
+                        }
+                    }
+                };
+        var handle = DataChangeService.getInstance().addSubscriber(subscriber);
+
+        var vmm = new VisionModuleManager();
+        var first = addTestModule(vmm, "first");
+        var second = addTestModule(vmm, "second");
+
+        vmm.broadcastCalibrationState();
+        assertNull(events.poll(500, TimeUnit.MILLISECONDS));
+
+        startCalibrationMode(first);
+        vmm.broadcastCalibrationState();
+        assertNotNull(events.poll(5, TimeUnit.SECONDS));
+
+        startCalibrationMode(second);
+        vmm.broadcastCalibrationState();
+        assertNull(events.poll(500, TimeUnit.MILLISECONDS));
+
+        handle.stop();
+        vmm.close();
+    }
+
+    private static VisionModule addTestModule(VisionModuleManager vmm, String name) {
+        var config = new CameraConfiguration(PVCameraInfo.fromFileInfo(name, name));
+        var frameProvider =
+                new FileFrameProvider(
+                        TestUtils.getWPIImagePath(
+                                TestUtils.WPI2019Image.kCargoStraightDark19in, false),
+                        TestUtils.WPI2019Image.FOV);
+        return vmm.addSource(new TestSource(frameProvider, config));
+    }
+
+    private static void startCalibrationMode(VisionModule module) {
+        module.pipelineManager.setCalibrationMode(true);
+        // The switch is applied the next time the current pipeline is fetched
+        module.pipelineManager.getCurrentPipeline();
     }
 }
