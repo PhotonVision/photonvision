@@ -22,6 +22,7 @@ allprojects {
             url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/"
             content {
                 excludeGroupAndSubgroups("org.photonvision")
+                excludeGroupAndSubgroups("org.napa")
                 excludeGroupAndSubgroups("org.wpilib")
                 excludeGroupAndSubgroups("org.ysb33r")
                 excludeGroupAndSubgroups("com.github.node-gradle")
@@ -31,6 +32,7 @@ allprojects {
             url = "https://maven.photonvision.org/releases"
             content {
                 includeGroupAndSubgroups("org.photonvision")
+                includeGroupAndSubgroups("org.napa")
                 // https://docs.gradle.org/current/kotlin-dsl/gradle/org.gradle.api.artifacts.repositories/-repository-content-descriptor/index.html#309394624%2FFunctions%2F-1793262594
                 excludeVersionByRegex("org\\.photonvision(\\..*)?", ".*", "dev-.*")
             }
@@ -91,6 +93,7 @@ ext {
     tfliteVersion = "v2027.0.2-alpha-1"
     wpilibCompatibilityVersion = "2027.1-1"
     mrcalVersion = "dev-v2027.0.2-12-gdc31176";
+    napaVersion = "v1.1.0";
 
     pubVersion = versionString
     isDev = pubVersion.startsWith("dev")

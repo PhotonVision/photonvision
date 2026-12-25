@@ -54,6 +54,7 @@ PhotonVision uses the following additional out-of-source repositories for buildi
 - Base system images for supported coprocessors: https://github.com/PhotonVision/photon-image-modifier
 - C++ driver for Raspberry Pi CSI cameras: https://github.com/PhotonVision/photon-libcamera-gl-driver
 - JNI code for [mrcal](https://mrcal.secretsauce.net/): https://github.com/PhotonVision/mrcal-java
+- JNI code for [NAPA](https://github.com/zwatx/NAPA): https://github.com/zwatx/napa-java
 - JNI code for RKNN: https://github.com/PhotonVision/rknn_jni
 - JNI code for Rubik Pi NPU: https://github.com/PhotonVision/rubik_jni
 
