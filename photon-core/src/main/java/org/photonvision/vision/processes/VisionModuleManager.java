@@ -35,6 +35,22 @@ public class VisionModuleManager implements AutoCloseable {
         return visionModules;
     }
 
+    /** Resends calibration progress, for a UI that connects in the middle of a calibration */
+    public synchronized void broadcastCalibrationState() {
+        var calibrating =
+                visionModules.stream()
+                        .filter(
+                                it ->
+                                        it.pipelineManager.getCurrentPipelineIndex()
+                                                == PipelineManager.CAL_3D_INDEX)
+                        .toList();
+
+        // The UI has one calibration state for all cameras, so don't guess between two of them
+        if (calibrating.size() == 1) {
+            calibrating.get(0).pipelineManager.calibration3dPipeline.broadcastState();
+        }
+    }
+
     public VisionModule getModule(String uniqueName) {
         for (var module : visionModules) {
             if (module.getStateAsCameraConfig().uniqueName.equals(uniqueName)) return module;
