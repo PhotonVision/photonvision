@@ -27,22 +27,22 @@ import org.photonvision.vision.pipeline.UICalibrationData;
 import org.wpilib.util.Pair;
 
 public enum DataSocketMessageType {
-    SMT_SETDRIVERMODE("setDriverMode", Boolean.class),
-    SMT_SELECTPIPELINE("selectPipeline", Integer.class),
+    SMT_SETDRIVERMODE("setDriverMode", Boolean.TYPE),
+    SMT_SELECTPIPELINE("selectPipeline", Integer.TYPE),
     SMT_CREATEPIPELINE(
             "createPipeline",
             Types.newParameterizedType(Pair.class, String.class, PipelineType.class)),
-    SMT_DUPLICATEPIPELINE("duplicatePipeline", Integer.class),
+    SMT_DUPLICATEPIPELINE("duplicatePipeline", Integer.TYPE),
     SMT_SETPIPELINENAME("setPipelineName", String.class),
     SMT_CHANGEPIPELINESETTING("changePipelineSetting", Types.mapOf(Object.class)),
-    SMT_CHANGEPIPELINETYPE("changePipelineType", Integer.class),
+    SMT_CHANGEPIPELINETYPE("changePipelineType", Integer.TYPE),
     SMT_DELETECURRENTPIPELINE("deleteCurrentPipeline"),
     SMT_STARTCALIBRATION("startCalibration", UICalibrationData.class),
     SMT_SAVEINPUTSNAPSHOT("saveInputSnapshot"),
     SMT_SAVEOUTPUTSNAPSHOT("saveOutputSnapshot"),
     SMT_TAKECALIBRATIONSNAPSHOT("takeCalibrationSnapshot"),
-    SMT_CHANGEBRIGHTNESS("enabledLEDPercentage", Integer.class),
-    SMT_ROBOTOFFSETPOINT("robotOffsetPoint", Integer.class);
+    SMT_CHANGEBRIGHTNESS("enabledLEDPercentage", Integer.TYPE),
+    SMT_ROBOTOFFSETPOINT("robotOffsetPoint", Integer.TYPE);
 
     public final String entryKey;
     public final Type dataType;
@@ -53,7 +53,7 @@ public enum DataSocketMessageType {
     }
 
     DataSocketMessageType(String entryKey) {
-        this(entryKey, Boolean.class);
+        this(entryKey, Boolean.TYPE);
     }
 
     private static final Map<String, DataSocketMessageType> entryKeyToValueMap = new HashMap<>();
