@@ -28,7 +28,6 @@ import org.wpilib.util.Pair;
 
 public enum DataSocketMessageType {
     SMT_DRIVERMODE("driverMode", Boolean.class),
-    SMT_CURRENTCAMERA("currentCamera", Integer.class),
     SMT_CHANGECAMERANAME("changeCameraName", String.class),
     SMT_CURRENTPIPELINE("currentPipeline", Integer.class),
     SMT_ADDNEWPIPELINE(
@@ -74,7 +73,6 @@ public enum DataSocketMessageType {
     String dataMessageName() {
         return switch (this) {
             case SMT_DRIVERMODE -> "isDriverMode";
-            case SMT_CURRENTCAMERA -> "changeUICamera";
             case SMT_CHANGECAMERANAME -> "cameraNickname";
             case SMT_CURRENTPIPELINE -> "changePipeline";
             case SMT_ADDNEWPIPELINE -> "newPipelineInfo";
