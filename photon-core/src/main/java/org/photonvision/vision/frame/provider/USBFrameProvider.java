@@ -21,6 +21,7 @@ import org.opencv.core.Mat;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.jni.CscoreExtras;
+import org.photonvision.vision.frame.FrameThresholdType;
 import org.photonvision.vision.opencv.CVMat;
 import org.photonvision.vision.processes.VisionSourceSettables;
 import org.wpilib.util.PixelFormat;
@@ -67,63 +68,29 @@ public class USBFrameProvider extends CpuImageProcessor {
             onCameraConnected();
         }
 
-        if (m_blockForFrames) {
-            // We allocate memory so we don't fill a Mat in use by another thread (memory model is
-            // easier)
-            var mat = new CVMat();
-            // This is from wpi::nt::Now, or WPIUtilJNI.now(). The epoch from grabFrame is nS since
-            // Hal::initialize was called
-            // TODO - under the hood, this incurs an extra copy. We should avoid this, if we
-            // can.
-            long captureTimeNs = cvSink.grabFrame(mat.getMat(), CSCORE_DEFAULT_FRAME_TIMEOUT);
+        var pixelFormat =
+                m_processType == FrameThresholdType.GREYSCALE ? PixelFormat.GRAY : PixelFormat.BGR;
+        // Request the format per grab so switching pipelines does not require a new sink.
+        // A separate RawFrame keeps the pixels valid while other threads use the Mat.
+        var frame = new RawFrame();
+        frame.setInfo(0, 0, 0, pixelFormat);
+        long captureTimeNs =
+                CscoreExtras.grabRawSinkFrameTimeoutLastTime(
+                        cvSink.getHandle(),
+                        frame.getNativeObj(),
+                        CSCORE_DEFAULT_FRAME_TIMEOUT,
+                        m_blockForFrames ? 0 : lastTime);
+        lastTime = captureTimeNs;
 
-            if (captureTimeNs == 0) {
-                var error = cvSink.getError();
-                logger.error("Error grabbing image: " + error);
-            }
-
-            return new CapturedFrame(mat, settables.getFrameStaticProperties(), captureTimeNs);
-        } else {
-            // We allocate memory so we don't fill a Mat in use by another thread (memory model is
-            // easier)
-            // TODO - consider a frame pool
-            // TODO - getCurrentVideoMode is a JNI call for us, but profiling indicates it's fast
-            var cameraMode = settables.getCurrentVideoMode();
-            var frame = new RawFrame();
-            frame.setInfo(
-                    cameraMode.width,
-                    cameraMode.height,
-                    // hard-coded 3 channel
-                    cameraMode.width * 3,
-                    PixelFormat.BGR);
-
-            // This is from wpi::nt::Now, or WPIUtilJNI.now(). The epoch from grabFrame is nS since
-            // Hal::initialize was called
-            long captureTimeNs =
-                    CscoreExtras.grabRawSinkFrameTimeoutLastTime(
-                            cvSink.getHandle(),
-                            frame.getNativeObj(),
-                            CSCORE_DEFAULT_FRAME_TIMEOUT,
-                            lastTime);
-            lastTime = captureTimeNs;
-
-            CVMat ret;
-
-            if (captureTimeNs == 0) {
-                var error = cvSink.getError();
-                logger.error("Error grabbing image: " + error);
-
-                frame.close();
-                ret = new CVMat();
-            } else {
-                // No error! yay
-                var mat = new Mat(CscoreExtras.wrapRawFrame(frame.getNativeObj()));
-
-                ret = new CVMat(mat, frame);
-            }
-
-            return new CapturedFrame(ret, settables.getFrameStaticProperties(), captureTimeNs);
+        if (captureTimeNs == 0) {
+            logger.error("Error grabbing image: " + cvSink.getError());
+            frame.close();
+            return new CapturedFrame(new CVMat(), settables.getFrameStaticProperties(), 0);
         }
+
+        var mat = new Mat(CscoreExtras.wrapRawFrame(frame.getNativeObj()));
+        return new CapturedFrame(
+                new CVMat(mat, frame), settables.getFrameStaticProperties(), captureTimeNs);
     }
 
     @Override
