@@ -321,26 +321,36 @@ public class DbMigration {
 
                 JsonObject hardwareConfig = parseJsonObject(hardwareConfigJson);
                 hardwareConfig = hardwareConfig.copy(); // Make the config mutable
+
+                // old config databases can contain a default empty array for statusRGBPins, if they
+                // do, or if they don't contain at least three elements in the array, this isn't a
+                // valid definition
                 JsonArray statusRGBPins = JsonArray.create();
+                boolean validRGBPinsArray = false;
                 if (hardwareConfig.containsKey("statusRGBPins")
                         && hardwareConfig.get("statusRGBPins") instanceof JsonArray) {
                     statusRGBPins = (JsonArray) hardwareConfig.remove("statusRGBPins");
+                    if (statusRGBPins != null && statusRGBPins.size() >= 3) {
+                        validRGBPinsArray = true;
+                    } else {
+                        statusRGBPins = JsonArray.create();
+                    }
                 }
-                if ((!(statusRGBPins == null) && statusRGBPins.size() >= 3)
-                        || hardwareConfig.containsKey("statusRGBActiveHigh")) {
+
+                // the default value of statusRGBActiveHigh was false, so if it's present but false,
+                // then it probably wasn't set intentionally
+                boolean statusRGBActiveHigh = false;
+                if (hardwareConfig.containsKey("statusRGBActiveHigh")) {
+                    hardwareConfig.extract("statusRGBActiveHigh", false);
+                    hardwareConfig.remove("statusRGBActiveHigh");
+                }
+
+                if (validRGBPinsArray || statusRGBActiveHigh) {
                     logger.debug("Migrating legacy statusRGBPins to statusLEDConfig");
                     JsonObject statusLEDConfig = JsonObject.create();
 
                     statusLEDConfig.add("type", "RGB");
-                    if (hardwareConfig.containsKey("statusRGBActiveHigh")) {
-                        statusLEDConfig.add(
-                                "activeHigh", hardwareConfig.extract("statusRGBActiveHigh", false));
-                        hardwareConfig.remove("statusRGBActiveHigh");
-                    } else {
-                        statusLEDConfig.add("activeHigh", false);
-                    }
-
-                    if (!(statusRGBPins == null) && statusRGBPins.size() >= 3) {
+                    if (validRGBPinsArray) {
                         statusLEDConfig.add("redPin", statusRGBPins.elements().get(0));
                         statusLEDConfig.add("greenPin", statusRGBPins.elements().get(1));
                         statusLEDConfig.add("bluePin", statusRGBPins.elements().get(2));
@@ -349,6 +359,8 @@ public class DbMigration {
                         statusLEDConfig.add("greenPin", -1);
                         statusLEDConfig.add("bluePin", -1);
                     }
+                    statusLEDConfig.add("activeHigh", statusRGBActiveHigh);
+
                     hardwareConfig.add("statusLEDConfig", statusLEDConfig);
 
                     // update hardware config in database
@@ -366,7 +378,7 @@ public class DbMigration {
                                 e);
                     }
                 } else {
-                    logger.debug("No legacy statusRGBPins found. Skipping migration.");
+                    logger.debug("No valid legacy statusRGBPins found. Skipping migration.");
                 }
             };
 
