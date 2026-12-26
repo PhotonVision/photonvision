@@ -126,7 +126,7 @@ public class DataSocketHandler {
                         case SMT_CHANGEBRIGHTNESS ->
                                 HardwareManager.getInstance()
                                         .setBrightnessPercent(((Long) entryValue).intValue());
-                        case SMT_PIPELINESETTINGCHANGE -> {
+                        case SMT_CHANGEPIPELINESETTING -> {
                             Map<String, Object> changedPipelineSettings =
                                     (Map<String, Object>) entryValue;
 

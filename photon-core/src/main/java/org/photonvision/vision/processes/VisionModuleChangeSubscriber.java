@@ -99,16 +99,21 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
                 }
 
                 switch (propName) {
-                    case "pipelineName" -> newPipelineNickname((String) newPropValue);
-                    case "newPipelineInfo" ->
-                            newPipelineInfo((Pair<String, PipelineType>) newPropValue);
-                    case "deleteCurrPipeline" -> deleteCurrPipeline();
-                    case "changePipeline" -> changePipeline((Integer) newPropValue);
+                    case "setDriverMode" -> parentModule.setDriverMode((Boolean) newPropValue);
+                    case "selectPipeline" -> selectPipeline((Integer) newPropValue);
+                    case "createPipeline" ->
+                            createPipeline((Pair<String, PipelineType>) newPropValue);
+                    case "duplicatePipeline" -> duplicatePipeline((Integer) newPropValue);
+                    case "setPipelineName" -> setPipelineName((String) newPropValue);
+                    case "changePipelineType" -> {
+                        parentModule.changePipelineType((Integer) newPropValue);
+                        parentModule.saveAndBroadcastAll();
+                    }
+                    case "deleteCurrentPipeline" -> deleteCurrentPipeline();
                     case "startCalibration" -> startCalibration((Map<String, Object>) newPropValue);
                     case "saveInputSnapshot" -> parentModule.saveInputSnapshot();
                     case "saveOutputSnapshot" -> parentModule.saveOutputSnapshot();
-                    case "takeCalSnapshot" -> parentModule.takeCalibrationSnapshot();
-                    case "duplicatePipeline" -> duplicatePipeline((Integer) newPropValue);
+                    case "takeCalibrationSnapshot" -> parentModule.takeCalibrationSnapshot();
                     case "calibrationUploaded" -> {
                         if (newPropValue instanceof CameraCalibrationCoefficients newCal) {
                             parentModule.addCalibrationToConfig(newCal);
@@ -121,11 +126,6 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
                             robotOffsetPoint(curAdvSettings, (Integer) newPropValue);
                         }
                     }
-                    case "changePipelineType" -> {
-                        parentModule.changePipelineType((Integer) newPropValue);
-                        parentModule.saveAndBroadcastAll();
-                    }
-                    case "isDriverMode" -> parentModule.setDriverMode((Boolean) newPropValue);
                     default -> {
                         // special case for camera settables
                         if (propName.startsWith("camera")) {
@@ -181,13 +181,13 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
         }
     }
 
-    public void newPipelineNickname(String newNickname) {
+    public void setPipelineName(String newNickname) {
         logger.info("Changing pipeline nickname to " + newNickname);
         parentModule.pipelineManager.getCurrentPipelineSettings().pipelineNickname = newNickname;
         parentModule.saveAndBroadcastAll();
     }
 
-    public void newPipelineInfo(Pair<String, PipelineType> typeName) {
+    public void createPipeline(Pair<String, PipelineType> typeName) {
         var type = typeName.getSecond();
         var name = typeName.getFirst();
 
@@ -198,7 +198,7 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
         parentModule.saveAndBroadcastAll();
     }
 
-    public void deleteCurrPipeline() {
+    public void deleteCurrentPipeline() {
         var indexToDelete = parentModule.pipelineManager.getRequestedIndex();
         logger.info("Deleting current pipe at index " + indexToDelete);
         int newIndex = parentModule.pipelineManager.removePipeline(indexToDelete);
@@ -206,7 +206,7 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
         parentModule.saveAndBroadcastAll();
     }
 
-    public void changePipeline(int index) {
+    public void selectPipeline(int index) {
         if (index == parentModule.pipelineManager.getRequestedIndex()) {
             logger.debug("Skipping pipeline change, index " + index + " already active");
             return;

@@ -327,7 +327,7 @@ const autoCalibration = computed<boolean>({
 
 const startCalibration = () => {
   useStateStore().calibrationData.autoCalibrate = autoCalibrationEnabled.value;
-  useCameraSettingsStore().startPnPCalibration({
+  useCameraSettingsStore().startCalibration({
     squareSizeMeters: length[dimensionUnit.value](squareSize.value).m.value,
     markerSizeMeters: length[dimensionUnit.value](markerSize.value).m.value,
     patternHeight: patternHeight.value,
