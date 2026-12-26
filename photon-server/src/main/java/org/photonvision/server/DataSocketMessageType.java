@@ -17,32 +17,43 @@
 
 package org.photonvision.server;
 
+import io.avaje.jsonb.Types;
+import java.lang.reflect.Type;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import org.photonvision.vision.pipeline.PipelineType;
+import org.photonvision.vision.pipeline.UICalibrationData;
+import org.wpilib.util.Pair;
 
 public enum DataSocketMessageType {
-    SMT_DRIVERMODE("driverMode"),
-    SMT_CHANGECAMERANAME("changeCameraName"),
-    SMT_CHANGEPIPELINENAME("changePipelineName"),
-    SMT_ADDNEWPIPELINE("addNewPipeline"),
+    SMT_SETDRIVERMODE("setDriverMode", Boolean.TYPE),
+    SMT_SELECTPIPELINE("selectPipeline", Integer.TYPE),
+    SMT_CREATEPIPELINE(
+            "createPipeline",
+            Types.newParameterizedType(Pair.class, String.class, PipelineType.class)),
+    SMT_DUPLICATEPIPELINE("duplicatePipeline", Integer.TYPE),
+    SMT_SETPIPELINENAME("setPipelineName", String.class),
+    SMT_CHANGEPIPELINESETTING("changePipelineSetting", Types.mapOf(Object.class)),
+    SMT_CHANGEPIPELINETYPE("changePipelineType", Integer.TYPE),
     SMT_DELETECURRENTPIPELINE("deleteCurrentPipeline"),
-    SMT_CURRENTCAMERA("currentCamera"),
-    SMT_PIPELINESETTINGCHANGE("changePipelineSetting"),
-    SMT_CURRENTPIPELINE("currentPipeline"),
-    SMT_STARTPNPCALIBRATION("startPnpCalibration"),
+    SMT_STARTCALIBRATION("startCalibration", UICalibrationData.class),
     SMT_SAVEINPUTSNAPSHOT("saveInputSnapshot"),
     SMT_SAVEOUTPUTSNAPSHOT("saveOutputSnapshot"),
     SMT_TAKECALIBRATIONSNAPSHOT("takeCalibrationSnapshot"),
-    SMT_DUPLICATEPIPELINE("duplicatePipeline"),
-    SMT_CHANGEBRIGHTNESS("enabledLEDPercentage"),
-    SMT_ROBOTOFFSETPOINT("robotOffsetPoint"),
-    SMT_CHANGEPIPELINETYPE("pipelineType");
+    SMT_CHANGEBRIGHTNESS("enabledLEDPercentage", Integer.TYPE),
+    SMT_ROBOTOFFSETPOINT("robotOffsetPoint", Integer.TYPE);
 
     public final String entryKey;
+    public final Type dataType;
+
+    DataSocketMessageType(String entryKey, Type dataType) {
+        this.entryKey = entryKey;
+        this.dataType = dataType;
+    }
 
     DataSocketMessageType(String entryKey) {
-        this.entryKey = entryKey;
+        this(entryKey, Boolean.TYPE);
     }
 
     private static final Map<String, DataSocketMessageType> entryKeyToValueMap = new HashMap<>();

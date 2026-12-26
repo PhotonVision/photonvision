@@ -39,8 +39,6 @@ import org.photonvision.common.dataflow.events.IncomingWebSocketEvent;
 import org.photonvision.common.hardware.HardwareManager;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
-import org.photonvision.vision.pipeline.PipelineType;
-import org.wpilib.util.Pair;
 
 @SuppressWarnings("rawtypes")
 public class DataSocketHandler {
@@ -125,159 +123,31 @@ public class DataSocketHandler {
                     }
 
                     switch (socketMessageType) {
-                        case SMT_DRIVERMODE -> // TODO: what is this event?
-                                dcService.publishEvents(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "isDriverMode",
-                                                (Boolean) entryValue,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_CHANGECAMERANAME ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "cameraNickname",
-                                                (String) entryValue,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_CHANGEPIPELINENAME ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "pipelineName",
-                                                (String) entryValue,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_ADDNEWPIPELINE -> {
-                            // HashMap<String, Object> data = (HashMap<String, Object>) entryValue;
-                            // var type = (PipelineType) data.get("pipelineType");
-                            // var name = (String) data.get("pipelineName");
-                            var arr = (List<Object>) entryValue;
-                            var name = (String) arr.get(0);
-                            var type = PipelineType.values()[((Long) arr.get(1)).intValue() + 3];
-
-                            dcService.publishEvent(
-                                    new IncomingWebSocketEvent<>(
-                                            DataChangeDestination.DCD_ACTIVEMODULE,
-                                            "newPipelineInfo",
-                                            Pair.of(name, type),
-                                            message.cameraUniqueName,
-                                            context));
-                        }
                         case SMT_CHANGEBRIGHTNESS ->
                                 HardwareManager.getInstance()
-                                        .setBrightnessPercent(
-                                                Integer.parseInt(entryValue.toString()));
-                        case SMT_DUPLICATEPIPELINE -> {
-                            var pipeIndex = ((Long) entryValue).intValue();
+                                        .setBrightnessPercent(((Long) entryValue).intValue());
+                        case SMT_CHANGEPIPELINESETTING -> {
+                            Map<String, Object> changedPipelineSettings =
+                                    (Map<String, Object>) entryValue;
 
-                            logger.info(
-                                    "Duplicating pipe@index"
-                                            + pipeIndex
-                                            + " for camera "
-                                            + message.cameraUniqueName);
-
-                            dcService.publishEvent(
-                                    new IncomingWebSocketEvent<>(
-                                            DataChangeDestination.DCD_ACTIVEMODULE,
-                                            "duplicatePipeline",
-                                            pipeIndex,
-                                            message.cameraUniqueName,
-                                            context));
-                        }
-                        case SMT_DELETECURRENTPIPELINE ->
+                            for (var dataEntry : changedPipelineSettings.entrySet()) {
                                 dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "deleteCurrPipeline",
-                                                0,
+                                        new IncomingWebSocketEvent(
+                                                DataChangeDestination.DCD_ACTIVEPIPELINESETTINGS,
+                                                dataEntry.getKey(),
+                                                dataEntry.getValue(),
                                                 message.cameraUniqueName,
                                                 context));
-                        case SMT_ROBOTOFFSETPOINT ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "robotOffsetPoint",
-                                                ((Long) entryValue).intValue(),
-                                                message.cameraUniqueName,
-                                                null));
-                        case SMT_CURRENTCAMERA ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_OTHER,
-                                                "changeUICamera",
-                                                ((Long) entryValue).intValue()));
-                        case SMT_CURRENTPIPELINE ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "changePipeline",
-                                                ((Long) entryValue).intValue(),
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_STARTPNPCALIBRATION ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "startCalibration",
-                                                (Map) entryValue,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_SAVEINPUTSNAPSHOT ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "saveInputSnapshot",
-                                                0,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_SAVEOUTPUTSNAPSHOT ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "saveOutputSnapshot",
-                                                0,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_TAKECALIBRATIONSNAPSHOT ->
-                                dcService.publishEvent(
-                                        new IncomingWebSocketEvent<>(
-                                                DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "takeCalSnapshot",
-                                                0,
-                                                message.cameraUniqueName,
-                                                context));
-                        case SMT_PIPELINESETTINGCHANGE -> {
-                            Map<String, Object> data = (Map) entryValue;
-
-                            if (data.size() >= 2) {
-                                var cameraIndex2 = (String) data.get("cameraUniqueName");
-                                for (var dataEntry : data.entrySet()) {
-                                    if (dataEntry.getKey().equals("cameraUniqueName")) {
-                                        continue;
-                                    }
-                                    dcService.publishEvent(
-                                            new IncomingWebSocketEvent(
-                                                    DataChangeDestination
-                                                            .DCD_ACTIVEPIPELINESETTINGS,
-                                                    dataEntry.getKey(),
-                                                    dataEntry.getValue(),
-                                                    cameraIndex2,
-                                                    context));
-                                }
-                            } else {
-                                logger.warn(
-                                        "Unknown message for PSC: "
-                                                + data.keySet().iterator().next());
                             }
                         }
-                        case SMT_CHANGEPIPELINETYPE ->
+                        default ->
                                 dcService.publishEvent(
                                         new IncomingWebSocketEvent<>(
                                                 DataChangeDestination.DCD_ACTIVEMODULE,
-                                                "changePipelineType",
-                                                ((Long) entryValue).intValue(),
+                                                entryKey,
+                                                msgpackJsonb
+                                                        .type(socketMessageType.dataType)
+                                                        .fromObject(entryValue),
                                                 message.cameraUniqueName,
                                                 context));
                     }
