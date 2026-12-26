@@ -27,7 +27,6 @@ import org.photonvision.vision.pipeline.UICalibrationData;
 import org.wpilib.util.Pair;
 
 public enum DataSocketMessageType {
-    SMT_SETCAMERANICKNAME("setCameraNickname", String.class), // Duplicated by setNickname HTTP endpoint
     SMT_SETDRIVERMODE("setDriverMode", Boolean.class),
     SMT_SELECTPIPELINE("selectPipeline", Integer.class),
     SMT_CREATEPIPELINE(
