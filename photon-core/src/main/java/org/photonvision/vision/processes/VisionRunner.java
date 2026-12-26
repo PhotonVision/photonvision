@@ -121,6 +121,9 @@ public class VisionRunner implements AutoCloseable {
             needsColor = true;
         }
 
+        frameSupplier.requestGrayscaleInput(
+                wantedProcessType == FrameThresholdType.GREYSCALE && !needsColor);
+
         frameSupplier.requestFrameRotation(settings.inputImageRotationMode);
         frameSupplier.requestFrameCopies(
                 settings.inputShouldShow || needsColor,
