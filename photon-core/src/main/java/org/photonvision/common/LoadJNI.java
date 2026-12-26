@@ -28,6 +28,7 @@ public class LoadJNI {
     public enum JNITypes {
         RUBIK_DETECTOR("tflite_jni"),
         RKNN_DETECTOR("rga", "rknnrt", "rknn_jni"),
+        NCNN_DETECTOR("ncnn_jni"),
         MRCAL("mrcal_jni"),
         LIBCAMERA("photonlibcamera");
 

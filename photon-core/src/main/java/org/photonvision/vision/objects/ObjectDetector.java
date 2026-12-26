@@ -37,14 +37,14 @@ import org.photonvision.vision.pipe.impl.NeuralNetworkPipeResult;
  */
 public interface ObjectDetector extends Releasable {
     /** Returns the model that created this ObjectDetector. */
-    public Model getModel();
+    Model getModel();
 
     /**
      * Returns the classes that the detector can detect
      *
      * @return The classes
      */
-    public List<String> getClasses();
+    List<String> getClasses();
 
     /**
      * Detects objects in the given input image. Preprocessing and postprocessing steps should be
@@ -56,5 +56,5 @@ public interface ObjectDetector extends Releasable {
      * @return A list of NeuralNetworkPipeResult objects representing the detected objects. Returns
      *     an empty list if the detector is not initialized or if no objects are detected.
      */
-    public List<NeuralNetworkPipeResult> detect(Mat in, double nmsThresh, double boxThresh);
+    List<NeuralNetworkPipeResult> detect(Mat in, double nmsThresh, double boxThresh);
 }

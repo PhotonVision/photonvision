@@ -92,6 +92,8 @@ ext {
     wpilibCompatibilityVersion = "2027.1-1"
     mrcalVersion = "dev-v2027.0.2-12-gdc31176";
 
+    ncnnVersion = "dev-v2027.0.0-9-g870d88d"
+
     pubVersion = versionString
     isDev = pubVersion.startsWith("dev")
 
