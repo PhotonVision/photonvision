@@ -144,7 +144,7 @@ public class DataSocketHandler {
                                 dcService.publishEvent(
                                         new IncomingWebSocketEvent<>(
                                                 DataChangeDestination.DCD_ACTIVEMODULE,
-                                                socketMessageType.dataMessageName(),
+                                                entryKey,
                                                 msgpackJsonb
                                                         .type(socketMessageType.dataType)
                                                         .fromObject(entryValue),

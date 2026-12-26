@@ -68,24 +68,4 @@ public enum DataSocketMessageType {
     public static DataSocketMessageType fromEntryKey(String entryKey) {
         return entryKeyToValueMap.get(entryKey);
     }
-
-    String dataMessageName() {
-        return switch (this) {
-            case SMT_SETCAMERANICKNAME -> "setCameraNickname";
-            case SMT_SETDRIVERMODE -> "setDriverMode";
-            case SMT_SELECTPIPELINE -> "selectPipeline";
-            case SMT_CREATEPIPELINE -> "createPipeline";
-            case SMT_DUPLICATEPIPELINE -> "duplicatePipeline";
-            case SMT_SETPIPELINENAME -> "setPipelineName";
-            case SMT_CHANGEPIPELINESETTING -> null;
-            case SMT_CHANGEPIPELINETYPE -> "changePipelineType";
-            case SMT_DELETECURRENTPIPELINE -> "deleteCurrentPipeline";
-            case SMT_STARTCALIBRATION -> "startCalibration";
-            case SMT_SAVEINPUTSNAPSHOT -> "saveInputSnapshot";
-            case SMT_SAVEOUTPUTSNAPSHOT -> "saveOutputSnapshot";
-            case SMT_TAKECALIBRATIONSNAPSHOT -> "takeCalibrationSnapshot";
-            case SMT_CHANGEBRIGHTNESS -> null;
-            case SMT_ROBOTOFFSETPOINT -> "robotOffsetPoint";
-        };
-    }
 }
