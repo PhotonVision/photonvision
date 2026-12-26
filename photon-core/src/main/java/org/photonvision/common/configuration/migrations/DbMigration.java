@@ -20,8 +20,8 @@ package org.photonvision.common.configuration.migrations;
 import io.avaje.json.JsonException;
 import io.avaje.json.node.JsonArray;
 import io.avaje.json.node.JsonNode;
+import io.avaje.json.node.JsonNodeMapper;
 import io.avaje.json.node.JsonObject;
-import io.avaje.jsonb.Jsonb;
 import java.io.UncheckedIOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -34,6 +34,19 @@ import org.photonvision.raspi.LibCameraJNI;
 
 public class DbMigration {
     private static final Logger logger = new Logger(DbMigration.class, LogGroup.Config);
+    private static final JsonNodeMapper jsonNodeMapper = JsonNodeMapperFactory.create();
+
+    static JsonObject parseJsonObject(String json) {
+        return jsonNodeMapper.objectMapper().fromJson(json);
+    }
+
+    static JsonArray parseJsonArray(String json) {
+        return jsonNodeMapper.arrayMapper().fromJson(json);
+    }
+
+    static JsonNode parseJsonNode(String json) {
+        return jsonNodeMapper.nodeMapper().fromJson(json);
+    }
 
     public static final class Tables {
         public static final String GLOBAL = "global";
@@ -138,10 +151,7 @@ public class DbMigration {
                     JsonObject configJson;
 
                     try {
-                        configJson =
-                                Jsonb.instance()
-                                        .type(JsonObject.class)
-                                        .fromJson(cameraData.get("config_json"));
+                        configJson = parseJsonObject(cameraData.get("config_json"));
                     } catch (JsonException | UncheckedIOException e) {
                         throw new MigrationException(
                                 "Cannot desearialize camera info for " + uniqueName, e);
@@ -202,10 +212,7 @@ public class DbMigration {
                     // Check for other_paths that haven't been migrated
                     if (!configJson.containsKey("matchedCameraInfo.otherPaths")) {
                         try {
-                            var otherPathsJson =
-                                    Jsonb.instance()
-                                            .type(JsonNode.class)
-                                            .fromJson(cameraData.get("otherpaths_json"));
+                            var otherPathsJson = parseJsonNode(cameraData.get("otherpaths_json"));
                             logger.debug("Migrating legacy otherPaths");
                             matchedCameraInfo.add("otherPaths", otherPathsJson);
                         } catch (JsonException | UncheckedIOException e) {
@@ -218,16 +225,11 @@ public class DbMigration {
                     // a pipeline object
                     if (!configJson.containsKey("pipelineSettings")) {
                         try {
-                            var rawPipelineJsons =
-                                    Jsonb.instance()
-                                            .type(JsonArray.class)
-                                            .fromJson(cameraData.get("pipeline_jsons"));
+                            JsonArray rawPipelineJsons =
+                                    parseJsonArray(cameraData.get("pipeline_jsons"));
                             JsonArray pipelines = JsonArray.create();
                             for (JsonNode pipelineString : rawPipelineJsons.elements()) {
-                                var pipelineJson =
-                                        Jsonb.instance()
-                                                .type(JsonArray.class)
-                                                .fromJson(pipelineString.text());
+                                var pipelineJson = parseJsonArray(pipelineString.text());
                                 String type = pipelineJson.elements().get(0).text();
                                 JsonObject pipeline =
                                         (JsonObject) pipelineJson.elements().get(1).copy();
@@ -265,11 +267,8 @@ public class DbMigration {
                     // Migrate drivermode_json
                     if (!configJson.containsKey("driveModeSettings")) {
                         try {
-                            var legacyDriverModeJson =
-                                    Jsonb.instance()
-                                            .type(JsonArray.class)
-                                            .fromJson(cameraData.get("drivermode_json"));
-
+                            JsonArray legacyDriverModeJson =
+                                    parseJsonArray(cameraData.get("drivermode_json"));
                             String type = legacyDriverModeJson.elements().get(0).text();
                             logger.debug(String.format("Migrating legacy %s", type));
                             var pipeline = legacyDriverModeJson.elements().get(1);
@@ -284,8 +283,7 @@ public class DbMigration {
                             "REPLACE INTO cameras (unique_name, config_json, drivermode_json, pipeline_jsons) VALUES (?, ?, ?, ?);";
                     try (var statement = conn.prepareStatement(sqlString)) {
                         statement.setString(1, uniqueName);
-                        statement.setString(
-                                2, Jsonb.instance().type(JsonObject.class).toJson(configJson));
+                        statement.setString(2, jsonNodeMapper.toJson(configJson));
                         statement.setString(3, "null");
                         statement.setString(4, "[]");
                         statement.executeUpdate();
@@ -321,13 +319,18 @@ public class DbMigration {
                             "Failed to read configuration from existing database", e);
                 }
 
-                JsonObject hardwareConfig =
-                        Jsonb.instance().type(JsonObject.class).fromJson(hardwareConfigJson);
+                JsonObject hardwareConfig = parseJsonObject(hardwareConfigJson);
                 hardwareConfig = hardwareConfig.copy(); // Make the config mutable
+                JsonArray statusRGBPins = JsonArray.create();
                 if (hardwareConfig.containsKey("statusRGBPins")
+                        && hardwareConfig.get("statusRGBPins") instanceof JsonArray) {
+                    statusRGBPins = (JsonArray) hardwareConfig.remove("statusRGBPins");
+                }
+                if ((!(statusRGBPins == null) && statusRGBPins.size() >= 3)
                         || hardwareConfig.containsKey("statusRGBActiveHigh")) {
                     logger.debug("Migrating legacy statusRGBPins to statusLEDConfig");
                     JsonObject statusLEDConfig = JsonObject.create();
+
                     statusLEDConfig.add("type", "RGB");
                     if (hardwareConfig.containsKey("statusRGBActiveHigh")) {
                         statusLEDConfig.add(
@@ -336,19 +339,15 @@ public class DbMigration {
                     } else {
                         statusLEDConfig.add("activeHigh", false);
                     }
-                    statusLEDConfig.add("redPin", -1);
-                    statusLEDConfig.add("greenPin", -1);
-                    statusLEDConfig.add("bluePin", -1);
-                    if (hardwareConfig.containsKey("statusRGBPins")) {
-                        JsonArray statusRGBPins = (JsonArray) hardwareConfig.get("statusRGBPins");
-                        if (statusRGBPins.size() >= 3) {
-                            statusLEDConfig.add("redPin", statusRGBPins.elements().get(0));
-                            statusLEDConfig.add("greenPin", statusRGBPins.elements().get(1));
-                            statusLEDConfig.add("bluePin", statusRGBPins.elements().get(2));
-                        } else {
-                            logger.warn("Legacy statusRGBPins has less than 3 pins.");
-                        }
-                        hardwareConfig.remove("statusRGBPins");
+
+                    if (!(statusRGBPins == null) && statusRGBPins.size() >= 3) {
+                        statusLEDConfig.add("redPin", statusRGBPins.elements().get(0));
+                        statusLEDConfig.add("greenPin", statusRGBPins.elements().get(1));
+                        statusLEDConfig.add("bluePin", statusRGBPins.elements().get(2));
+                    } else {
+                        statusLEDConfig.add("redPin", -1);
+                        statusLEDConfig.add("greenPin", -1);
+                        statusLEDConfig.add("bluePin", -1);
                     }
                     hardwareConfig.add("statusLEDConfig", statusLEDConfig);
 
@@ -356,8 +355,7 @@ public class DbMigration {
                     var sqlString =
                             "REPLACE INTO global (config_name, contents) VALUES ('hardwareConfig', ?);";
                     try (var statement = conn.prepareStatement(sqlString)) {
-                        statement.setString(
-                                1, Jsonb.instance().type(JsonObject.class).toJson(hardwareConfig));
+                        statement.setString(1, jsonNodeMapper.toJson(hardwareConfig));
                         statement.executeUpdate();
                     } catch (JsonException | UncheckedIOException e) {
                         throw new MigrationException(
@@ -386,7 +384,7 @@ public class DbMigration {
                         fieldLayoutJson = result.getString("contents");
                     } else {
                         logger.info(
-                                "No apriltagFieldLayout found in global table. Skipping status LED migration.");
+                                "No apriltagFieldLayout found in global table. Skipping field migration.");
                         return;
                     }
                 } catch (SQLException e) {
@@ -394,8 +392,7 @@ public class DbMigration {
                             "Failed to read configuration from existing database", e);
                 }
 
-                JsonObject fieldLayout =
-                        Jsonb.instance().type(JsonObject.class).fromJson(fieldLayoutJson);
+                JsonObject fieldLayout = parseJsonObject(fieldLayoutJson);
                 fieldLayout = fieldLayout.copy(); // Make the config mutable
                 if (fieldLayout.containsKey("field") || fieldLayout.containsKey("tags")) {
                     logger.debug("Migrating legacy AprilTagFieldLayout");
@@ -414,8 +411,7 @@ public class DbMigration {
                     String sqlRemove =
                             "DELETE FROM global WHERE config_name = 'apriltagFieldLayout';";
                     try (var statement = conn.prepareStatement(sqlInsert)) {
-                        statement.setString(
-                                1, Jsonb.instance().type(JsonObject.class).toJson(fieldLayout));
+                        statement.setString(1, jsonNodeMapper.toJson(fieldLayout));
                         statement.executeUpdate();
                     } catch (JsonException | UncheckedIOException e) {
                         throw new MigrationException(
@@ -461,10 +457,7 @@ public class DbMigration {
                     String uniqueName = cameraData.get("unique_name");
                     JsonObject configJson;
                     try {
-                        configJson =
-                                Jsonb.instance()
-                                        .type(JsonObject.class)
-                                        .fromJson(cameraData.get("contents"));
+                        configJson = parseJsonObject(cameraData.get("contents"));
                     } catch (JsonException | UncheckedIOException e) {
                         throw new MigrationException(
                                 "Cannot deserialize camera info for " + uniqueName, e);
@@ -513,8 +506,7 @@ public class DbMigration {
                                 "REPLACE INTO cameras (unique_name, contents) VALUES (?, ?);";
                         try (var statement = conn.prepareStatement(sqlString)) {
                             statement.setString(1, uniqueName);
-                            statement.setString(
-                                    2, Jsonb.instance().type(JsonObject.class).toJson(configJson));
+                            statement.setString(2, jsonNodeMapper.toJson(configJson));
                             statement.executeUpdate();
                         } catch (JsonException | UncheckedIOException e) {
                             throw new MigrationException(

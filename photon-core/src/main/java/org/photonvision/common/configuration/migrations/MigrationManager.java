@@ -17,15 +17,25 @@
 
 package org.photonvision.common.configuration.migrations;
 
-import java.io.File;
+import io.avaje.json.node.JsonArray;
+import io.avaje.json.node.JsonNode;
+import io.avaje.json.node.JsonNodeMapper;
+import io.avaje.json.node.JsonObject;
+import io.avaje.jsonb.Json;
+import io.avaje.jsonb.Jsonb;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.photonvision.PhotonVersion;
 import org.photonvision.common.hardware.Platform;
 import org.photonvision.common.logging.LogGroup;
@@ -34,6 +44,7 @@ import org.photonvision.common.logging.Logger;
 /** Manages the ordered migration steps for a SQLite settings database. */
 public class MigrationManager {
     private static final Logger logger = new Logger(MigrationManager.class, LogGroup.Config);
+    private static final JsonNodeMapper jsonNodeMapper = JsonNodeMapperFactory.create();
 
     private final LinkedHashMap<Integer, MigrationStep> stepMap = new LinkedHashMap<>();
 
@@ -58,7 +69,7 @@ public class MigrationManager {
      *
      * @return the latest version, or {@code 0} if no steps are registered
      */
-    public int getVersion() {
+    public int getLatestVersion() {
         return (stepMap.isEmpty()) ? 0 : stepMap.lastEntry().getValue().getVersion();
     }
 
@@ -70,7 +81,7 @@ public class MigrationManager {
      * @return this manager
      */
     public MigrationManager addStep(int toVersion, MigrationFunction migrate) {
-        stepMap.put(toVersion, new MigrationStep(getVersion(), toVersion, migrate));
+        stepMap.put(toVersion, new MigrationStep(getLatestVersion(), toVersion, migrate));
         return this;
     }
 
@@ -112,29 +123,28 @@ public class MigrationManager {
      */
     public int run(String url) throws MigrationException {
         String filePath = url.replace("jdbc:sqlite:", "");
-        File dbFile = new File(filePath);
+        Path dbFile = Path.of(filePath);
 
-        var newDb = !dbFile.exists();
+        boolean newDb = !Files.exists(dbFile);
+        Path configDir = dbFile.getParent().getParent().resolve("conf.d");
 
         if (newDb) {
             logger.info("Settings database not found");
-            File configDir =
-                    dbFile.getParentFile().getParentFile().toPath().resolve("conf.d").toFile();
             newDb = !copyDefaultDatabase(dbFile, configDir);
         }
 
         if (!newDb) {
             try {
-                return applyMigrations(url, newDb);
+                return migrateExistingDatabase(url);
             } catch (MigrationException e) {
                 logger.error("Couldn't migrate the existing database: " + e.getMessage());
                 if (!backupDatabase(dbFile, 3)) {
                     try {
-                        Files.deleteIfExists(dbFile.toPath());
-                        logger.info("Deleted failed database " + dbFile.getAbsolutePath());
+                        Files.deleteIfExists(dbFile);
+                        logger.info("Deleted failed database " + dbFile.toAbsolutePath());
                     } catch (IOException deleteException) {
                         logger.error(
-                                "Failed to delete database " + dbFile.getAbsolutePath(),
+                                "Failed to delete database " + dbFile.toAbsolutePath(),
                                 deleteException);
                     }
                 }
@@ -142,55 +152,167 @@ public class MigrationManager {
         }
 
         logger.info("Creating new database");
-        return applyMigrations(url, true);
+        return createNewDatabase(url, configDir);
     }
 
-    private int applyMigrations(String url, boolean newDb) throws MigrationException {
-        int currentVersion;
+    @Json
+    public record Table(String table, List<Map<String, Object>> rows) {}
+
+    @Json
+    public record Defaults(int user_version, List<Table> tables) {}
+
+    private Defaults loadDefaultJSON(Path configDir) {
+        Path defaultJsonPath = configDir.resolve("photon.json");
+        if (!Files.exists(defaultJsonPath)) {
+            return null;
+        }
+
+        try (var reader = Files.newBufferedReader(defaultJsonPath)) {
+            JsonObject root = jsonNodeMapper.objectMapper().fromJson(reader);
+            int userVersion = root.extract("user_version", 0);
+            List<Table> tables = new ArrayList<>();
+            JsonArray tableNodes = (JsonArray) root.get("tables");
+            for (JsonNode tableNode : tableNodes.elements()) {
+                JsonObject table = (JsonObject) tableNode;
+                List<Map<String, Object>> rows = new ArrayList<>();
+                JsonArray rowNodes = (JsonArray) table.get("rows");
+                for (JsonNode rowNode : rowNodes.elements()) {
+                    rows.add(((JsonObject) rowNode).toPlain());
+                }
+                tables.add(new Table(table.extract("table"), rows));
+            }
+            Defaults defaults = new Defaults(userVersion, tables);
+            if (defaults.user_version() == 0) {
+                logger.debug(
+                        "Default JSON file at "
+                                + defaultJsonPath.toAbsolutePath()
+                                + " does not contain a version field");
+                return null;
+            }
+            return defaults;
+        } catch (IOException e) {
+            logger.debug(
+                    "Could not read default JSON file at: " + defaultJsonPath.toAbsolutePath());
+            return null;
+        }
+    }
+
+    private void applyDefaults(Connection conn, Defaults defaults) {
+        try {
+            Jsonb jsonb = Jsonb.builder().serializeEmpty(true).build();
+            conn.setAutoCommit(false);
+            for (var table : defaults.tables()) {
+                String tableName = table.table();
+                for (var row : table.rows()) {
+                    String columns = String.join(", ", row.keySet());
+                    String placeholders = String.join(", ", Collections.nCopies(row.size(), "?"));
+                    String sql =
+                            String.format(
+                                    "INSERT INTO %s (%s) VALUES (%s);",
+                                    tableName, columns, placeholders);
+                    try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                        int index = 1;
+                        for (Object value : row.values()) {
+                            if (value instanceof String stringValue) {
+                                pstmt.setString(index++, stringValue);
+                            } else {
+                                pstmt.setObject(index++, jsonb.toJson(value));
+                            }
+                        }
+                        pstmt.executeUpdate();
+                    }
+                }
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            try {
+                conn.rollback();
+            } catch (SQLException e2) {
+                e.addSuppressed(e2);
+            }
+            logger.error("Failed to apply default values", e);
+        }
+    }
+
+    private int createNewDatabase(String url, Path configDir) throws MigrationException {
+        int currentVersion = 0;
+
+        int defaultJSONVersion = 0;
+        var defaults = loadDefaultJSON(configDir);
+
+        if (defaults != null) {
+            defaultJSONVersion = defaults.user_version();
+            logger.info("Found default JSON file with version: " + defaultJSONVersion);
+        }
+
+        try (Connection conn = DriverManager.getConnection(url)) {
+            for (var step : this.stepMap.values()) {
+                currentVersion = step.run(conn);
+                if (currentVersion == defaultJSONVersion) {
+                    logger.info("Applying default values from JSON file");
+                    applyDefaults(conn, defaults);
+                }
+            }
+            logger.info("Created new database. Current database version: " + currentVersion);
+            return currentVersion;
+        } catch (SQLException e) {
+            throw new MigrationException("Error creating new database: " + url, e);
+        }
+    }
+
+    private int migrateExistingDatabase(String url) throws MigrationException {
+        int currentVersion = 0;
+
         try (Connection conn = DriverManager.getConnection(url)) {
             currentVersion = SQLUtils.getUserVersion(conn);
-            if (newDb || stepMap.containsKey(currentVersion)) {
-                if (currentVersion == getVersion()) {
-                    logger.info(
-                            "Database is already up-to-date. Current database version: "
-                                    + currentVersion);
-                } else {
-                    for (var step : this.stepMap.values()) {
-                        currentVersion = step.run(conn);
-                    }
-                    logger.info("Migration completed. Current database version: " + currentVersion);
-                }
-                return currentVersion;
-            } else {
+            if (!stepMap.containsKey(currentVersion)) {
                 // database version isn't recognized for migration
                 throw new MigrationException(
                         "Database version " + currentVersion + " is not supported for migration");
             }
+            if (currentVersion == getLatestVersion()) {
+                // no need to migrate, so skip
+                logger.info("Database is already up-to-date.");
+            } else {
+                logger.info(
+                        "Migrating database from version "
+                                + currentVersion
+                                + " to "
+                                + getLatestVersion());
+                for (var step : this.stepMap.values()) {
+                    currentVersion = step.run(conn);
+                }
+                logger.info("Migration completed.");
+            }
+            logger.info("Current database version: " + currentVersion);
+            return currentVersion;
         } catch (SQLException e) {
             throw new MigrationException("Error connecting to database: " + url, e);
         }
     }
 
-    private boolean copyDefaultDatabase(File dbFile, File configDir) {
-        // Check for a conf.d directory in the same directory as the database.
-        if (!configDir.exists() || !configDir.isDirectory()) {
-            logger.debug("Config defaults directory not found at: " + configDir.getAbsolutePath());
+    private boolean copyDefaultDatabase(Path dbFile, Path configDir) {
+        // Verify that configDir is a valid directory.
+        if (!Files.exists(configDir) || !Files.isDirectory(configDir)) {
+            logger.debug("Config defaults directory not found at: " + configDir.toAbsolutePath());
             return false;
         }
 
         var sqliteFiles =
-                configDir.listFiles(file -> file.isFile() && file.getName().endsWith(".sqlite"));
+                configDir
+                        .toFile()
+                        .listFiles(file -> file.isFile() && file.getName().endsWith(".sqlite"));
         if (sqliteFiles == null || sqliteFiles.length == 0) {
             logger.debug(
                     "No SQLite files found in config defaults directory: "
-                            + configDir.getAbsolutePath());
+                            + configDir.toAbsolutePath());
             return false;
         }
 
-        File defaultDatabase = sqliteFiles[0];
-        logger.debug("Using default database found at " + defaultDatabase.getAbsolutePath());
+        Path defaultDatabase = sqliteFiles[0].toPath();
+        logger.debug("Using default database found at " + defaultDatabase.toAbsolutePath());
         try {
-            Files.copy(defaultDatabase.toPath(), dbFile.toPath());
+            Files.copy(defaultDatabase, dbFile);
             return true;
         } catch (IOException e) {
             logger.error("Error copying default database", e);
@@ -198,19 +320,23 @@ public class MigrationManager {
         }
     }
 
-    private boolean backupDatabase(File dbFile, int backupVersions) {
+    private boolean backupDatabase(Path dbFile, int backupVersions) {
         backupVersions = Math.max(backupVersions, 1);
 
-        File backupDirectory = dbFile.getAbsoluteFile().getParentFile();
-        String backupPrefix = dbFile.getName() + ".backup.";
-        File newestBackup = new File(backupDirectory, backupPrefix + "1");
+        Path backupDirectory = dbFile.toAbsolutePath().getParent();
+        String backupPrefix = dbFile.getFileName().toString() + ".backup.";
+        Path newestBackup = backupDirectory.resolve(backupPrefix + "1");
 
         try {
-            File[] existingBackups =
-                    backupDirectory.listFiles(
-                            file -> file.isFile() && file.getName().startsWith(backupPrefix));
+            var existingBackups =
+                    backupDirectory
+                            .toFile()
+                            .listFiles(
+                                    file ->
+                                            file.isFile()
+                                                    && file.getName().startsWith(backupPrefix));
             if (existingBackups != null) {
-                for (File existingBackup : existingBackups) {
+                for (var existingBackup : existingBackups) {
                     try {
                         int version =
                                 Integer.parseInt(
@@ -223,20 +349,20 @@ public class MigrationManager {
                 }
             }
 
-            File oldestBackup = new File(backupDirectory, backupPrefix + backupVersions);
-            Files.deleteIfExists(oldestBackup.toPath());
+            Path oldestBackup = backupDirectory.resolve(backupPrefix + backupVersions);
+            Files.deleteIfExists(oldestBackup);
             for (int version = backupVersions - 1; version >= 1; version--) {
-                File source = new File(backupDirectory, backupPrefix + version);
-                File destination = new File(backupDirectory, backupPrefix + (version + 1));
-                if (source.exists()) {
-                    Files.move(source.toPath(), destination.toPath());
+                Path source = backupDirectory.resolve(backupPrefix + version);
+                Path destination = backupDirectory.resolve(backupPrefix + (version + 1));
+                if (Files.exists(source)) {
+                    Files.move(source, destination);
                 }
             }
-            Files.move(dbFile.toPath(), newestBackup.toPath());
-            logger.info("Backed up failed database to " + newestBackup.getAbsolutePath());
+            Files.move(dbFile, newestBackup);
+            logger.info("Backed up failed database to " + newestBackup.toAbsolutePath());
             return true;
         } catch (IOException e) {
-            logger.error("Failed to back up database " + dbFile.getAbsolutePath(), e);
+            logger.error("Failed to back up database " + dbFile.toAbsolutePath(), e);
             return false;
         }
     }
@@ -298,7 +424,6 @@ class MigrationStep {
         return (Connection conn) -> {
             try (Statement stmt = conn.createStatement()) {
                 for (String command : sql.split(";")) {
-                    // logger.debug(command);
                     if (!command.isBlank()) {
                         stmt.addBatch(command.strip() + ";");
                     }
