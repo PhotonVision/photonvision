@@ -6,26 +6,53 @@ PhotonVision stores and loads settings in the {code}`photonvision_config` direct
 
 The directory structure is outlined below.
 
-```{image} images/configDir.png
-:alt: Config directory structure
-:width: 600
+```text
+.
+├── conf.d
+│   ├── photon.json
+│   └── photon.sqlite
+├── image-metadata.json
+├── photonvision_config
+│   ├── calibration
+│   │   └── 4be2943f-8366-48bb-9416-66157a19b941
+│   │       └── imgs
+│   │           ├── 1280x720
+│   │           │   ├── img0.png
+│   │           │   ├── img1.png
+│   │           │   ├── img2.png
+│   │           │   └── img3.png
+│   │           └── 1280x800
+│   │               ├── img0.png
+│   │               ├── img1.png
+│   │               ├── img2.png
+│   │               └── img3.png
+│   ├── imgSaves
+|   │   ├── HP_Wide_Vision_HD_Camera_input_2026-12-13T010334255.jpg
+|   │   ├── HP_Wide_Vision_HD_Camera_input_2026-12-13T010337518.jpg
+|   │   └── HP_Wide_Vision_HD_Camera_input_2026-12-13T010338719.jpg
+│   ├── logs
+│   │   ├── photonvision-2026-08-16_21-00-26.log
+│   │   ├── photonvision-2026-11-27_23-23-24.log
+│   │   └── photonvision-2026-11-28_02-14-48.log
+│   ├── models
+│   │   ├── AGPL-LICENSE.txt
+│   │   ├── fuelV1-yolo11n.rknn
+│   │   └── yolov8nCOCO.rknn
+│   └── photon.sqlite
+└── photonvision.jar
 ```
 
-- calibImgs
-  - Images saved from the last run of the calibration routine
-- cameras
-  - Contains a subfolder for each camera. This folder contains the following files:
-    - pipelines folder, which contains a {code}`json` file for each user-created pipeline.
-    - config.json, which contains all camera-specific configuration. This includes FOV, pitch, current pipeline index, and calibration data
-    - drivermode.json, which contains settings for the driver mode pipeline
-- imgSaves
-  - Contains images saved with the input/output save commands.
-- logs
-  - Contains timestamped logs in the format {code}`photonvision-YYYY-MM-D_HH-MM-SS.log`. These timestamps will likely be significantly behind the real time. Coprocessors on the robot have no way to get current time.
-- hardwareSettings.json
-  - Contains hardware settings. Currently this includes only the LED brightness.
-- networkSettings.json
-  - Contains network settings, including team number (or remote network tables address), static/dynamic settings, and hostname.
+- conf.d -- directory containing configuration defaults used to initialize the settings database
+  - photon.sqlite -- if present, will be copied as the default database (it must be a valid photonvision database)
+  - photon.json -- a JSON file used to populate values in the default database if photon.sqlite isn't present or isn't valid
+- image-metadata.json -- information about the image (present on coprocessors that use a PhotonVision-provided image)
+- photonvision_config -- directory containing current settings and saved data
+  - calibration -- images saved from the last run of the calibration routine, organized by camera UID and resolution
+  - imgSaves -- images saved with the input/output save commands
+  - logs -- timestamped logs in the format {code}`photonvision-YYYY-MM-D_HH-MM-SS.log` (Note: timestamps will likely be significantly behind the real time because most coprocessors don't have real-time-clocks, but they will be monotonically increasing)
+  - models -- object detection models
+  - photon.sqlite -- the active database where settings are stored
+- photonvision.jar -- the photonvision program
 
 ## Importing and Exporting Settings
 
@@ -47,7 +74,5 @@ A variety of files can be imported back into PhotonVision:
     - {code}`hardwareConfig.json`
     - {code}`hardwareSettings.json`
     - {code}`networkSettings.json`
+    - {code}`fieldLayout.json`
   - Useful for simple hardware or network configuration tasks without overwriting all settings.
-
-
-
