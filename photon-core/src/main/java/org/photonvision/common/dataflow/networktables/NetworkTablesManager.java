@@ -353,9 +353,10 @@ public class NetworkTablesManager {
         } else if (!conflictingCameras.isEmpty()) {
             conflictAlert.setText("Camera name conflict detected: " + conflictingCameras + "!");
         }
-        conflictAlert.set(conflictingHostname || !conflictingCameras.isEmpty());
+        boolean conflictDetected = conflictingHostname || !conflictingCameras.isEmpty();
+        conflictAlert.set(conflictDetected);
         HardwareManager.getInstance()
-                .setError("Network Conflict", conflictAlert.get(), PhotonStatus.NETWORK_CONFLICT);
+                .setError("Network Conflict", conflictDetected, PhotonStatus.NETWORK_CONFLICT);
         this.conflictingHostname = conflictingHostname;
         this.conflictingCameras = conflictingCameras.toString();
     }
