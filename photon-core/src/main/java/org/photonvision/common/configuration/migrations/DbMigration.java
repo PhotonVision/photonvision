@@ -341,7 +341,7 @@ public class DbMigration {
                 // then it probably wasn't set intentionally
                 boolean statusRGBActiveHigh = false;
                 if (hardwareConfig.containsKey("statusRGBActiveHigh")) {
-                    hardwareConfig.extract("statusRGBActiveHigh", false);
+                    statusRGBActiveHigh = hardwareConfig.extract("statusRGBActiveHigh", false);
                     hardwareConfig.remove("statusRGBActiveHigh");
                 }
 
