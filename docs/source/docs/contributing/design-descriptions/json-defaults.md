@@ -106,6 +106,95 @@ The {code}`photon.json` file must conform to the following schema:
 
 ## Example File
 
+### Minimal Example
+The JSON below is a minimal file containing only non-defualt parameters for the [Luma P2](https://luma.vision/products/luma-p2) camera. All other settings will be automatically set to their defaults when the database is loaded for the first time.
+
+```json
+{
+  "user_version": 202705,
+  "tables": [
+    {
+      "table": "global",
+      "rows": [
+        {
+          "config_name": "hardwareConfig",
+          "contents": {
+            "deviceName": "Luma P2",
+            "supportURL": "https://docs.luma.vision",
+             "statusLEDConfig": {
+               "type": "SPI",
+               "spiBus": 0,
+               "chipSelect": 0,
+               "numLeds": 11,
+               "brightness": 31
+             },
+            "vendorFOV": 110.0
+          }
+        },
+        {
+          "config_name": "networkConfig",
+          "contents": {
+            "networkManagerIface":  "eth0"
+          }
+        }
+      ]
+    },
+    {
+      "table": "cameras",
+      "rows": [
+        {
+          "unique_name": "8258afd5-fc9e-4fb9-be6a-9076a9ef1765",
+          "contents": {
+            "uniqueName": "8258afd5-fc9e-4fb9-be6a-9076a9ef1765",
+            "matchedCameraInfo": {
+              "type": "PVCameraInfo.PVCSICameraInfo",
+              "path": "/base/axi/pcie@1000120000/rp1/i2c@88000/ov9281@60",
+              "uniquePath": "/base/axi/pcie@1000120000/rp1/i2c@88000/ov9281@60",
+              "baseName": "OV9281"
+            },
+            "nickname": "OV9281",
+            "deactivated": false,
+            "cameraQuirks": {
+              "baseName": "unicam",
+              "usbVid": -1,
+              "usbPid": -1,
+              "displayName": "",
+              "quirks": {
+                "Gain": true,
+                "LifeCamControls": false,
+                "PsEyeControls": false,
+                "FPSCap100": false,
+                "AwbRedBlueGain": true,
+                "CompletelyBroken": false,
+                "AdjustableFocus": false,
+                "StickyFPS": false,
+                "ArduCamCamera": false,
+                "ArduOV9281Controls": true,
+                "ArduOV2311Controls": false,
+                "ArduOV9782Controls": false,
+                "InnoOV9281Controls": false,
+                "ArduOV9782": false,
+                "See3Cam_24CUG": false
+              }
+            },
+            "FOV": 110.0,
+            "pipelineSettings": [
+              {
+                "type": "AprilTagPipelineSettings",
+                "pipelineIndex": 0,
+                "streamingFrameDivisor": "QUARTER",
+                "decimate": 2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Complete Example
 This is a complete example default configuration file for the [Luma P2](https://luma.vision/products/luma-p2) camera. It shows the contents of both the {code}`gloabl` and {code}`cameras` tables with the built-in CSI camera activated.
 
 ```json
