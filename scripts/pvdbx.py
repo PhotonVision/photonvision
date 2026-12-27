@@ -18,7 +18,9 @@ def _decode_json(value: object) -> object:
         return value
 
 
-def export_as_json(db: Path) -> dict[str, list[dict[str, object]]]:
+def export_as_json(
+    db: Path, include_schema: bool = False
+) -> dict[str, list[dict[str, object]]]:
     """Return all tables in the SQLite database as a JSON-compatible object."""
     data: dict[str, list[dict[str, object]]] = {}
     conn = sqlite3.connect(db)
@@ -26,7 +28,6 @@ def export_as_json(db: Path) -> dict[str, list[dict[str, object]]]:
     cursor.execute("PRAGMA user_version;")
     user_version = cursor.fetchone()[0]
     data["user_version"] = user_version
-    data["schema"] = schema(db)
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
     tables = cursor.fetchall()
     data["tables"] = []
@@ -44,6 +45,8 @@ def export_as_json(db: Path) -> dict[str, list[dict[str, object]]]:
             for row in rows
         ]
         data["tables"].append(table)
+    if include_schema:
+        data["schema"] = schema(db)
     conn.close()
     return data
 
@@ -83,12 +86,19 @@ def main():
         default=None,
         help="Output directory for saving `photon.json` (default: print to stdout)",
     )
+    parser.add_argument(
+        "-s",
+        "--include-schema",
+        action="store_true",
+        default=False,
+        help="Include a JSON representation of the SQL table schema (default: false)",
+    )
     args = parser.parse_args()
 
     if not args.db.is_file():
         parser.error(f"Database does not exist: {args.db}")
 
-    data = export_as_json(args.db)
+    data = export_as_json(args.db, args.include_schema)
     if args.output_dir:
         output_file = args.output_dir / "photon.json"
         args.output_dir.mkdir(parents=True, exist_ok=True)
