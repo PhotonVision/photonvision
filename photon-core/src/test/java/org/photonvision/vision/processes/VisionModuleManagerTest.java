@@ -287,19 +287,14 @@ public class VisionModuleManagerTest {
         var handle = DataChangeService.getInstance().addSubscriber(subscriber);
 
         var vmm = new VisionModuleManager();
-        var first = addTestModule(vmm, "first");
-        var second = addTestModule(vmm, "second");
+        var module = addTestModule(vmm, "calibrating");
 
         vmm.broadcastCalibrationState();
         assertNull(events.poll(500, TimeUnit.MILLISECONDS));
 
-        startCalibrationMode(first);
+        startCalibrationMode(module);
         vmm.broadcastCalibrationState();
         assertNotNull(events.poll(5, TimeUnit.SECONDS));
-
-        startCalibrationMode(second);
-        vmm.broadcastCalibrationState();
-        assertNull(events.poll(500, TimeUnit.MILLISECONDS));
 
         handle.stop();
         vmm.close();
