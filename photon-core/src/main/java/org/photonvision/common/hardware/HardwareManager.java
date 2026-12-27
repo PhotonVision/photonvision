@@ -112,6 +112,16 @@ public class HardwareManager implements AutoCloseable {
         }
         statusLED = tempStatusLED;
 
+        if (statusLED.isPresent()) {
+            Runtime.getRuntime()
+                    .addShutdownHook(
+                            new Thread(
+                                    () -> {
+                                        HardwareManager.getInstance()
+                                                .setError("Shutdown", PhotonStatus.GENERIC_ERROR);
+                                    }));
+        }
+
         var hasBrightnessRange = hardwareConfig.ledBrightnessRange.size() == 2;
         Optional<VisionLED> tempVisionLED = Optional.empty();
         try {
