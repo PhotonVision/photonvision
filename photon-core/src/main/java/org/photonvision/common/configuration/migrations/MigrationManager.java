@@ -190,9 +190,10 @@ public class MigrationManager {
                 return null;
             }
             return defaults;
-        } catch (IOException e) {
-            logger.debug(
-                    "Could not read default JSON file at: " + defaultJsonPath.toAbsolutePath());
+        } catch (Exception e) {
+            logger.error(
+                    "Could not load the default JSON file at: " + defaultJsonPath.toAbsolutePath(),
+                    e);
             return null;
         }
     }
