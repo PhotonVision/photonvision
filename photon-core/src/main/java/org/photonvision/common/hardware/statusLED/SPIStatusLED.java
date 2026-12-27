@@ -89,6 +89,7 @@ public class SPIStatusLED implements StatusLED {
                             pattern.phaser(PixelColour.GREEN)
                                     .overlaidBy(pattern.doubleBlink(PixelColour.YELLOW));
                     case CAMERA_DISCONNECTED ->
+                            // The wrapper is more magenta than purple
                             pattern.blink(PixelColour.RED)
                                     .wrappedBy(pattern.solid(PixelColour.PURPLE));
                     case CAMERA_MISMATCH ->

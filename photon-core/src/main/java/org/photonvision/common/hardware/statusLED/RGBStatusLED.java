@@ -88,7 +88,8 @@ public class RGBStatusLED implements StatusLED {
     }
 
     protected void updateLED() {
-        boolean blink = blinkCounter > 0;
+        boolean blink = (blinkCounter % 3) > 0;
+        boolean errorBlink = blinkCounter > 2;
 
         switch (status) {
             case NT_CONNECTED_TARGETS_VISIBLE ->
@@ -104,21 +105,21 @@ public class RGBStatusLED implements StatusLED {
                     // Blinking Yellow
                     setRGB(blink, blink, false);
             case CAMERA_DISCONNECTED, CAMERA_MISMATCH ->
-                    // Blinking Red/Purple
-                    setRGB(true, false, !blink);
+                    // Blinking Red/Magenta
+                    setRGB(true, false, !errorBlink);
             case NETWORK_CONFLICT ->
                     // Blinking Red/Yellow
-                    setRGB(true, !blink, false);
+                    setRGB(true, !errorBlink, false);
             case PIPELINE_ERROR ->
                     // Blinking Red/Cyan
-                    setRGB(blink, !blink, !blink);
+                    setRGB(errorBlink, !errorBlink, !errorBlink);
             case GENERIC_ERROR ->
                     // Blinking Red
-                    setRGB(blink, false, false);
+                    setRGB(errorBlink, false, false);
         }
 
         blinkCounter++;
-        blinkCounter %= 3;
+        blinkCounter %= 6;
     }
 
     @Override
