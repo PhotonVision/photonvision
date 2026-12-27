@@ -70,23 +70,24 @@ public class PixelPatternBuilder {
         }
 
         /**
-         * Shrinks the base pattern by four pixels, then appends a single pixel pattern to either
-         * end.
+         * Shrinks the base pattern by two pixels, dims the outer two pixels, and appends a single
+         * pixel pattern to either end.
          */
         public Iterable<PixelData> wrappedBy(SinglePixelPattern outer) {
-            numPixels -= 4;
+            numPixels -= 2;
+            Function<PixelData, PixelData> remapWrappedPixel =
+                    pixel -> {
+                        var color = pixel.color;
+                        if (pixel.position == 0 || pixel.position == numPixels - 1) {
+                            color = fade(color, 0.5);
+                        }
+                        return new PixelData(pixel.position + 1, color);
+                    };
             return () ->
                     Stream.of(
-                                    Stream.of(new PixelData(0, outer.color()), new PixelData(1, 0)),
-                                    stream()
-                                            .map(
-                                                    pixel ->
-                                                            new PixelData(
-                                                                    pixel.position + 2,
-                                                                    pixel.color)),
-                                    Stream.of(
-                                            new PixelData(numPixels + 2, 0),
-                                            new PixelData(numPixels + 3, outer.color())))
+                                    Stream.of(new PixelData(0, outer.color())),
+                                    stream().map(remapWrappedPixel),
+                                    Stream.of(new PixelData(numPixels + 1, outer.color())))
                             .flatMap(Function.identity())
                             .iterator();
         }
