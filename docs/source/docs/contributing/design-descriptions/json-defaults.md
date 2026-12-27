@@ -10,7 +10,7 @@ The {code}`photon.json` file must be stored in the {code}`conf.d` directory unde
 
 ### Using `pvdbx.py`
 
-The easiest way to create a {code}`photon.json` file is using the {code}`pvdbx.py` program included in the PhotonVision repo {code}`scripts` directory to create the json file from an existing {code}`photon.sqlite` database. After creating the file copy it to the appropriate {coed}`conf.d` directory and it's ready to go.
+The easiest way to create a {code}`photon.json` file is using the {code}`pvdbx.py` program included in the PhotonVision repo {code}`scripts` directory to create the json file from an existing {code}`photon.sqlite` database. After creating the file copy it to the appropriate {code}`conf.d` directory and it's ready to go.
 
 The program can be run with either:
 ```
