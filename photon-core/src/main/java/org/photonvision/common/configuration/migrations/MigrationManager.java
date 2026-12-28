@@ -126,7 +126,7 @@ public class MigrationManager {
         Path dbFile = Path.of(filePath);
 
         boolean newDb = !Files.exists(dbFile);
-        Path configDir = dbFile.getParent().getParent().resolve("conf.d");
+        Path configDir = dbFile.getParent().resolveSibling("conf.d");
 
         if (newDb) {
             logger.info("Settings database not found");
