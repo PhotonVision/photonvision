@@ -17,6 +17,7 @@
 
 package org.photonvision.common.configuration;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -45,8 +47,6 @@ import org.photonvision.common.logging.Logger;
 import org.photonvision.common.util.TestUtils;
 
 class MigrationManagerTest {
-    @TempDir private Path tempDir;
-
     @BeforeAll
     public static void init() {
         var logLevel = LogLevel.DEBUG;
@@ -66,7 +66,7 @@ class MigrationManagerTest {
                 "2026.3.4-apriltag",
                 "202704-arucopipeline"
             })
-    public void testDefaultsFromJson(String configName)
+    public void testDefaultsFromJson(String configName, @TempDir Path tempDir)
             throws IOException, InterruptedException, SQLException {
         var sourceDb =
                 TestUtils.getConfigDirectoriesPath(false)
@@ -96,7 +96,7 @@ class MigrationManagerTest {
         normalizeJson(comparisonDb);
 
         // migrate again without the source, which should create the database from the JSON defaults
-        System.out.print(
+        System.out.println(
                 "\n*** Creating new database and seeding it from the JSON defaults file ***");
         provider = new ConfigProvider(configFolder);
         provider.closeForTesting();
@@ -111,6 +111,23 @@ class MigrationManagerTest {
             assertFalse(compareSchema(stmt), "The database schema are different.");
             assertFalse(compareData(conn, stmt), "The database contents are different.");
         }
+    }
+
+    @Test
+    public void testBadJson(@TempDir Path tempDir)
+            throws IOException, InterruptedException, SQLException {
+        var defaultsFolder = tempDir.resolve("conf.d");
+        var configFolder = tempDir.resolve("photonvision_config");
+
+        Files.createDirectories(defaultsFolder);
+        Files.createDirectories(configFolder);
+
+        // create a malformed JSON file that it will try to load
+        Files.writeString(defaultsFolder.resolve("photon.json"), "{");
+
+        var provider = new ConfigProvider(configFolder);
+        assertDoesNotThrow(provider::load);
+        assertTrue(Files.isRegularFile(configFolder.resolve("photon.sqlite")));
     }
 
     /*****************
