@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE_VERSION: v2027.2.3
+  IMAGE_VERSION: v2027.3.1
 
 jobs:
 
@@ -489,9 +489,9 @@ jobs:
             plat_override: LINUX_RASPBIAN64
             image_name: photonvision_limelight4.img.xz
             minimum_free_mb: 100
-          - image_suffix: luma_p1
+          - image_suffix: luma_p1_p2
             plat_override: LINUX_RASPBIAN64
-            image_name: photonvision_luma_p1.img.xz
+            image_name: photonvision_luma_p1_p2.img.xz
             minimum_free_mb: 100
           - image_suffix: orangepi5
             plat_override: LINUX_RK3588_64
