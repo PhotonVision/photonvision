@@ -75,6 +75,8 @@ PhotonVision ships by default with the [2026 welded field layout JSON](https://g
 
 An updated field layout can be uploaded by navigating to the "Device Control" card of the Settings tab and clicking "Import Settings". In the pop-up dialog, select the "AprilTag Layout" type and choose an updated layout JSON (in the same format as the WPILib field layout JSON linked above) using the paperclip icon, and select "Import Settings". The AprilTag layout in the "AprilTag Field Layout" card below should be updated to reflect the new layout.
 
+PhotonVision rejects invalid field layout uploads without replacing the current layout or restarting. If your JSON uses the older `field` and `tags` keys, rename them to `field-dimensions` and `field-tags` before importing.
+
 :::{note}
 Currently, there is no way to update this layout using PhotonLib, although this feature is under consideration.
 :::

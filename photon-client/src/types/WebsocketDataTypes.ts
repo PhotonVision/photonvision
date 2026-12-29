@@ -72,8 +72,8 @@ export interface WebsocketCameraSettingsUpdate {
 }
 export interface WebsocketNTUpdate {
   connected: boolean;
-  address?: string;
-  clients?: number;
+  address: string;
+  clients: number;
 }
 
 // key is the index of the camera, value is that camera's result
@@ -117,6 +117,5 @@ export enum WebsocketPipelineType {
   Reflective = 0,
   ColoredShape = 1,
   AprilTag = 2,
-  Aruco = 3,
-  ObjectDetection = 4
+  ObjectDetection = 3
 }

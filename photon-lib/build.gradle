@@ -178,7 +178,7 @@ task generateVendorJson() {
 
     def read = photonlibFileInput.text
             .replace('${photon_version}', pubVersion)
-            .replace('${wpilib_year}', wpilibYear)
+            .replace('${wpilib_version}', wpilibCompatibilityVersion)
     photonlibFileOutput.text = read
 
     outputs.upToDateWhen { false }

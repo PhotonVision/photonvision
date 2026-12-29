@@ -38,7 +38,8 @@ public class ArucoDetectionPipeParams {
     public double errorCorrectionRate = 0;
 
     /**
-     * If obtained corners should be iteratively refined. This should always be on for 3D estimation.
+     * If obtained corners should be iteratively refined. This should always be on for 3D
+     * estimation.
      */
     public boolean useCornerRefinement = true;
 
@@ -50,8 +51,6 @@ public class ArucoDetectionPipeParams {
      * moves the corner by less than this value, the refinement is considered finished.
      */
     public double refinementMinErrorPx = 0.005;
-
-    public boolean debugRefineWindow = false;
 
     /**
      * If the 'Aruco3' speedup should be used. This is similar to AprilTag's 'decimate' value, but
@@ -69,6 +68,9 @@ public class ArucoDetectionPipeParams {
     /** Minimum side length of the canonical image (marker after undoing perspective distortion). */
     public int aruco3MinCanonicalImgSide = 32;
 
+    /** Draw the first adaptive threshold step to the color image. */
+    public boolean debugThreshold = false;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -85,7 +87,8 @@ public class ArucoDetectionPipeParams {
                 && refinementMinErrorPx == that.refinementMinErrorPx
                 && useAruco3 == that.useAruco3
                 && aruco3MinMarkerSideRatio == that.aruco3MinMarkerSideRatio
-                && aruco3MinCanonicalImgSide == that.aruco3MinCanonicalImgSide;
+                && aruco3MinCanonicalImgSide == that.aruco3MinCanonicalImgSide
+                && debugThreshold == that.debugThreshold;
     }
 
     @Override
@@ -102,6 +105,7 @@ public class ArucoDetectionPipeParams {
                 refinementMinErrorPx,
                 useAruco3,
                 aruco3MinMarkerSideRatio,
-                aruco3MinCanonicalImgSide);
+                aruco3MinCanonicalImgSide,
+                debugThreshold);
     }
 }

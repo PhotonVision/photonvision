@@ -25,20 +25,17 @@ import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.MatOfPoint3f;
 import org.opencv.core.Point3;
-import org.photonvision.vision.aruco.ArucoDetectionResult;
-import org.photonvision.vision.calibration.CameraCalibrationCoefficients;
+import org.photonvision.common.util.math.MathUtils;
 import org.photonvision.vision.pipe.CVPipe;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimate;
 
 public class ArucoPoseEstimatorPipe
-        extends CVPipe<
-                ArucoDetectionResult,
-                AprilTagPoseEstimate,
-                ArucoPoseEstimatorPipe.ArucoPoseEstimatorPipeParams> {
+        extends CVPipe<AprilTagDetection, AprilTagPoseEstimate, PoseEstimatorPipeParams> {
     // image points of marker corners
     private final MatOfPoint2f imagePoints = new MatOfPoint2f(Mat.zeros(4, 1, CvType.CV_32FC2));
     // rvec/tvec estimations from solvepnp
@@ -56,9 +53,7 @@ public class ArucoPoseEstimatorPipe
     private final int kNaNRetries = 1;
 
     private Translation3d tvecToTranslation3d(Mat mat) {
-        double[] tvec = new double[3];
-        mat.get(0, 0, tvec);
-        return new Translation3d(tvec[0], tvec[1], tvec[2]);
+        return new Translation3d(mat.get(0, 0)[0], mat.get(1, 0)[0], mat.get(2, 0)[0]);
     }
 
     private Rotation3d rvecToRotation3d(Mat mat) {
@@ -68,10 +63,14 @@ public class ArucoPoseEstimatorPipe
     }
 
     @Override
-    protected AprilTagPoseEstimate process(ArucoDetectionResult in) {
+    protected AprilTagPoseEstimate process(AprilTagDetection in) {
         // We receive 2d corners as (BL, BR, TR, TL) but we want (BR, BL, TL, TR)
-        double[] xCorn = in.getXCorners();
-        double[] yCorn = in.getYCorners();
+        double[] xCorn = new double[4];
+        double[] yCorn = new double[4];
+        for (int i = 0; i < 4; i++) {
+            xCorn[i] = in.getCornerX(i);
+            yCorn[i] = in.getCornerY(i);
+        }
         imagePoints.put(0, 0, new float[] {(float) xCorn[1], (float) yCorn[1]});
         imagePoints.put(1, 0, new float[] {(float) xCorn[0], (float) yCorn[0]});
         imagePoints.put(2, 0, new float[] {(float) xCorn[3], (float) yCorn[3]});
@@ -108,21 +107,27 @@ public class ArucoPoseEstimatorPipe
         // create AprilTagPoseEstimate with results
         if (tvecs.isEmpty())
             return new AprilTagPoseEstimate(new Transform3d(), new Transform3d(), 0, 0);
+        // Convert OpenCV poses to the AprilTag convention so TrackedTarget's inverse
+        // conversion restores the original poses.
         return new AprilTagPoseEstimate(
-                new Transform3d(tvecToTranslation3d(tvecs.get(0)), rvecToRotation3d(rvecs.get(0))),
-                new Transform3d(tvecToTranslation3d(tvecs.get(1)), rvecToRotation3d(rvecs.get(1))),
+                MathUtils.convertApriltagtoOpenCV(
+                        new Transform3d(
+                                tvecToTranslation3d(tvecs.get(0)), rvecToRotation3d(rvecs.get(0)))),
+                MathUtils.convertApriltagtoOpenCV(
+                        new Transform3d(
+                                tvecToTranslation3d(tvecs.get(1)), rvecToRotation3d(rvecs.get(1)))),
                 reprojErrors[0],
                 reprojErrors[1]);
     }
 
     @Override
-    public void setParams(ArucoPoseEstimatorPipe.ArucoPoseEstimatorPipeParams newParams) {
+    public void setParams(PoseEstimatorPipeParams newParams) {
         // exact equality check OK here, the number shouldn't change
-        if (this.params == null || this.params.tagSize() != newParams.tagSize()) {
-            var tagSize = newParams.tagSize();
+        if (this.params == null || this.params.tagWidth() != newParams.tagWidth()) {
+            var tagSize = newParams.tagWidth();
 
             // This order is relevant for SOLVEPNP_IPPE_SQUARE
-            // The expected 2d correspondences with a tag facing the camera would be (BR, BL, TL, TR)
+            // The expected 2d correspondences with a tag facing the camera is (BR, BL, TL, TR)
             objectPoints.fromArray(
                     new Point3(-tagSize / 2, tagSize / 2, 0),
                     new Point3(tagSize / 2, tagSize / 2, 0),
@@ -145,8 +150,4 @@ public class ArucoPoseEstimatorPipe
         reprojectionErrors.release();
         objectPoints.release();
     }
-
-    // object vertices defined by tag size
-    public static record ArucoPoseEstimatorPipeParams(
-            CameraCalibrationCoefficients calibration, double tagSize) {}
 }

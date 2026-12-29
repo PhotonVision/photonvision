@@ -3,24 +3,38 @@ import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import { type ActivePipelineSettings, PipelineType } from "@/types/PipelineTypes";
 import { useStateStore } from "@/stores/StateStore";
 import { angleModulus, toDeg } from "@/lib/MathUtils";
+import type { Transform3d } from "@/types/PhotonTrackingTypes";
 import { computed } from "vue";
+import { Euler } from "three/src/math/Euler.js";
+import { Quaternion as ThreeQuaternion } from "three/src/math/Quaternion.js";
 // TODO fix pipeline typing in order to fix this, the store settings call should be able to infer that only valid pipeline type settings are exposed based on pre-checks for the entire config section
 // Defer reference to store access method
 const currentPipelineSettings = computed<ActivePipelineSettings>(
   () => useCameraSettingsStore().currentPipelineSettings
 );
 
+const rotationAngles = (transform: Transform3d | undefined) => {
+  const quaternion = transform?.rotation.quaternion;
+  return quaternion
+    ? new Euler().setFromQuaternion(new ThreeQuaternion(quaternion.X, quaternion.Y, quaternion.Z, quaternion.W), "ZYX")
+    : new Euler();
+};
+
 const targetRowHeight = 32;
+const maxReservedTargetRows = 5;
 
 const displayedTargets = computed(() => {
   const targets = useStateStore().currentPipelineResults?.targets ?? [];
   return targets.slice(0, currentPipelineSettings.value.outputMaximumTargets);
 });
 
-const placeholderTargetRowCount = computed(() => {
-  if (displayedTargets.value.length === 0) return 0;
-  return Math.max(0, currentPipelineSettings.value.outputMaximumTargets - displayedTargets.value.length);
-});
+const reservedTargetRowCount = computed(() =>
+  Math.min(maxReservedTargetRows, currentPipelineSettings.value.outputMaximumTargets)
+);
+
+const placeholderTargetRowCount = computed(() =>
+  Math.max(0, reservedTargetRowCount.value - Math.max(1, displayedTargets.value.length))
+);
 
 const calculateStdDev = (values: number[]): number => {
   if (values.length < 2) return 0;
@@ -58,13 +72,7 @@ const resetCurrentBuffer = () => {
           <template #default>
             <thead>
               <tr>
-                <th
-                  v-if="
-                    currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                    currentPipelineSettings.pipelineType === PipelineType.Aruco
-                  "
-                  class="text-pv-on-surface"
-                >
+                <th v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="text-pv-on-surface">
                   Fiducial ID
                 </th>
                 <template v-if="currentPipelineSettings.pipelineType === PipelineType.ObjectDetection">
@@ -84,8 +92,7 @@ const resetCurrentBuffer = () => {
                 </template>
                 <template
                   v-if="
-                    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+                    currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
                     useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
                   "
                 >
@@ -95,13 +102,7 @@ const resetCurrentBuffer = () => {
             </thead>
             <tbody class="target-results-body">
               <tr v-for="(target, index) in displayedTargets" :key="index" class="text-pv-on-surface">
-                <td
-                  v-if="
-                    currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                    currentPipelineSettings.pipelineType === PipelineType.Aruco
-                  "
-                  class="text-center"
-                >
+                <td v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="text-center">
                   <div class="cell-inner">{{ target.fiducialId }}</div>
                 </td>
                 <td
@@ -132,19 +133,18 @@ const resetCurrentBuffer = () => {
                 </template>
                 <template v-else>
                   <td class="text-center">
-                    <div class="cell-inner">{{ target.pose?.x.toFixed(3) }}&nbsp;m</div>
+                    <div class="cell-inner">{{ target.pose?.translation.x.toFixed(3) }}&nbsp;m</div>
                   </td>
                   <td class="text-center">
-                    <div class="cell-inner">{{ target.pose?.y.toFixed(3) }}&nbsp;m</div>
+                    <div class="cell-inner">{{ target.pose?.translation.y.toFixed(3) }}&nbsp;m</div>
                   </td>
                   <td class="text-center">
-                    <div class="cell-inner">{{ toDeg(target.pose?.angle_z || 0).toFixed(2) }}&deg;</div>
+                    <div class="cell-inner">{{ toDeg(rotationAngles(target.pose).z).toFixed(2) }}&deg;</div>
                   </td>
                 </template>
                 <template
                   v-if="
-                    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+                    currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
                     useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
                   "
                 >
@@ -155,18 +155,17 @@ const resetCurrentBuffer = () => {
                   </td>
                 </template>
               </tr>
+              <tr v-if="displayedTargets.length === 0" class="placeholder-row">
+                <td :colspan="10" class="text-pv-on-surface/60 text-center">
+                  <div class="cell-inner">No targets detected</div>
+                </td>
+              </tr>
               <tr
                 v-for="index in placeholderTargetRowCount"
                 :key="`placeholder-${index}`"
                 class="placeholder-row text-pv-on-surface"
               >
-                <td
-                  v-if="
-                    currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                    currentPipelineSettings.pipelineType === PipelineType.Aruco
-                  "
-                  class="text-center"
-                >
+                <td v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="text-center">
                   <div class="cell-inner"></div>
                 </td>
                 <td
@@ -194,8 +193,7 @@ const resetCurrentBuffer = () => {
                 </template>
                 <template
                   v-if="
-                    (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-                      currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+                    currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
                     useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
                   "
                 >
@@ -211,8 +209,7 @@ const resetCurrentBuffer = () => {
     </div>
     <div
       v-if="
-        (currentPipelineSettings.pipelineType === PipelineType.AprilTag ||
-          currentPipelineSettings.pipelineType === PipelineType.Aruco) &&
+        currentPipelineSettings.pipelineType === PipelineType.AprilTag &&
         currentPipelineSettings.doMultiTarget &&
         useCameraSettingsStore().isCurrentVideoFormatCalibrated &&
         useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
@@ -238,43 +235,49 @@ const resetCurrentBuffer = () => {
               <tr>
                 <td class="text-pv-on-surface text-center">
                   <div class="cell-inner">
-                    {{ useStateStore().currentPipelineResults?.multitagResult?.bestTransform.x.toFixed(3) }}&nbsp;m
-                  </div>
-                </td>
-                <td class="text-pv-on-surface text-center">
-                  <div class="cell-inner">
-                    {{ useStateStore().currentPipelineResults?.multitagResult?.bestTransform.y.toFixed(3) }}&nbsp;m
-                  </div>
-                </td>
-                <td class="text-pv-on-surface text-center">
-                  <div class="cell-inner">
-                    {{ useStateStore().currentPipelineResults?.multitagResult?.bestTransform.z.toFixed(3) }}&nbsp;m
+                    {{
+                      useStateStore().currentPipelineResults?.multitagResult?.bestTransform.translation.x.toFixed(3)
+                    }}&nbsp;m
                   </div>
                 </td>
                 <td class="text-pv-on-surface text-center">
                   <div class="cell-inner">
                     {{
-                      toDeg(useStateStore().currentPipelineResults?.multitagResult?.bestTransform.angle_x || 0).toFixed(
-                        2
-                      )
+                      useStateStore().currentPipelineResults?.multitagResult?.bestTransform.translation.y.toFixed(3)
+                    }}&nbsp;m
+                  </div>
+                </td>
+                <td class="text-pv-on-surface text-center">
+                  <div class="cell-inner">
+                    {{
+                      useStateStore().currentPipelineResults?.multitagResult?.bestTransform.translation.z.toFixed(3)
+                    }}&nbsp;m
+                  </div>
+                </td>
+                <td class="text-pv-on-surface text-center">
+                  <div class="cell-inner">
+                    {{
+                      toDeg(
+                        rotationAngles(useStateStore().currentPipelineResults?.multitagResult?.bestTransform).x
+                      ).toFixed(2)
                     }}&deg;
                   </div>
                 </td>
                 <td class="text-pv-on-surface text-center">
                   <div class="cell-inner">
                     {{
-                      toDeg(useStateStore().currentPipelineResults?.multitagResult?.bestTransform.angle_y || 0).toFixed(
-                        2
-                      )
+                      toDeg(
+                        rotationAngles(useStateStore().currentPipelineResults?.multitagResult?.bestTransform).y
+                      ).toFixed(2)
                     }}&deg;
                   </div>
                 </td>
                 <td class="text-pv-on-surface text-center">
                   <div class="cell-inner">
                     {{
-                      toDeg(useStateStore().currentPipelineResults?.multitagResult?.bestTransform.angle_z || 0).toFixed(
-                        2
-                      )
+                      toDeg(
+                        rotationAngles(useStateStore().currentPipelineResults?.multitagResult?.bestTransform).z
+                      ).toFixed(2)
                     }}&deg;
                   </div>
                 </td>
@@ -312,7 +315,7 @@ const resetCurrentBuffer = () => {
                   <div class="cell-inner">
                     {{
                       calculateStdDev(
-                        useStateStore().currentMultitagBuffer?.map((v) => v.bestTransform.x) || []
+                        useStateStore().currentMultitagBuffer?.map((v) => v.bestTransform.translation.x) || []
                       ).toFixed(5)
                     }}&nbsp;m
                   </div>
@@ -321,7 +324,7 @@ const resetCurrentBuffer = () => {
                   <div class="cell-inner">
                     {{
                       calculateStdDev(
-                        useStateStore().currentMultitagBuffer?.map((v) => v.bestTransform.y) || []
+                        useStateStore().currentMultitagBuffer?.map((v) => v.bestTransform.translation.y) || []
                       ).toFixed(5)
                     }}&nbsp;m
                   </div>
@@ -330,7 +333,7 @@ const resetCurrentBuffer = () => {
                   <div class="cell-inner">
                     {{
                       calculateStdDev(
-                        useStateStore().currentMultitagBuffer?.map((v) => v.bestTransform.z) || []
+                        useStateStore().currentMultitagBuffer?.map((v) => v.bestTransform.translation.z) || []
                       ).toFixed(5)
                     }}&nbsp;m
                   </div>
@@ -339,7 +342,8 @@ const resetCurrentBuffer = () => {
                   <div class="cell-inner">
                     {{
                       calculateStdDev(
-                        useStateStore().currentMultitagBuffer?.map((v) => toDeg(v.bestTransform.angle_x)) || []
+                        useStateStore().currentMultitagBuffer?.map((v) => toDeg(rotationAngles(v.bestTransform).x)) ||
+                          []
                       ).toFixed(5)
                     }}&deg;
                   </div>
@@ -348,7 +352,8 @@ const resetCurrentBuffer = () => {
                   <div class="cell-inner">
                     {{
                       calculateStdDev(
-                        useStateStore().currentMultitagBuffer?.map((v) => toDeg(v.bestTransform.angle_y)) || []
+                        useStateStore().currentMultitagBuffer?.map((v) => toDeg(rotationAngles(v.bestTransform).y)) ||
+                          []
                       ).toFixed(5)
                     }}&deg;
                   </div>
@@ -357,7 +362,8 @@ const resetCurrentBuffer = () => {
                   <div class="cell-inner">
                     {{
                       calculateStdDev(
-                        useStateStore().currentMultitagBuffer?.map((v) => toDeg(v.bestTransform.angle_z)) || []
+                        useStateStore().currentMultitagBuffer?.map((v) => toDeg(rotationAngles(v.bestTransform).z)) ||
+                          []
                       ).toFixed(5)
                     }}&deg;
                   </div>

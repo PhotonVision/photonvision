@@ -394,14 +394,14 @@ watch(metricsHistorySnapshot, () => {
 
     <!-- Device metrics card -->
     <div class="flex-1">
-      <pv-card class="flex h-full flex-col justify-between">
+      <pv-card class="flex h-full flex-col">
         <div class="flex justify-between pb-2 text-lg font-semibold">
           <span>Device Metrics</span>
         </div>
-        <div class="flex-0-0 pb-4">
-          <div class="flex justify-between pb-3">
+        <div class="flex grow flex-col">
+          <div class="flex justify-between pb-2">
             <span>CPU Usage</span>
-            <span>{{ Math.round(cpuUsageData.at(-1)?.value ?? 0) }}%</span>
+            <span class="font-semibold">{{ Math.round(cpuUsageData.at(-1)?.value ?? 0) }}%</span>
           </div>
           <Suspense>
             <!-- Allows us to import echarts when it's actually needed  -->
@@ -409,10 +409,10 @@ watch(metricsHistorySnapshot, () => {
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
-        <div class="flex-0-0 pb-4">
-          <div class="flex justify-between pt-3 pb-3">
+        <div class="flex grow flex-col">
+          <div class="flex justify-between pt-4 pb-2">
             <span>CPU Memory Usage</span>
-            <span>{{ Math.round(cpuMemoryUsageData.at(-1)?.value ?? 0) }}%</span>
+            <span class="font-semibold">{{ Math.round(cpuMemoryUsageData.at(-1)?.value ?? 0) }}%</span>
           </div>
           <Suspense>
             <!-- Allows us to import echarts when it's actually needed  -->
@@ -420,10 +420,12 @@ watch(metricsHistorySnapshot, () => {
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
-        <div class="flex-0-0 pb-4">
-          <div class="flex justify-between pt-3 pb-3">
+        <div class="flex grow flex-col">
+          <div class="flex justify-between pt-4 pb-2">
             <span>CPU Temperature</span>
-            <span>{{ cpuTempData.at(-1)?.value === -1 ? "--- " : Math.round(cpuTempData.at(-1)?.value ?? 0) }}°C</span>
+            <span class="font-semibold"
+              >{{ cpuTempData.at(-1)?.value === -1 ? "--- " : Math.round(cpuTempData.at(-1)?.value ?? 0) }}°C</span
+            >
           </div>
           <Suspense>
             <!-- Allows us to import echarts when it's actually needed  -->
@@ -431,8 +433,8 @@ watch(metricsHistorySnapshot, () => {
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
-        <div class="flex-0-0 pb-4">
-          <div class="flex justify-between pt-3 pb-3">
+        <div class="flex grow flex-col">
+          <div class="flex justify-between pt-4 pb-2">
             <pv-tooltipped-label
               label="Network Usage"
               :icon="IconInformation"
@@ -440,7 +442,7 @@ watch(metricsHistorySnapshot, () => {
               tooltip="Measured rate for this coprocessor ONLY. This FMS limit is for ALL robot communication. If you are experiencing bandwidth issues while under this limit, check other sources."
               class="text-base!"
             />
-            <span
+            <span class="font-semibold"
               >{{
                 networkUsageData.at(-1)?.value === -1 ? "---" : networkUsageData.at(-1)?.value.toFixed(3)
               }}

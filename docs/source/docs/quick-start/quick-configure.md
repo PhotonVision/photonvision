@@ -22,7 +22,7 @@ When using an Orange Pi 5 with an Arducam OV9281 teams will usually change the f
 
 - Resolution:
   - 1280x800
-- Decimate:
+- Decimate (UMich only):
   - 2
 - Mode:
   - 3D

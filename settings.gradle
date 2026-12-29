@@ -1,12 +1,34 @@
 pluginManagement {
     repositories {
-        maven { url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/" }
-        mavenCentral()
-        gradlePluginPortal()
+        maven {
+            url = "https://frcmaven.wpi.edu/artifactory/ex-mvn/"
+            content {
+                excludeGroupAndSubgroups("org.photonvision")
+                excludeGroupAndSubgroups("org.wpilib")
+                excludeGroupAndSubgroups("org.ysb33r")
+                excludeGroupAndSubgroups("com.github.node-gradle")
+                excludeModule("com.diffplug.spotless", "com.diffplug.spotless.gradle.plugin")
+                excludeModule("com.google.protobuf", "com.google.protobuf.gradle.plugin")
+            }
+        }
         maven {
             url = uri('https://maven.photonvision.org/releases')
+            content {
+                includeGroupAndSubgroups("org.photonvision")
+            }
         }
-        mavenLocal()
+        maven {
+            url = uri('https://maven.photonvision.org/gradleplugins')
+            content {
+                includeGroupAndSubgroups("com.diffplug")
+                includeGroupAndSubgroups("com.github.node-gradle")
+                includeGroupAndSubgroups("com.google.protobuf")
+                includeGroupAndSubgroups("com.gradleup")
+                includeGroupAndSubgroups("org.photonvision")
+                includeGroupByRegex("org\\.wpilib(\\.(WPILibRepositoriesPlugin|NativeUtils|DeployUtils|GradleJni))?")
+                includeGroupAndSubgroups("org.ysb33r")
+            }
+        }
     }
 }
 

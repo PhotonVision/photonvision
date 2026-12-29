@@ -36,8 +36,9 @@ import org.photonvision.vision.frame.FrameProvider;
 import org.photonvision.vision.frame.FrameThresholdType;
 import org.photonvision.vision.pipe.impl.HSVPipe;
 import org.photonvision.vision.pipeline.AdvancedPipelineSettings;
-import org.photonvision.vision.pipeline.ArucoPipelineSettings;
+import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.photonvision.vision.pipeline.CVPipeline;
+import org.photonvision.vision.pipeline.FiducialAlgorithm;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
 
 /**
@@ -94,7 +95,8 @@ public class VisionRunner implements AutoCloseable {
         changeSubscriber.processSettingChanges();
     }
 
-    static void configureFrameProviderForPipeline(FrameProvider frameSupplier, CVPipeline pipeline) {
+    static void configureFrameProviderForPipeline(
+            FrameProvider frameSupplier, CVPipeline pipeline) {
         var wantedProcessType = pipeline.getThresholdType();
 
         frameSupplier.requestFrameThresholdType(wantedProcessType);
@@ -102,7 +104,10 @@ public class VisionRunner implements AutoCloseable {
         if (settings instanceof AdvancedPipelineSettings advanced) {
             var hsvParams =
                     new HSVPipe.HSVParams(
-                            advanced.hsvHue, advanced.hsvSaturation, advanced.hsvValue, advanced.hueInverted);
+                            advanced.hsvHue,
+                            advanced.hsvSaturation,
+                            advanced.hsvValue,
+                            advanced.hueInverted);
             frameSupplier.requestHsvSettings(hsvParams);
         }
 
@@ -110,8 +115,10 @@ public class VisionRunner implements AutoCloseable {
         // so we can request the correct frame copies for CSI cameras.
         boolean needsColor = wantedProcessType == FrameThresholdType.NONE;
 
-        if (settings instanceof ArucoPipelineSettings ar) {
-            needsColor = ar.debugThreshold;
+        if (settings instanceof AprilTagPipelineSettings at
+                && at.algorithm == FiducialAlgorithm.Aruco
+                && at.debugThreshold) {
+            needsColor = true;
         }
 
         frameSupplier.requestFrameRotation(settings.inputImageRotationMode);
@@ -175,7 +182,8 @@ public class VisionRunner implements AutoCloseable {
     }
 
     /**
-     * Waits until the next time this VisionRunner should run its pipeline, based on current FPS limit
+     * Waits until the next time this VisionRunner should run its pipeline, based on current FPS
+     * limit
      */
     private void waitUntilNextTick(long start) {
         int fpsLimit = fpsLimitSupplier.get();
@@ -212,7 +220,8 @@ public class VisionRunner implements AutoCloseable {
                 .publishEvent(
                         new OutgoingUIEvent<>(
                                 "fullsettings",
-                                UIPhotonConfiguration.programStateToUi(ConfigProvider.getInstance().getConfig())));
+                                UIPhotonConfiguration.programStateToUi(
+                                        ConfigProvider.getInstance().getConfig())));
 
         while (!Thread.interrupted()) {
             long start = System.currentTimeMillis();
@@ -230,9 +239,8 @@ public class VisionRunner implements AutoCloseable {
 
             var pipeline = pipelineSupplier.get();
 
-            // Tell our camera implementation here what kind of pre-processing we need it to
-            // be doing
-            // (pipeline-dependent). I kinda hate how much leak this has...
+            // Tell our camera implementation here what kind of pre-processing we need it to be
+            // doing (pipeline-dependent). I kinda hate how much leak this has...
             // TODO would a callback object be a better fit?
             configureFrameProviderForPipeline(frameSupplier, pipeline);
 
@@ -248,9 +256,11 @@ public class VisionRunner implements AutoCloseable {
                 pipelineResultConsumer.accept(new CVPipelineResult(0l, 0, 0, null, new Frame()));
             } else if (pipeline == pipelineSupplier.get()) {
                 if (!enabledSupplier.get()) {
-                    // If we are skipping processing due to the camera being disabled, we still want to send a
-                    // result with the new frame and settings, just with a null pipeline result
-                    pipelineResultConsumer.accept(new CVPipelineResult(0l, 0, 0, null, new Frame()));
+                    // If we are skipping processing due to the camera being disabled, we still want
+                    // to send a result with the new frame and settings, just with a null pipeline
+                    // result
+                    pipelineResultConsumer.accept(
+                            new CVPipelineResult(0l, 0, 0, null, new Frame()));
                     frame.release();
                     continue;
                 }
@@ -261,8 +271,8 @@ public class VisionRunner implements AutoCloseable {
                 // There's no guarantee the processing type change will occur this tick, so
                 // pipelines should check themselves
 
-                // If we have an FPS limit, check if it's 0, in which case we skip processing and just send
-                // a blank frame, otherwise we sleep until the next tick
+                // If we have an FPS limit, check if it's 0, in which case we skip processing and
+                // just send a blank frame, otherwise we sleep until the next tick
                 waitUntilNextTick(start);
                 try {
                     var pipelineResult = pipeline.run(frame, cameraQuirks);

@@ -28,19 +28,19 @@ const backendHostname = inject<string>("backendHostname");
 const formatUrl = (port: number) => `http://${backendHostname}:${port}/stream.mjpg`;
 
 const activatingModule = ref(false);
-const activateModule = async (moduleUniqueName: string) => {
-  if (activatingModule.value) return;
+const activateModule = async (module: WebsocketCameraSettingsUpdate) => {
+  if (activatingModule.value || module.cameraQuirks.quirks.CompletelyBroken) return;
   activatingModule.value = true;
 
   await axiosPost("utils/activateMatchedCamera", "activate a matched camera", {
-    cameraUniqueName: moduleUniqueName
+    cameraUniqueName: module.uniqueName
   });
   activatingModule.value = false;
 };
 
 const assigningCamera = ref(false);
 const assignCamera = async (cameraInfo: PVCameraInfo) => {
-  if (assigningCamera.value) return;
+  if (assigningCamera.value || cameraCompletelyBroken(cameraInfo)) return;
   assigningCamera.value = true;
 
   const payload = {
@@ -80,6 +80,9 @@ const cameraConnected = (uniquePath: string | undefined): boolean => {
   if (!uniquePath) return false;
   return useStateStore().vsmState.allConnectedCameras.find((camera) => camera.uniquePath === uniquePath) !== undefined;
 };
+
+const cameraCompletelyBroken = (camera: PVCameraInfo): boolean =>
+  useStateStore().vsmState.completelyBrokenCameraUniquePaths.includes(camera.uniquePath);
 
 const unmatchedCameras = computed(() => {
   const activeVmPaths = Object.values(useCameraSettingsStore().cameras).map(
@@ -209,7 +212,10 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
         <div class="text-sm">
           <div :class="infoRowClass">
             <div class="truncate text-base font-semibold" :title="module.nickname">{{ module.nickname }}</div>
-            <pv-status-light v-if="!cameraConnected(module.matchedCameraInfo.uniquePath)" color="error"
+            <pv-status-light v-if="module.cameraQuirks.quirks.CompletelyBroken" color="error"
+              >Unsupported</pv-status-light
+            >
+            <pv-status-light v-else-if="!cameraConnected(module.matchedCameraInfo.uniquePath)" color="error"
               >Disconnected</pv-status-light
             >
             <pv-status-light v-else-if="module.mismatch" color="warning">Mismatch</pv-status-light>
@@ -283,7 +289,10 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
         <div class="text-sm">
           <div :class="infoRowClass">
             <div class="truncate text-base font-semibold" :title="module.nickname">{{ module.nickname }}</div>
-            <pv-status-light color="#c5c5c5">Deactivated</pv-status-light>
+            <pv-status-light v-if="module.cameraQuirks.quirks.CompletelyBroken" color="error"
+              >Unsupported</pv-status-light
+            >
+            <pv-status-light v-else color="#c5c5c5">Deactivated</pv-status-light>
           </div>
           <div class="truncate text-(--pv-on-surface-muted)">{{ module.cameraQuirks.baseName }}</div>
           <div class="truncate">
@@ -312,7 +321,8 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
             :icon="IconPlus"
             class="flex-1"
             :loading="activatingModule"
-            @click="activateModule(module.uniqueName)"
+            :disabled="module.cameraQuirks.quirks.CompletelyBroken"
+            @click="activateModule(module)"
           >
             Activate
           </pv-button>
@@ -342,7 +352,8 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
         <div class="text-sm">
           <div :class="infoRowClass">
             <div class="truncate text-base font-semibold" :title="camera.name">{{ camera.name }}</div>
-            <pv-status-light color="onSurface" hollow>Unassigned</pv-status-light>
+            <pv-status-light v-if="cameraCompletelyBroken(camera)" color="error">Unsupported</pv-status-light>
+            <pv-status-light v-else color="onSurface" hollow>Unassigned</pv-status-light>
           </div>
           <div class="truncate text-(--pv-on-surface-muted)">
             <span v-if="camera.type === PVUsbCamera">USB Camera</span>
@@ -365,6 +376,7 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
             :icon="IconPlus"
             class="flex-1"
             :loading="assigningCamera"
+            :disabled="cameraCompletelyBroken(camera)"
             @click="assignCamera(camera)"
           >
             Activate
