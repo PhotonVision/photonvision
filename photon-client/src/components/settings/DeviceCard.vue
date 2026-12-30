@@ -375,7 +375,7 @@ watch(metricsHistorySnapshot, () => {
             </div>
           </div>
         </div>
-        <div class="flex-0-0 pt-0 pb-4">
+        <div class="flex-0-0 pt-0">
           <div class="flex flex-wrap">
             <div class="w-full pr-3 sm:w-1/2">
               <pv-button variant="primary" :icon="IconRestartAlert" block @click="restartDevice">
@@ -429,7 +429,7 @@ watch(metricsHistorySnapshot, () => {
           </div>
           <Suspense>
             <!-- Allows us to import echarts when it's actually needed  -->
-            <MetricsChart id="chart" :data="cpuTempData" type="temperature" color="red" />
+            <MetricsChart id="chart" :data="cpuTempData" type="temperature" :min="0" :max="100" color="red" />
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
