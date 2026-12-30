@@ -36,36 +36,37 @@ public class PipelineManagerTest {
 
     @Test
     public void testUniqueName() {
-        PipelineManager manager =
-                new PipelineManager(new DriverModePipelineSettings(), List.of(), -1);
-        manager.addPipeline(PipelineType.Reflective, "Another");
+        try (PipelineManager manager =
+                new PipelineManager(new DriverModePipelineSettings(), List.of(), -1)) {
+            manager.addPipeline(PipelineType.Reflective, "Another");
 
-        // We now have ["New Pipeline", "Another"]
-        // After we duplicate 0 and 1, we expect ["New Pipeline", "Another", "New Pipeline (1)",
-        // "Another (1)"]
-        manager.duplicatePipeline(0);
-        manager.duplicatePipeline(1);
-
-        // Should add "Another (2)"
-        manager.duplicatePipeline(3);
-        // Should add "Another (3)
-        manager.duplicatePipeline(3);
-        // Should add "Another (4)
-        manager.duplicatePipeline(1);
-
-        // Should add "Another (5)" through "Another (15)"
-        for (int i = 5; i < 15; i++) {
+            // We now have ["New Pipeline", "Another"]
+            // After we duplicate 0 and 1, we expect ["New Pipeline", "Another", "New Pipeline (1)",
+            // "Another (1)"]
+            manager.duplicatePipeline(0);
             manager.duplicatePipeline(1);
-        }
 
-        var nicks = manager.getPipelineNicknames();
-        var expected =
-                new ArrayList<>(
-                        List.of("New Pipeline", "Another", "New Pipeline (1)", "Another (1)"));
-        for (int i = 2; i < 15; i++) {
-            expected.add("Another (" + i + ")");
+            // Should add "Another (2)"
+            manager.duplicatePipeline(3);
+            // Should add "Another (3)
+            manager.duplicatePipeline(3);
+            // Should add "Another (4)
+            manager.duplicatePipeline(1);
+
+            // Should add "Another (5)" through "Another (15)"
+            for (int i = 5; i < 15; i++) {
+                manager.duplicatePipeline(1);
+            }
+
+            var nicks = manager.getPipelineNicknames();
+            var expected =
+                    new ArrayList<>(
+                            List.of("New Pipeline", "Another", "New Pipeline (1)", "Another (1)"));
+            for (int i = 2; i < 15; i++) {
+                expected.add("Another (" + i + ")");
+            }
+            assertEquals(expected, nicks);
         }
-        assertEquals(expected, nicks);
     }
 
     @Test
@@ -73,13 +74,14 @@ public class PipelineManagerTest {
         // hack since we try to publish to datachangeservice
         ConfigProvider.getInstance().load();
 
-        PipelineManager manager =
-                new PipelineManager(new DriverModePipelineSettings(), List.of(), -1);
-        // add a reflective pipeline
-        manager.addPipeline(PipelineType.Reflective, "Another");
-        manager.setIndex(0);
-        manager.getCurrentPipeline();
-        // and change
-        manager.changePipelineType(PipelineType.ObjectDetection.baseIndex);
+        try (PipelineManager manager =
+                new PipelineManager(new DriverModePipelineSettings(), List.of(), -1)) {
+            // add a reflective pipeline
+            manager.addPipeline(PipelineType.Reflective, "Another");
+            manager.setIndex(0);
+            manager.getCurrentPipeline();
+            // and change
+            manager.changePipelineType(PipelineType.ObjectDetection);
+        }
     }
 }

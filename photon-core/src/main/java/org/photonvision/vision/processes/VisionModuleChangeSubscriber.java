@@ -106,7 +106,7 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
                     case "duplicatePipeline" -> duplicatePipeline((Integer) newPropValue);
                     case "setPipelineName" -> setPipelineName((String) newPropValue);
                     case "changePipelineType" -> {
-                        parentModule.changePipelineType((Integer) newPropValue);
+                        parentModule.changePipelineType((PipelineType) newPropValue);
                         parentModule.saveAndBroadcastAll();
                     }
                     case "deleteCurrentPipeline" -> deleteCurrentPipeline();

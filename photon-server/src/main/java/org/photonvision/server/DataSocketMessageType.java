@@ -35,7 +35,7 @@ public enum DataSocketMessageType {
     SMT_DUPLICATEPIPELINE("duplicatePipeline", Integer.TYPE),
     SMT_SETPIPELINENAME("setPipelineName", String.class),
     SMT_CHANGEPIPELINESETTING("changePipelineSetting", Types.mapOf(Object.class)),
-    SMT_CHANGEPIPELINETYPE("changePipelineType", Integer.TYPE),
+    SMT_CHANGEPIPELINETYPE("changePipelineType", PipelineType.class),
     SMT_DELETECURRENTPIPELINE("deleteCurrentPipeline"),
     SMT_STARTCALIBRATION("startCalibration", UICalibrationData.class),
     SMT_SAVEINPUTSNAPSHOT("saveInputSnapshot"),
