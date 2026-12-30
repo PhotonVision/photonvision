@@ -36,6 +36,8 @@ import org.photonvision.common.dataflow.events.OutgoingUIEvent;
 import org.photonvision.common.dataflow.networktables.NetworkTablesManager;
 import org.photonvision.common.dataflow.websocket.UICameraConfiguration;
 import org.photonvision.common.dataflow.websocket.UIPhotonConfiguration;
+import org.photonvision.common.hardware.HardwareManager;
+import org.photonvision.common.hardware.PhotonStatus;
 import org.photonvision.common.hardware.Platform;
 import org.photonvision.common.hardware.Platform.OSType;
 import org.photonvision.common.logging.LogGroup;
@@ -346,22 +348,24 @@ public class VisionSourceManager implements AutoCloseable {
                 .filter(info -> info instanceof PVCameraInfo.PVFileCameraInfo)
                 .forEach(cameraInfos::add);
 
-        checkMismatches(cameraInfos);
+        checkActivatedCameras(cameraInfos);
 
         return cameraInfos;
     }
 
     /**
-     * Check for mismatches between connected cameras and saved camera configurations.
+     * Check for disconnected cameras and mismatches between connected cameras and saved camera
+     * configurations.
      *
      * <p>Note that if the information for a camera spontaneously changes without it being
      * disconnected/unplugged and reconnected/replugged, we may experience unexpected behavior.
      *
      * @param cameraInfos List of currently connected camera infos, checked against saved configs
      */
-    protected void checkMismatches(List<PVCameraInfo> cameraInfos) {
+    protected void checkActivatedCameras(List<PVCameraInfo> cameraInfos) {
         // from the listed physical camera infos, match them to the camera configs and check for
         // mismatches
+        boolean disconnectedCam = false;
         for (VisionModule module : vmm.getModules()) {
             PVCameraInfo matchedCameraInfo = module.getCameraConfiguration().matchedCameraInfo;
             // We use unique paths to determine if the module has a camera in the port. If no unique
@@ -372,6 +376,8 @@ public class VisionSourceManager implements AutoCloseable {
                     .toList()
                     .contains(matchedCameraInfo.uniquePath())) {
                 module.mismatch = false;
+                disconnectedCam = true;
+                // We don't log a message here, since the camera may just be slow to connect
                 continue;
             }
 
@@ -391,7 +397,11 @@ public class VisionSourceManager implements AutoCloseable {
             }
         }
 
-        // Set the NetworkTables mismatch alert
+        // Publish disconnected status to on-board LEDs
+        HardwareManager.getInstance()
+                .setError("Disconnected Camera", disconnectedCam, PhotonStatus.CAMERA_DISCONNECTED);
+
+        // Publish mismatch status to NetworkTables and on-board LEDs
         if (vmm.getModules().stream().anyMatch(m -> m.mismatch)) {
             NetworkTablesManager.getInstance()
                     .setMismatchAlert(
@@ -404,8 +414,11 @@ public class VisionSourceManager implements AutoCloseable {
                                             .toString()
                                             .replaceAll("[\\[\\]()]", "")
                                     + " affected)");
+            HardwareManager.getInstance()
+                    .setError("Mismatched Camera", PhotonStatus.CAMERA_MISMATCH);
         } else {
             NetworkTablesManager.getInstance().setMismatchAlert(false, "");
+            HardwareManager.getInstance().clearError("Mismatched Camera");
         }
     }
 

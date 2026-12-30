@@ -88,6 +88,19 @@ public class SPIStatusLED implements StatusLED {
                     case NT_DISCONNECTED_TARGETS_MISSING ->
                             pattern.phaser(PixelColour.GREEN)
                                     .overlaidBy(pattern.doubleBlink(PixelColour.YELLOW));
+                    case CAMERA_DISCONNECTED ->
+                            // The wrapper is more magenta than purple
+                            pattern.blink(PixelColour.RED)
+                                    .wrappedBy(pattern.solid(PixelColour.PURPLE));
+                    case CAMERA_MISMATCH ->
+                            pattern.blink(PixelColour.RED)
+                                    .wrappedBy(pattern.solid(PixelColour.ORANGE));
+                    case NETWORK_CONFLICT ->
+                            pattern.blink(PixelColour.RED)
+                                    .wrappedBy(pattern.solid(PixelColour.YELLOW));
+                    case PIPELINE_ERROR ->
+                            pattern.blink(PixelColour.RED)
+                                    .wrappedBy(pattern.solid(PixelColour.LIGHT_BLUE));
                     case GENERIC_ERROR -> pattern.blink(PixelColour.RED);
                 }) {
             ledChain.setPixelColour(pixel.position(), pixel.color());

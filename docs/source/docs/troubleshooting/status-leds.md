@@ -16,6 +16,15 @@ myst:
 <style>
   /* colors */
 
+  .anti-yellow > svg.led {
+    --on-color: transparent;
+    --off-color: yellow;
+  }
+ .anti-red > svg.led {
+    --on-color: transparent;
+    --off-color: red;
+  }
+
   .green > svg.led, .green.led-bar {
     --on-color: limegreen;
   }
@@ -28,13 +37,17 @@ myst:
   .red > svg.led, .red.led-bar {
     --on-color: red;
   }
+  .magenta > svg.led, .magenta.led-bar {
+    --on-color: magenta;
+  }
+  .orange > svg.led, .orange.led-bar {
+    --on-color: orange;
+  }
+  .cyan > svg.led, .cyan.led-bar {
+    --on-color: cyan;
+  }
   .warning.led-bar {
     --overlay-color: yellow;
-  }
-
-  .anti-yellow > svg.led {
-    --on-color: transparent;
-    --off-color: yellow;
   }
 
   /* classic LEDS */
@@ -87,7 +100,7 @@ myst:
     --off-color: transparent;
   }
 
-  .led-bar:before {
+  .led-bar::before {
     content: "";
     display: block;
     width: 100%;
@@ -96,7 +109,7 @@ myst:
     animation: 2s infinite cubic-bezier(0.37, 0, 0.63, 1);
   }
 
-  .led-bar.throb:before {
+  .led-bar.throb::before {
     animation-name: led-bar-throb;
   }
 
@@ -136,7 +149,7 @@ myst:
     }
   }
 
-  .led-bar.blink:before {
+  .led-bar.blink::before {
     animation-name: led-bar-blink;
     animation-timing-function: steps(1);
   }
@@ -147,11 +160,11 @@ myst:
     }
   }
 
-  .led-bar.off:before {
+  .led-bar.off::before {
     content: initial;
   }
 
-  .led-bar:after {
+  .led-bar::after {
     display: block;
     width: 100%;
     height: 100%;
@@ -161,8 +174,9 @@ myst:
     animation: 2s infinite;
   }
 
-  .led-bar.warning:after {
+  .led-bar.warning::after {
     content: "";
+    --on-color: var(--overlay-color);
     animation-name: led-bar-double-blink;
     animation-timing-function: steps(1);
   }
@@ -171,12 +185,12 @@ myst:
     30%, 60% {
       background: linear-gradient(
         to right,
-        var(--overlay-color),
-        var(--overlay-color) 8%,
+        var(--on-color),
+        var(--on-color) 8%,
         transparent 15%,
         transparent 85%,
-        var(--overlay-color) 92%,
-        var(--overlay-color)
+        var(--on-color) 92%,
+        var(--on-color)
       );
     }
     40%, 70% {
@@ -184,11 +198,42 @@ myst:
     }
   }
 
+  .led-bar.error::before {
+    background: linear-gradient(
+      to right,
+      var(--on-color) 10%,
+      red 20%,
+      red 80%,
+      var(--on-color) 90%
+    );
+    --off-color: linear-gradient(
+      to right,
+      var(--on-color) 10%,
+      transparent 20%,
+      transparent 80%,
+      var(--on-color) 90%
+    );
+  }
+
+.if-reduced-motion {
+  display: none;
+}
+
+@media(prefers-reduced-motion: reduce) {
+  svg.led:not(:hover), .led-bar:not(:hover)::before, .led-bar:not(:hover)::after {
+    animation: none;
+  }
+
+  .if-reduced-motion {
+    display: unset;
+  }
+}
+
 </style>
 
 # Status LEDs
 
-PhotonVision has support for multiple kinds of status LEDs. Make sure you reference the correct table for the type present on your hardware.
+PhotonVision has support for multiple kinds of status LEDs. Make sure you reference the correct table for the type present on your hardware. [Hover over the previews to play their animations.]{.if-reduced-motion}
 
 ## Addressable LEDs
 
@@ -201,19 +246,42 @@ This applies to all types of addressable LEDs (APA102/SK9822)
  Green  | Phaser        | []{.led-bar .green .phaser} | No targets visible
  Blue   | Solid         | []{.led-bar .blue}          | Targets visible
  Yellow | Blink overlay | []{.led-bar .off .warning}  | NT Disconnected
- Red    | Blink         | []{.led-bar .red .blink}    | Initializing or faulted, not running
+ Red    | Blink         | []{.led-bar .red .blink }   | Error pattern, check the next table
  Off    | N/A           | []{.led-bar .off}           | No power or initialization fault, not running
+
+### Addressable LED Error Patterns
+
+All error patterns have a red center accompanied by another color indicating the error category. Further details about each error can be found in the PhotonVision logs.
+
+ Outer color | Preview                              | Status
+-------------|:------------------------------------:|-----------------------------------------------
+ Magenta     | []{.led-bar .magenta .error .blink}  | Camera disconnected
+ Orange      | []{.led-bar .orange .error .blink}   | Camera mismatch
+ Yellow      | []{.led-bar .yellow .error .blink}   | Network name conflict, check the names of other PV instances and cameras
+ Cyan        | []{.led-bar .cyan .error .blink}     | Pipeline error, something is misconfigured or corrupted
+ Red         | []{.led-bar .red .blink}             | Initializing or faulted, not running
 
 ## RGB LEDs
 
- Color  | Flashing | Preview                   | Status
---------|----------|:-------------------------:|-----------------------------------------------
- Green  | Yes      | [{{ led }}]{.green}       | Running normally, no targets visible
- Blue   | No       | [{{ led }}]{.solid .blue} | Running normally, targets visible
- Yellow | Yes      | [{{ led }}]{.yellow}      | NT Disconnected, no targets visible
- Blue   | Yes      | [{{ led }}]{.blue}        | NT Disconnected, targets visible
- Red    | Yes      | [{{ led }}]{.red}         | Initializing or faulted, not running
- Off    | No       | [{{ led }}]{.off}         | No power or initialization fault, not running
+ Color       | Flashing | Preview                                | Status
+-------------|----------|:--------------------------------------:|-----------------------------------------------
+ Green       | Yes      | [{{ led }}]{.green}                    | Running normally, no targets visible
+ Blue        | No       | [{{ led }}]{.solid .blue}              | Running normally, targets visible
+ Yellow      | Yes      | [{{ led }}]{.yellow}                   | NT Disconnected, no targets visible
+ Blue        | Yes      | [{{ led }}]{.blue}                     | NT Disconnected, targets visible
+ Red         | Yes      | [{{ led }}]{.anti-red .error}          | Error pattern, check the next table
+ Off         | No       | [{{ led }}]{.off}                      | No power or initialization fault, not running
+
+### RGB LED Error Patterns
+
+All error patterns alternate blinking between red and another color indicating the error category. Further details about each error can be found in the PhotonVision logs.
+
+ Additional Color | Preview                                | Status
+------------------|:--------------------------------------:|-----------------------------------------------
+ Magenta      | [{{ led }}]{.magenta .anti-red .error} | Camera disconnected or mismatch
+ Yellow       | [{{ led }}]{.yellow .anti-red .error}  | Network name conflict, check the names of other PV instances and cameras
+ Red/Cyan         | [{{ led }}]{.cyan .anti-red .error}    | Pipeline error, something is misconfigured or corrupted
+ Red              | [{{ led }}]{.anti-red .error}          | Initializing or faulted, not running
 
 ## Green and Yellow LEDs
 

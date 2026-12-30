@@ -150,6 +150,7 @@ public class VisionModule implements AutoCloseable {
                         this.visionSource.getFrameProvider(),
                         this.pipelineManager::getCurrentPipeline,
                         this::consumeResult,
+                        this.getCameraConfiguration().uniqueName,
                         this.cameraQuirks,
                         getChangeSubscriber(),
                         this::getFPSLimit,

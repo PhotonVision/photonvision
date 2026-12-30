@@ -330,21 +330,21 @@ public class VisionSourceManagerTest {
                                             222)));
 
             // Trigger state evaluation
-            vsm.checkMismatches(currentInfo);
+            vsm.checkActivatedCameras(currentInfo);
 
             // The module should have detected a mismatch
             assertTrue(vsm.getVisionModules().stream().anyMatch(m -> m.mismatch));
 
             // Now simulate the device being disconnected
             currentInfo = List.of();
-            vsm.checkMismatches(currentInfo);
+            vsm.checkActivatedCameras(currentInfo);
 
             // Mismatch should be cleared when device is disconnected
             assertFalse(vsm.getVisionModules().stream().anyMatch(m -> m.mismatch));
 
             // Test with a matching camera info
             currentInfo = List.of(savedInfo);
-            vsm.checkMismatches(currentInfo);
+            vsm.checkActivatedCameras(currentInfo);
 
             // The mismatch should be cleared
             assertFalse(vsm.getVisionModules().stream().anyMatch(m -> m.mismatch));
