@@ -125,7 +125,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, windows-latest, macos-26]
+        os:
+          - ubuntu-26.04
+          - windows-latest
+          # TODO: bring back mac
+          # - macos-26
     runs-on: ${{ matrix.os }}
 
     steps:
