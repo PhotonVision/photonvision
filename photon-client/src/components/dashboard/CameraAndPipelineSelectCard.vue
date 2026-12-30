@@ -229,14 +229,14 @@ const selectCamera = (cameraUniqueName: string) => {
 
 <template>
   <pv-card>
-    <div class="flex flex-wrap pb-0">
-      <div class="w-5/6 p-0">
+    <div class="flex items-center gap-2 pb-1">
+      <div class="min-w-0 flex-1">
         <pv-select
           v-if="!isCameraNameEdit"
           :model-value="useStateStore().currentCameraUniqueName"
           label="Camera"
           :items="wrappedCameras"
-          class="pt-0 pb-1"
+          class="pt-0 pb-0"
           @update:modelValue="selectCamera"
         />
         <pv-input
@@ -245,20 +245,27 @@ const selectCamera = (cameraUniqueName: string) => {
           :input-cols="12 - 3"
           :rules="[(v) => typeof v === 'string' && checkCameraName(v)]"
           label="Camera"
+          class="w-full"
           @onEnter="saveCameraNameEdit"
           @onEscape="cancelCameraNameEdit"
-        />
+        >
+          <template #append>
+            <pv-tooltipped-icon
+              :icon="IconContentSave"
+              color="#c5c5c5"
+              :disabled="checkCameraName(currentCameraName) !== true"
+              @click="() => saveCameraNameEdit(currentCameraName)"
+            />
+          </template>
+        </pv-input>
       </div>
-      <div class="flex w-1/6 items-center justify-center">
-        <div v-if="isCameraNameEdit" style="display: flex; gap: 14px">
-          <pv-tooltipped-icon
-            :icon="IconContentSave"
-            color="#c5c5c5"
-            :disabled="checkCameraName(currentCameraName) !== true"
-            @click="() => saveCameraNameEdit(currentCameraName)"
-          />
-          <pv-tooltipped-icon :icon="IconCancel" color="red-darken-2" @click="cancelCameraNameEdit" />
-        </div>
+      <div class="min-w-9 shrink-0">
+        <pv-tooltipped-icon
+          v-if="isCameraNameEdit"
+          :icon="IconCancel"
+          color="red-darken-2"
+          @click="cancelCameraNameEdit"
+        />
         <pv-tooltipped-icon
           v-else
           color="#c5c5c5"
@@ -268,8 +275,8 @@ const selectCamera = (cameraUniqueName: string) => {
         />
       </div>
     </div>
-    <div class="flex flex-wrap pt-0 pb-0">
-      <div class="w-5/6 p-0">
+    <div class="flex items-center gap-2 pb-1">
+      <div class="min-w-0 flex-1">
         <pv-select
           v-if="!isPipelineNameEdit"
           :model-value="useCameraSettingsStore().currentCameraSettings.currentPipelineIndex"
@@ -282,7 +289,7 @@ const selectCamera = (cameraUniqueName: string) => {
             !useCameraSettingsStore().hasConnected
           "
           :items="pipelineNamesWrapper"
-          class="pt-0 pb-1"
+          class="pt-0 pb-0"
           @update:modelValue="(args) => useCameraSettingsStore().changeCurrentPipelineIndex(args, true)"
         />
         <pv-input
@@ -291,20 +298,27 @@ const selectCamera = (cameraUniqueName: string) => {
           :input-cols="12 - 3"
           :rules="[(v) => typeof v === 'string' && checkPipelineName(v)]"
           label="Pipeline"
+          class="w-full"
           @onEnter="(v) => savePipelineNameEdit(v)"
           @onEscape="cancelPipelineNameEdit"
-        />
+        >
+          <template #append>
+            <pv-tooltipped-icon
+              :icon="IconContentSave"
+              color="#c5c5c5"
+              :disabled="checkPipelineName(currentPipelineName) !== true"
+              @click="() => savePipelineNameEdit(currentPipelineName)"
+            />
+          </template>
+        </pv-input>
       </div>
-      <div class="flex w-1/6 items-center justify-center p-0">
-        <div v-if="isPipelineNameEdit" style="display: flex; gap: 14px">
-          <pv-tooltipped-icon
-            :icon="IconContentSave"
-            color="#c5c5c5"
-            :disabled="checkPipelineName(currentPipelineName) !== true"
-            @click="() => savePipelineNameEdit(currentPipelineName)"
-          />
-          <pv-tooltipped-icon :icon="IconCancel" color="red-darken-2" @click="cancelPipelineNameEdit" />
-        </div>
+      <div class="min-w-9 shrink-0">
+        <pv-tooltipped-icon
+          v-if="isPipelineNameEdit"
+          :icon="IconCancel"
+          color="red-darken-2"
+          @click="cancelPipelineNameEdit"
+        />
         <pv-dropdown-menu
           v-else-if="!useCameraSettingsStore().isDriverMode"
           :items="[
@@ -348,8 +362,8 @@ const selectCamera = (cameraUniqueName: string) => {
         />
       </div>
     </div>
-    <div class="flex flex-wrap pt-0">
-      <div class="w-5/6 p-0">
+    <div class="flex items-center gap-2">
+      <div class="min-w-0 flex-1">
         <pv-select
           v-model="currentPipelineType"
           label="Type"
@@ -361,10 +375,11 @@ const selectCamera = (cameraUniqueName: string) => {
             !useCameraSettingsStore().hasConnected
           "
           :items="pipelineTypesWrapper"
-          class="pt-0 pb-1"
+          class="pt-0 pb-0"
           @update:modelValue="showPipelineTypeChangeDialog = true"
         />
       </div>
+      <div class="min-w-9 shrink-0" />
     </div>
     <pv-dialog v-model="showPipelineCreationDialog" persistent width="500">
       <pv-card class="flex flex-col gap-3">

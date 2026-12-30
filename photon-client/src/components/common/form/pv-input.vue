@@ -55,11 +55,11 @@ const handleKeydown = ({ key }: KeyboardEvent) => {
 </script>
 <template>
   <div class="flex gap-2 sm:gap-3">
-    <div :class="labelWidthClass" class="flex items-center pt-3 pb-3 pl-0">
+    <div :class="labelWidthClass" class="flex shrink-0 items-center pt-3 pb-3 pl-0">
       <pv-tooltipped-label :tooltip="tooltip" :label="label" :target-id="inputId" />
     </div>
 
-    <div :class="inputWidthClass" class="flex items-center pt-3 pr-0 pb-3">
+    <div :class="inputWidthClass" class="flex min-w-0 items-center gap-2 pt-3 pr-0 pb-3">
       <pv-text-field
         :id="inputId"
         v-model="value"
@@ -69,10 +69,12 @@ const handleKeydown = ({ key }: KeyboardEvent) => {
         :error-message="errorMessage"
         :rules="rules"
         variant="outline"
+        class="min-w-0"
         :clearable="clearable"
         v-bind="$attrs"
         @keydown="handleKeydown"
       />
+      <slot name="append" />
     </div>
   </div>
 </template>
