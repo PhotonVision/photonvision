@@ -19,7 +19,6 @@ package org.photonvision.vision.processes;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import org.photonvision.common.configuration.CameraConfiguration;
@@ -265,7 +264,7 @@ public class PipelineManager implements AutoCloseable {
                         new ObjectDetectionPipeline(
                                 (ObjectDetectionPipelineSettings) desiredPipelineSettings);
             }
-            case Calib3d, DriverMode, FocusCamera -> {}
+            case Calibrate3d, DriverMode, FocusCamera -> {}
         }
     }
 
@@ -338,7 +337,7 @@ public class PipelineManager implements AutoCloseable {
                     case ColoredShape -> new ColoredShapePipelineSettings();
                     case AprilTag -> new AprilTagPipelineSettings();
                     case ObjectDetection -> new ObjectDetectionPipelineSettings();
-                    case Calib3d, DriverMode, FocusCamera -> {
+                    case Calibrate3d, DriverMode, FocusCamera -> {
                         logger.error("Got invalid pipeline type: " + type);
                         yield null;
                     }
@@ -450,24 +449,11 @@ public class PipelineManager implements AutoCloseable {
         return ret;
     }
 
-    public void changePipelineType(int newType) {
-        // Find the PipelineType proposed
-        // To do this we look at all the PipelineType entries and look for one with matching base
-        // indexes
-        PipelineType type =
-                Arrays.stream(PipelineType.values())
-                        .filter(it -> it.baseIndex == newType)
-                        .findAny()
-                        .orElse(null);
-        if (type == null) {
-            logger.error("Could not match type " + newType + " to a PipelineType!");
-            return;
-        }
-
-        if (type.baseIndex == getCurrentPipelineSettings().pipelineType.baseIndex) {
+    public void changePipelineType(PipelineType newType) {
+        if (newType == getCurrentPipelineSettings().pipelineType) {
             logger.debug(
                     "Not changing settings as "
-                            + type
+                            + newType
                             + " and "
                             + getCurrentPipelineSettings().pipelineType
                             + " are identical!");
@@ -485,7 +471,7 @@ public class PipelineManager implements AutoCloseable {
 
         var name = getCurrentPipelineSettings().pipelineNickname;
         // Dummy settings to copy common fields over
-        var newSettings = createSettingsForType(type, name);
+        var newSettings = createSettingsForType(newType, name);
 
         // Copy all fields from AdvancedPipelineSettings/its superclasses from old to new
         try {
@@ -497,8 +483,8 @@ public class PipelineManager implements AutoCloseable {
 
                 // Object detection doesn't support 3D mode, so we gotta make sure that gets
                 // turned off when we switch from a pipeline that had 3D mode enabled.
-                if ((newType == PipelineType.ObjectDetection.baseIndex
-                                || newType == PipelineType.ColoredShape.baseIndex)
+                if ((newType == PipelineType.ObjectDetection
+                                || newType == PipelineType.ColoredShape)
                         && field.getName().equals("solvePNPEnabled")) {
                     field.set(newSettings, false);
                     continue;
@@ -512,7 +498,7 @@ public class PipelineManager implements AutoCloseable {
             logger.error("Couldn't copy old settings", e);
         }
 
-        logger.info("Adding new pipe of type " + type + " at idx " + idx);
+        logger.info("Adding new pipe of type " + newType + " at idx " + idx);
 
         userPipelineSettings.set(idx, newSettings);
 

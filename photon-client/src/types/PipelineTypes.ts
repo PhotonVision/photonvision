@@ -2,15 +2,16 @@ import type { WebsocketNumberPair } from "@/types/WebsocketDataTypes";
 import type { ObjectDetectionModelProperties } from "@/types/SettingTypes";
 
 /**
- * The on-wire form of PipelineType.java (the enum is serialized with `ordinal()`)
+ * Pipeline types; negative indices are for specific features, nonnegative are user selectable
  */
 export enum PipelineType {
-  Calibration3d = 1,
-  DriverMode = 2,
-  Reflective = 3,
-  ColoredShape = 4,
-  AprilTag = 5,
-  ObjectDetection = 6
+  FocusCamera = -3,
+  Calibrate3d = -2,
+  DriverMode = -1,
+  Reflective = 0,
+  ColoredShape = 1,
+  AprilTag = 2,
+  ObjectDetection = 3
 }
 
 /**
@@ -362,7 +363,7 @@ export const DefaultObjectDetectionPipelineSettings: ObjectDetectionPipelineSett
 };
 
 export interface Calibration3dPipelineSettings extends PipelineSettings {
-  pipelineType: PipelineType.Calibration3d;
+  pipelineType: PipelineType.Calibrate3d;
   drawAllSnapshots: boolean;
   showExclusionZone: boolean;
   autoCalibrate: boolean;
@@ -371,7 +372,7 @@ export type ConfigurableCalibration3dPipelineSettings = Partial<Omit<Calibration
   ConfigurablePipelineSettings;
 export const DefaultCalibration3dPipelineSettings: Calibration3dPipelineSettings = {
   ...DefaultPipelineSettings,
-  pipelineType: PipelineType.Calibration3d,
+  pipelineType: PipelineType.Calibrate3d,
   cameraGain: 20,
   targetModel: TargetModel.InfiniteRechargeHighGoalOuter,
   ledMode: true,

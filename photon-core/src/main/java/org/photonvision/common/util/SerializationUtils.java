@@ -34,7 +34,7 @@ public final class SerializationUtils {
                     // if the field is not an enum, get it based on the current pipeline
                     ret.put(field.getName(), field.get(src));
                 } else {
-                    var ordinal = (Enum) field.get(src);
+                    var ordinal = (Enum<?>) field.get(src);
                     ret.put(field.getName(), ordinal.ordinal());
                 }
             } catch (IllegalArgumentException | IllegalAccessException e) {

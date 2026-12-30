@@ -155,7 +155,7 @@ public class DataSocketHandler {
                             // var name = (String) data.get("pipelineName");
                             var arr = (List<Object>) entryValue;
                             var name = (String) arr.get(0);
-                            var type = PipelineType.values()[((Long) arr.get(1)).intValue() + 3];
+                            var type = PipelineType.valueOf((String) arr.get(1));
 
                             dcService.publishEvent(
                                     new IncomingWebSocketEvent<>(
@@ -277,7 +277,7 @@ public class DataSocketHandler {
                                         new IncomingWebSocketEvent<>(
                                                 DataChangeDestination.DCD_ACTIVEMODULE,
                                                 "changePipelineType",
-                                                ((Long) entryValue).intValue(),
+                                                PipelineType.valueOf((String) entryValue),
                                                 message.cameraUniqueName,
                                                 context));
                     }

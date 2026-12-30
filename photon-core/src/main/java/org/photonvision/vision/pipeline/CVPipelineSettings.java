@@ -22,13 +22,13 @@ import java.util.Objects;
 import org.photonvision.vision.frame.FrameDivisor;
 import org.photonvision.vision.opencv.ImageRotationMode;
 
-@Json(typeProperty = "type")
+@Json(typeProperty = "pipelineType")
 @Json.SubTypes({
-    @Json.SubType(type = ColoredShapePipelineSettings.class),
-    @Json.SubType(type = ReflectivePipelineSettings.class),
-    @Json.SubType(type = DriverModePipelineSettings.class),
-    @Json.SubType(type = AprilTagPipelineSettings.class),
-    @Json.SubType(type = ObjectDetectionPipelineSettings.class)
+    @Json.SubType(type = ColoredShapePipelineSettings.class, name = "ColoredShape"),
+    @Json.SubType(type = ReflectivePipelineSettings.class, name = "Reflective"),
+    @Json.SubType(type = DriverModePipelineSettings.class, name = "DriverMode"),
+    @Json.SubType(type = AprilTagPipelineSettings.class, name = "AprilTag"),
+    @Json.SubType(type = ObjectDetectionPipelineSettings.class, name = "ObjectDetection")
 })
 public class CVPipelineSettings implements Cloneable {
     public int pipelineIndex = 0;
