@@ -67,7 +67,11 @@ class PhotonCameraSim:
         self.heartbeatCounter: int = 0
         self.nextNtEntryTime = wpilib.Timer.get_monotonic_timestamp()
         self.tagLayout = (
-            tagLayout if tagLayout is not None else get_field(FieldId.DEFAULT_FIELD)
+            tagLayout
+            if tagLayout is not None
+            # TODO (https://github.com/robotpy/mostrobotpy/issues/358)
+            # robotpy's type stubs omit the DEFAULT_FIELD alias, but it exists at runtime
+            else get_field(FieldId.DEFAULT_FIELD)  # type: ignore[attr-defined]
         )
 
         self.cam = camera

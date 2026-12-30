@@ -51,7 +51,7 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 public class AprilTagTest {
     @BeforeEach
@@ -243,7 +243,7 @@ public class AprilTagTest {
         int height = 480;
         int focalLength = 800;
         int markerSize = 81; // The first and last pixels span 80 px.
-        double tagDistance = Units.inchesToMeters(6.5) * focalLength / (markerSize - 1);
+        double tagDistance = UnitConversions.inchesToMeters(6.5) * focalLength / (markerSize - 1);
         double metersPerPixel = tagDistance / focalLength;
         int[] centerXs = {200, 440};
         int[] centerYs = {200, 280};

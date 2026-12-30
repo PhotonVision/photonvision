@@ -57,28 +57,30 @@ const drawTargets = async (targets: PhotonTarget[]) => {
     const geometry = new BoxGeometry(0.3 / 5, 0.2, 0.2);
     const material = new MeshNormalMaterial();
 
-    const quaternion = new Quaternion(target.pose.qx, target.pose.qy, target.pose.qz, target.pose.qw);
+    const position = target.pose.translation;
+    const rotation = target.pose.rotation.quaternion;
+    const quaternion = new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W);
 
     const cube = new Mesh(geometry, material);
-    cube.position.set(target.pose.x, target.pose.y, target.pose.z);
+    cube.position.set(position.x, position.y, position.z);
     cube.rotation.setFromQuaternion(quaternion);
     previousTargets.push(cube);
 
     let arrow = new ArrowHelper(new Vector3(1, 0, 0).normalize(), new Vector3(0, 0, 0), 1, 0xff0000, 0.1, 0.1);
     arrow.rotation.setFromQuaternion(quaternion);
     arrow.rotateZ(-Math.PI / 2);
-    arrow.position.set(target.pose.x, target.pose.y, target.pose.z);
+    arrow.position.set(position.x, position.y, position.z);
     previousTargets.push(arrow);
 
     arrow = new ArrowHelper(new Vector3(1, 0, 0).normalize(), new Vector3(0, 0, 0), 1, 0x00ff00, 0.1, 0.1);
     arrow.rotation.setFromQuaternion(quaternion);
-    arrow.position.set(target.pose.x, target.pose.y, target.pose.z);
+    arrow.position.set(position.x, position.y, position.z);
     previousTargets.push(arrow);
 
     arrow = new ArrowHelper(new Vector3(1, 0, 0).normalize(), new Vector3(0, 0, 0), 1, 0x0000ff, 0.1, 0.1);
     arrow.setRotationFromQuaternion(quaternion);
     arrow.rotateX(Math.PI / 2);
-    arrow.position.set(target.pose.x, target.pose.y, target.pose.z);
+    arrow.position.set(position.x, position.y, position.z);
     previousTargets.push(arrow);
   });
 
