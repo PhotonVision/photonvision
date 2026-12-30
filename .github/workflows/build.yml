@@ -214,8 +214,9 @@ jobs:
           path: photon-lib/build/generated/vendordeps/photonlib-*.json
 
   build-photonlib-host:
-    env:
-      MACOSX_DEPLOYMENT_TARGET: 15
+    # TODO: bring back mac
+    # env:
+    #   MACOSX_DEPLOYMENT_TARGET: 15
     strategy:
       fail-fast: false
       matrix:
@@ -226,8 +227,9 @@ jobs:
             artifact-name: WinArm64
             build-options: "-Ponlywindowsarm64"
             java-distribution: microsoft
-          - os: macos-26
-            artifact-name: macOS
+          # TODO: bring back mac
+          # - os: macos-26
+          #   artifact-name: macOS
 
     name: "Photonlib - Build Host - ${{ matrix.artifact-name }}"
     runs-on: ${{ matrix.os }}
@@ -374,21 +376,22 @@ jobs:
           name: photon-targeting_jar-${{ matrix.artifact-name }}
           path: photon-targeting/build/libs
 
-  build-package-macos:
-    needs: [build-offline-docs]
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            artifact-name: macOSArm
-            arch-override: macarm64
-
-    runs-on: ${{ matrix.os }}
-    name: "Build fat JAR - ${{ matrix.artifact-name }}"
-
-    steps: *build-package-steps
+  # TODO: bring back mac
+  # build-package-macos:
+  #   needs: [build-offline-docs]
+  #
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       include:
+  #         - os: macos-latest
+  #           artifact-name: macOSArm
+  #           arch-override: macarm64
+  #
+  #   runs-on: ${{ matrix.os }}
+  #   name: "Build fat JAR - ${{ matrix.artifact-name }}"
+  #
+  #   steps: *build-package-steps
 
   build-package-windows:
     needs: [build-offline-docs]
@@ -407,7 +410,11 @@ jobs:
     steps: *build-package-steps
 
   run-smoketest-native:
-    needs: [build-package-linux, build-package-macos, build-package-windows]
+    needs:
+      - build-package-linux
+      # TODO: bring back mac
+      # - build-package-macos
+      - build-package-windows
 
     strategy:
       fail-fast: false
@@ -418,8 +425,9 @@ jobs:
             extraOpts: -Djdk.lang.Process.launchMechanism=vfork
           - os: windows-latest
             artifact-name: photonvision-*-winx86-64.jar
-          - os: macos-latest
-            artifact-name: photonvision-*-macarm64.jar
+          # TODO: bring back mac
+          # - os: macos-latest
+          #   artifact-name: photonvision-*-macarm64.jar
           - os: ubuntu-26.04-arm
             artifact-name: photonvision-*-linuxarm64.jar
 
@@ -631,7 +639,15 @@ jobs:
 
   release:
     # Require smoketest-native so that if those fail, we don't release broken artifacts
-    needs: [build-photonlib-vendorjson, build-image, combine, build-package-linux, build-package-macos, build-package-windows, run-smoketest-native]
+    needs:
+      - build-photonlib-vendorjson
+      - build-image
+      - combine
+      - build-package-linux
+      # TODO: bring back mac
+      # - build-package-macos
+      - build-package-windows
+      - run-smoketest-native
     if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.repository == 'PhotonVision/photonvision'
     runs-on: ubuntu-26.04
     steps:
