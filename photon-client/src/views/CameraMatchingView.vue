@@ -20,6 +20,7 @@ import IconClose from "~icons/mdi/close";
 import IconInformationOutline from "~icons/mdi/information-outline";
 import IconVideoOffOutline from "~icons/mdi/video-off-outline";
 import IconUsb from "~icons/mdi/usb";
+import IconCancel from "~icons/mdi/cancel";
 import IconMinus from "~icons/mdi/minus";
 import IconPlus from "~icons/mdi/plus";
 import IconOpenInNew from "~icons/mdi/open-in-new";
@@ -191,8 +192,8 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
 
 <template>
   <div class="p-3">
-    <!-- Grid has equal height rows, cards have 20rem min width, fill space with as many cols as fit -->
-    <div class="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3">
+    <!-- Cards have 20rem min width, fill space with as many cols as fit -->
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3">
       <!-- Active modules -->
       <pv-card v-for="(module, index) in activeVisionModules" :key="`enabled-${module.uniqueName}`" :class="cardClass">
         <div
@@ -347,7 +348,8 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
       <!-- Unassigned cameras -->
       <pv-card v-for="(camera, index) in unmatchedCameras" :key="index" :class="cardClass">
         <div :class="previewClass">
-          <IconUsb class="size-10 text-[#c5c5c5]" aria-hidden="true" />
+          <IconCancel v-if="cameraCompletelyBroken(camera)" class="size-10 text-[#c5c5c5]" aria-hidden="true" />
+          <IconUsb v-else class="size-10 text-[#c5c5c5]" aria-hidden="true" />
         </div>
         <div class="text-sm">
           <div :class="infoRowClass">
@@ -385,7 +387,7 @@ const getMatchedDevice = (info: PVCameraInfo | undefined): PVCameraInfo => {
       </pv-card>
 
       <!-- Additional cameras info -->
-      <div class="text-pv-on-background flex flex-col items-center justify-center gap-2 p-4 text-center">
+      <div class="text-pv-on-background flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
         <IconPlus class="size-10" aria-hidden="true" />
         Additional plugged in cameras will display here
       </div>
