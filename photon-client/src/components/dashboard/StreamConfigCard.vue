@@ -65,7 +65,7 @@ const streamDisplayModel = computed<string[]>({
         : ''
     ]"
   >
-    <div class="flex flex-1 flex-col justify-center gap-12">
+    <div class="flex flex-1 flex-col justify-around gap-4">
       <div class="flex flex-wrap items-center text-sm">
         <div class="w-full">
           <p class="text-pv-on-surface pb-1">Processing Mode</p>
