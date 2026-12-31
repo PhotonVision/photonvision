@@ -13,14 +13,12 @@
     {
       "uuid": "19049c8a-7635-4aca-aa7d-1fdde2c10eed",
       "errorMessage": "You need to install the CameraServer vendordep from WPILib!",
-      "offlineFileName": "CameraServer.json",
-      "onlineUrl": ""
+      "offlineFileName": "CameraServer.json"
     },
     {
       "uuid": "3ac3403d-7f6b-4b5a-a09c-a49a2c32e5a3",
       "errorMessage": "You need to install the AprilTag vendordep from WPILib!",
-      "offlineFileName": "AprilTag.json",
-      "onlineUrl": ""
+      "offlineFileName": "AprilTag.json"
     }
   ],
   "jniDependencies": [
