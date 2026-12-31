@@ -29,8 +29,9 @@ jobs:
         include:
           - os: windows-latest
             artifact-name: Win64
-          - os: macos-14
-            artifact-name: macOS
+    # TODO: bring back mac
+    #     - os: macos-26
+    #       artifact-name: macOS
           - os: ubuntu-26.04
             artifact-name: Linux
 
