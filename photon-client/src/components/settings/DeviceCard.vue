@@ -299,107 +299,81 @@ watch(metricsHistorySnapshot, () => {
   <div class="mb-3 flex flex-wrap gap-3">
     <!-- Device control card -->
     <div class="flex-1">
-      <pv-card class="flex h-full flex-col justify-between">
-        <div class="flex justify-between pb-2 text-lg font-semibold">
-          <span>Device Control</span>
+      <pv-card class="flex h-full flex-col justify-between gap-4">
+        <div class="text-xl font-semibold">Device Control</div>
+        <pv-table>
+          <tbody>
+            <tr v-for="(item, itemIndex) in generalMetrics.concat(platformMetrics)" :key="itemIndex">
+              <td :key="itemIndex" class="text-gray-200">
+                {{ item.header }}
+              </td>
+              <td :key="itemIndex">
+                {{ item.value }}
+              </td>
+            </tr>
+          </tbody>
+        </pv-table>
+        <div class="flex gap-4">
+          <pv-button class="flex-1" variant="passive" :icon="IconEye" @click="useStateStore().showLogModal = true">
+            <span class="open-label">View Logs</span>
+          </pv-button>
+          <pv-button class="flex-1" variant="passive" :icon="IconDownload" @click="openExportLogsPrompt">
+            <span class="open-label">Download Logs</span>
+            <!-- Special hidden link that gets 'clicked' when the user exports journalctl logs -->
+            <a
+              ref="exportLogFile"
+              style="color: black; text-decoration: none; display: none"
+              :href="`http://${address}/api/utils/photonvision-journalctl.txt`"
+              download="photonvision-journalctl.txt"
+              target="_blank"
+            />
+          </pv-button>
         </div>
-        <div class="flex-0-0 pb-4">
-          <pv-table>
-            <tbody>
-              <tr v-for="(item, itemIndex) in generalMetrics.concat(platformMetrics)" :key="itemIndex">
-                <td :key="itemIndex" class="text-gray-200">
-                  {{ item.header }}
-                </td>
-                <td :key="itemIndex">
-                  {{ item.value }}
-                </td>
-              </tr>
-            </tbody>
-          </pv-table>
+        <div class="flex gap-4">
+          <pv-button class="flex-1" variant="passive" :icon="IconImport" @click="() => (showImportDialog = true)">
+            <span class="open-label">Import Settings</span>
+          </pv-button>
+          <pv-button class="flex-1" variant="passive" :icon="IconExport" @click="openExportSettingsPrompt">
+            <span class="open-label">Export Settings</span>
+          </pv-button>
         </div>
-        <div class="flex-0-0 pt-0 pb-4">
-          <div class="flex flex-wrap">
-            <div class="flex-1 pr-3">
-              <pv-button variant="passive" :icon="IconEye" block @click="useStateStore().showLogModal = true">
-                <span class="open-label">View Logs</span>
-              </pv-button>
-            </div>
-            <div class="flex-1 pl-3">
-              <pv-button variant="passive" :icon="IconDownload" block @click="openExportLogsPrompt">
-                <span class="open-label">Download Logs</span>
-
-                <!-- Special hidden link that gets 'clicked' when the user exports journalctl logs -->
-                <a
-                  ref="exportLogFile"
-                  style="color: black; text-decoration: none; display: none"
-                  :href="`http://${address}/api/utils/photonvision-journalctl.txt`"
-                  download="photonvision-journalctl.txt"
-                  target="_blank"
-                />
-              </pv-button>
-            </div>
-          </div>
+        <div class="flex flex-col gap-4 sm:flex-row">
+          <pv-button class="sm:flex-1" variant="primary" :icon="IconRestart" @click="restartProgram">
+            <span class="open-label">Restart Software</span>
+          </pv-button>
+          <pv-button class="sm:flex-1" variant="passive" :icon="IconUpload" @click="openOfflineUpdatePrompt">
+            <span class="open-label">Offline Update</span>
+          </pv-button>
+          <input
+            ref="offlineUpdate"
+            type="file"
+            accept=".jar"
+            style="display: none"
+            @change="handleOfflineUpdateRequest"
+          />
         </div>
-        <div class="flex-0-0 pt-0 pb-4">
-          <div class="flex flex-wrap">
-            <div class="flex-1 pr-3">
-              <pv-button variant="passive" :icon="IconImport" block @click="() => (showImportDialog = true)">
-                <span class="open-label">Import Settings</span>
-              </pv-button>
-            </div>
-            <div class="flex-1 pl-3">
-              <pv-button variant="passive" :icon="IconExport" block @click="openExportSettingsPrompt">
-                <span class="open-label">Export Settings</span>
-              </pv-button>
-            </div>
-          </div>
-        </div>
-        <div class="flex-0-0 pt-0 pb-4">
-          <div class="flex flex-wrap">
-            <div class="w-full pr-3 sm:w-1/2">
-              <pv-button variant="primary" :icon="IconRestart" block @click="restartProgram">
-                <span class="open-label">Restart Software</span>
-              </pv-button>
-            </div>
-            <div class="w-full pl-3 sm:w-1/2">
-              <pv-button variant="passive" :icon="IconUpload" block @click="openOfflineUpdatePrompt">
-                <span class="open-label">Offline Update</span>
-              </pv-button>
-              <input
-                ref="offlineUpdate"
-                type="file"
-                accept=".jar"
-                style="display: none"
-                @change="handleOfflineUpdateRequest"
-              />
-            </div>
-          </div>
-        </div>
-        <div class="flex-0-0 pt-0">
-          <div class="flex flex-wrap">
-            <div class="w-full pr-3 sm:w-1/2">
-              <pv-button variant="primary" :icon="IconRestartAlert" block @click="restartDevice">
-                <span class="open-label">Reboot Device</span>
-              </pv-button>
-            </div>
-            <div class="w-full pl-3 sm:w-1/2">
-              <pv-button variant="danger" :icon="IconTrashCanOutline" block @click="() => (showFactoryReset = true)">
-                <span class="open-icon"> Factory Reset </span>
-              </pv-button>
-            </div>
-          </div>
+        <div class="flex flex-col gap-4 sm:flex-row">
+          <pv-button class="sm:flex-1" variant="primary" :icon="IconRestartAlert" @click="restartDevice">
+            <span class="open-label">Reboot Device</span>
+          </pv-button>
+          <pv-button
+            class="sm:flex-1"
+            variant="danger"
+            :icon="IconTrashCanOutline"
+            @click="() => (showFactoryReset = true)"
+          >
+            <span class="open-icon"> Factory Reset </span>
+          </pv-button>
         </div>
       </pv-card>
     </div>
 
     <!-- Device metrics card -->
     <div class="flex-1">
-      <pv-card class="flex h-full flex-col">
-        <div class="flex justify-between pb-2 text-lg font-semibold">
-          <span>Device Metrics</span>
-        </div>
-        <div class="flex grow flex-col">
-          <div class="flex justify-between pb-2">
+      <pv-card class="flex h-full flex-col gap-4">
+        <div class="text-xl font-semibold">Device Metrics</div>
+        <div class="flex grow flex-col gap-2">
+          <div class="flex justify-between">
             <span>CPU Usage</span>
             <span class="font-semibold">{{ Math.round(cpuUsageData.at(-1)?.value ?? 0) }}%</span>
           </div>
@@ -409,8 +383,8 @@ watch(metricsHistorySnapshot, () => {
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
-        <div class="flex grow flex-col">
-          <div class="flex justify-between pt-4 pb-2">
+        <div class="flex grow flex-col gap-2">
+          <div class="flex justify-between">
             <span>CPU Memory Usage</span>
             <span class="font-semibold">{{ Math.round(cpuMemoryUsageData.at(-1)?.value ?? 0) }}%</span>
           </div>
@@ -420,8 +394,8 @@ watch(metricsHistorySnapshot, () => {
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
-        <div class="flex grow flex-col">
-          <div class="flex justify-between pt-4 pb-2">
+        <div class="flex grow flex-col gap-2">
+          <div class="flex justify-between">
             <span>CPU Temperature</span>
             <span class="font-semibold"
               >{{ cpuTempData.at(-1)?.value === -1 ? "--- " : Math.round(cpuTempData.at(-1)?.value ?? 0) }}°C</span
@@ -433,8 +407,8 @@ watch(metricsHistorySnapshot, () => {
             <template #fallback> Loading... </template>
           </Suspense>
         </div>
-        <div class="flex grow flex-col">
-          <div class="flex justify-between pt-4 pb-2">
+        <div class="flex grow flex-col gap-2">
+          <div class="flex justify-between">
             <pv-tooltipped-label
               label="Network Usage"
               :icon="IconInformation"
@@ -485,7 +459,7 @@ watch(metricsHistorySnapshot, () => {
       <div class="pb-0 text-lg font-semibold">Import Settings</div>
       <div>
         Upload and apply previously saved or exported PhotonVision settings to this device
-        <div class="pt-4">
+        <div class="flex flex-col gap-4 pt-4">
           <pv-select
             v-model="importType"
             label="Type"
@@ -502,7 +476,6 @@ watch(metricsHistorySnapshot, () => {
           />
           <pv-file-input
             v-model="importFile"
-            class="pb-5"
             label="File"
             :disabled="importType === undefined"
             :error-message="importType === undefined ? 'Settings type not selected' : ''"
