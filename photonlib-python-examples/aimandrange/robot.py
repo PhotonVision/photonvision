@@ -43,18 +43,18 @@ class MyRobot(wpilib.TimedRobot):
         """Robot initialization function"""
         super().__init__()
 
-        self.controller = wpilib.NiDsXboxController(0)
+        self.controller = wpilib.XboxController(0)
         self.swerve = drivetrain.Drivetrain()
         self.cam = PhotonCamera("YOUR CAMERA NAME")
 
-    def robotPeriodic(self) -> None:
+    def robot_periodic(self) -> None:
         self.swerve.updateOdometry()
         self.swerve.log()
 
-    def teleopPeriodic(self) -> None:
-        xSpeed = -1.0 * self.controller.getLeftY() * drivetrain.kMaxSpeed
-        ySpeed = -1.0 * self.controller.getLeftX() * drivetrain.kMaxSpeed
-        rot = -1.0 * self.controller.getRightX() * drivetrain.kMaxAngularSpeed
+    def teleop_periodic(self) -> None:
+        xSpeed = -1.0 * self.controller.get_left_y() * drivetrain.kMaxSpeed
+        ySpeed = -1.0 * self.controller.get_left_x() * drivetrain.kMaxSpeed
+        rot = -1.0 * self.controller.get_right_x() * drivetrain.kMaxAngularSpeed
 
         # Get information from the camera
         targetYaw = 0.0
@@ -73,7 +73,7 @@ class MyRobot(wpilib.TimedRobot):
                     angleDelta = math.radians(CAM_MOUNT_PITCH_deg - target.getPitch())
                     targetRange = heightDelta / math.tan(angleDelta)
 
-        if self.controller.getAButton() and targetVisible:
+        if self.controller.get_a_button() and targetVisible:
             # Driver wants auto-alignment to tag 7
             # And, tag 7 is in sight, so we can turn toward it.
             # Override the driver's turn and x-vel command with
@@ -90,8 +90,8 @@ class MyRobot(wpilib.TimedRobot):
                 * drivetrain.kMaxSpeed
             )
 
-        self.swerve.drive(xSpeed, ySpeed, rot, True, self.getPeriod())
+        self.swerve.drive(xSpeed, ySpeed, rot, True, self.get_period())
 
-    def simulationPeriodic(self) -> None:
+    def simulation_periodic(self) -> None:
         self.swerve.simulationPeriodic()
-        return super().simulationPeriodic()
+        return super().simulation_periodic()

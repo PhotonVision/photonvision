@@ -128,7 +128,7 @@ const themeTokens: ReadonlySet<string> = new Set(themeColorTokens);
  * Usage:
  *   const { solid, translucent, border } = useThemeColor(() => props.color);
  *
- * Shared across pv-alert, pv-chip, pv-progress and any future component that
+ * Shared across pv-alert, pv-chip, pv-progress, pv-status-light and any future component that
  * accepts a `color` prop that can be either a theme token or a raw value.
  */
 export function useThemeColor(

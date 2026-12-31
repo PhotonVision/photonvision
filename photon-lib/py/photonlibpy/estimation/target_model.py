@@ -10,7 +10,7 @@ from . import RotTrlTransform3d
 class TargetModel:
     """Describes the 3d model of a target."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Default constructor for initialising internal class members. DO NOT USE THIS!!! USE THE createPlanar,
         createCuboid, createSpheroid or create Arbitrary
         """

@@ -133,8 +133,13 @@ export const axiosPost = async (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.response) {
+      let message = "The backend is unable to fulfill the request to " + description + ".";
+      // The backend usually says what went wrong in a plain text body
+      if (typeof error.response.data === "string" && error.response.data) {
+        message += " " + error.response.data;
+      }
       useStateStore().showSnackbarMessage({
-        message: "The backend is unable to fulfill the request to " + description + ".",
+        message: message,
         color: "error"
       });
     } else if (error.request) {

@@ -28,7 +28,7 @@ class SimCameraProperties:
     network latency and the latency reported will always be perfect.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Default constructor which is the same as {@link #PERFECT_90DEG}"""
         self.resWidth: int = -1
         self.resHeight: int = -1

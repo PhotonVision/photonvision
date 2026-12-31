@@ -28,6 +28,8 @@ import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.DataChangeService;
 import org.photonvision.common.dataflow.events.OutgoingUIEvent;
 import org.photonvision.common.dataflow.websocket.UIPhotonConfiguration;
+import org.photonvision.common.hardware.HardwareManager;
+import org.photonvision.common.hardware.PhotonStatus;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.vision.camera.QuirkyCamera;
@@ -54,6 +56,7 @@ public class VisionRunner implements AutoCloseable {
     private final Consumer<CVPipelineResult> pipelineResultConsumer;
     private final VisionModuleChangeSubscriber changeSubscriber;
     private final List<Runnable> runnableList = new ArrayList<Runnable>();
+    private final String cameraUniqueName;
     private final QuirkyCamera cameraQuirks;
     private final Supplier<Integer> fpsLimitSupplier;
     private final Supplier<Boolean> enabledSupplier;
@@ -77,6 +80,7 @@ public class VisionRunner implements AutoCloseable {
             FrameProvider frameSupplier,
             Supplier<CVPipeline> pipelineSupplier,
             Consumer<CVPipelineResult> pipelineResultConsumer,
+            String cameraUniqueName,
             QuirkyCamera cameraQuirks,
             VisionModuleChangeSubscriber changeSubscriber,
             Supplier<Integer> fpsLimitSupplier,
@@ -84,6 +88,7 @@ public class VisionRunner implements AutoCloseable {
         this.frameSupplier = frameSupplier;
         this.pipelineSupplier = pipelineSupplier;
         this.pipelineResultConsumer = pipelineResultConsumer;
+        this.cameraUniqueName = cameraUniqueName;
         this.cameraQuirks = cameraQuirks;
         this.changeSubscriber = changeSubscriber;
         this.fpsLimitSupplier = fpsLimitSupplier;
@@ -282,9 +287,12 @@ public class VisionRunner implements AutoCloseable {
                         logger.error("Exception on loop " + loopCount, ex);
                         pipelineResult.release();
                     }
+                    HardwareManager.getInstance().clearError(cameraUniqueName + " Pipeline");
                 } catch (Exception ex) {
                     logger.error("Pipeline exception on loop " + loopCount, ex);
                     frame.release();
+                    HardwareManager.getInstance()
+                            .setError(cameraUniqueName + " Pipeline", PhotonStatus.PIPELINE_ERROR);
                 }
                 loopCount++;
             }
