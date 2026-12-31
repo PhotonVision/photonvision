@@ -65,7 +65,7 @@ const interactiveCols = computed(() =>
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <pv-select
       v-model="useCameraSettingsStore().currentPipelineSettings.contourTargetOrientation"
       label="Target Orientation"
