@@ -58,8 +58,8 @@ const resetCurrentBuffer = () => {
 </script>
 
 <template>
-  <div>
-    <div class="flex flex-wrap pb-4">
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap">
       <div
         class="target-table-wrapper"
         :style="{
@@ -214,9 +214,9 @@ const resetCurrentBuffer = () => {
         useCameraSettingsStore().isCurrentVideoFormatCalibrated &&
         useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled
       "
-      class="w-full pr-3 pl-3"
+      class="flex w-full flex-col gap-4"
     >
-      <div class="text-pv-on-surface flex flex-wrap pb-4">
+      <div class="text-pv-on-surface flex flex-wrap">
         <div class="m-0 p-0 pb-4" style="font-size: 16px">Multi-tag pose, field-to-camera</div>
         <pv-table>
           <template #default>
@@ -291,12 +291,11 @@ const resetCurrentBuffer = () => {
           </template>
         </pv-table>
       </div>
-      <div class="text-pv-on-surface flex flex-col pb-4">
-        <div class="m-0 p-0 pr-4 pb-4 text-sm">
+      <div class="text-pv-on-surface flex flex-col gap-4">
+        <div class="text-base">
           Multi-tag pose standard deviation over the last
           {{ useStateStore().currentMultitagBuffer?.length || "NaN" }}/100 samples
         </div>
-        <pv-button variant="primary" class="mt-1 mb-4 w-fit" @click="resetCurrentBuffer">Reset Samples</pv-button>
         <pv-table>
           <template #default>
             <thead>
@@ -372,6 +371,7 @@ const resetCurrentBuffer = () => {
             </tbody>
           </template>
         </pv-table>
+        <pv-button variant="primary" class="w-fit" @click="resetCurrentBuffer">Reset Samples</pv-button>
       </div>
     </div>
   </div>
