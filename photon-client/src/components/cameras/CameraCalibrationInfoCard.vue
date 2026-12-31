@@ -216,7 +216,7 @@ const tabItems: TabItem[] = [
     <div>
       <div class="flex flex-wrap justify-between">
         <div class="w-full flex-1 p-0">
-          <div class="text-base font-semibold text-xl">Calibration Details</div>
+          <div class="text-xl font-semibold">Calibration Details</div>
         </div>
         <div v-if="!isCalibrating" class="mr-2 flex items-center">
           <pv-button variant="passive" :icon="IconImport" block @click="openUploadPhotonCalibJsonPrompt"
