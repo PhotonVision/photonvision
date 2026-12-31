@@ -17,7 +17,10 @@
 
 package org.photonvision.vision.pipeline;
 
+import io.avaje.jsonb.Json;
+
 @SuppressWarnings("rawtypes")
+@Json
 public enum PipelineType {
     FocusCamera(-3, FocusPipeline.class),
     Calibrate3d(-2, Calibrate3dPipeline.class),
