@@ -176,7 +176,7 @@ if (import.meta.hot) {
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col">
+  <div class="flex h-full w-full flex-col gap-4">
     <div v-if="props.title" class="flex flex-wrap items-center py-2">
       <div class="flex-1 pl-0 text-base font-semibold">
         {{ props.title }}
@@ -185,7 +185,7 @@ if (import.meta.hot) {
     <div ref="containerRef" class="min-h-0 flex-1">
       <canvas ref="canvasRef" class="h-auto max-w-full rounded-xl border border-white/10" />
     </div>
-    <div class="flex w-full gap-2 pt-2">
+    <div class="flex w-full gap-3">
       <div class="flex w-full items-center">
         <pv-button variant="primary" block @click="resetCamFirstPerson"> First Person </pv-button>
       </div>
