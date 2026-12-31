@@ -201,7 +201,7 @@ const activeItemClass = "bg-white/5 text-pv-on-background font-semibold";
           class="shrink-0"
         />
         <div
-          class="leading-snug transition-opacity duration-200"
+          class="text-end leading-snug transition-opacity duration-200"
           :class="renderCompact ? 'absolute h-0 w-0 overflow-hidden opacity-0' : 'opacity-100'"
         >
           {{ useStateStore().backendConnected ? "Backend connected" : "Trying to connect to backend..." }}

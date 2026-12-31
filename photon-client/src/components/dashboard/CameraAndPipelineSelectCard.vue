@@ -381,7 +381,7 @@ const selectCamera = (cameraUniqueName: string) => {
       </div>
       <div class="min-w-9 shrink-0" />
     </div>
-    <pv-dialog v-model="showPipelineCreationDialog" persistent width="500">
+    <pv-dialog v-model="showPipelineCreationDialog" width="500">
       <pv-card class="flex flex-col gap-3">
         <div class="text-lg font-semibold">Create New Pipeline</div>
         <div class="pt-0 pb-0">
@@ -420,7 +420,7 @@ const selectCamera = (cameraUniqueName: string) => {
       description="Are you sure you want to delete the current pipeline? This action cannot be undone."
       :on-confirm="confirmDeleteCurrentPipeline"
     />
-    <pv-dialog v-model="showPipelineTypeChangeDialog" persistent width="600">
+    <pv-dialog v-model="showPipelineTypeChangeDialog" width="600" @update:modelValue="cancelChangePipelineType">
       <pv-card class="flex flex-col gap-3">
         <div class="text-lg font-semibold">Change Pipeline Type</div>
         <div>
