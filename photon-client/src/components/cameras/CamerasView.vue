@@ -77,7 +77,7 @@ const streamToggleModel = computed<string[]>({
     id="camera-settings-camera-view-card"
     class="bg-pv-surface text-pv-on-surface rounded-xl shadow-lg shadow-black/10 min-[960px]:sticky min-[960px]:top-3"
   >
-    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 p-4 pt-2">
       <span class="mr-1 text-xl font-semibold whitespace-nowrap">Cameras</span>
       <span
         v-if="useCameraSettingsStore().currentCameraSettings.isConnected"
@@ -107,7 +107,7 @@ const streamToggleModel = computed<string[]>({
         />
       </div>
     </div>
-    <div class="flex flex-col items-center justify-center gap-3 px-5 pb-5">
+    <div class="flex flex-col items-center justify-center gap-3 px-4 pb-4">
       <div v-if="value.includes(0)" class="flex w-full flex-1 justify-center">
         <photon-camera-stream
           id="input-camera-stream"
@@ -125,7 +125,7 @@ const streamToggleModel = computed<string[]>({
         />
       </div>
     </div>
-    <div class="px-5 pt-0 pb-5">
+    <div class="px-4 pt-0 pb-4">
       <pv-toggle-group
         v-model="streamToggleModel"
         :items="streamToggleItems"
