@@ -40,7 +40,7 @@ const performanceRecommendation = computed<string>(() => {
 
 <template>
   <pv-card class="flex h-full flex-col">
-    <div class="flex items-center justify-between gap-3 pb-2">
+    <div class="flex items-center justify-between gap-3">
       <span class="text-lg font-semibold">Cameras</span>
       <pv-chip
         v-if="useCameraSettingsStore().currentCameraSettings.isConnected"
@@ -60,11 +60,10 @@ const performanceRecommendation = computed<string>(() => {
         v-model="driverMode"
         :disabled="useCameraSettingsStore().isCalibrationMode || useCameraSettingsStore().pipelineNames.length === 0"
         label="Driver Mode"
-        class="py-0!"
       />
     </div>
-    <hr class="w-full border-t border-white/10" />
-    <div class="stream-viewer-container flex flex-1 flex-wrap items-center justify-between gap-2 p-2">
+    <hr class="w-full border-t border-white/10 my-3" />
+    <div class="stream-viewer-container flex flex-1 flex-wrap items-center justify-between gap-2">
       <div v-if="value?.includes(0)" class="stream-view flex h-full flex-1 items-center justify-center">
         <photon-camera-stream
           id="input-camera-stream"
