@@ -20,7 +20,7 @@ const interactiveCols = computed(() =>
 </script>
 
 <template>
-  <div v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag">
+  <div v-if="currentPipelineSettings.pipelineType === PipelineType.AprilTag" class="flex flex-col gap-4">
     <pv-select
       :model-value="algorithm"
       label="Algorithm"

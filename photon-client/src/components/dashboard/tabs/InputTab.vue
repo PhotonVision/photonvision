@@ -76,7 +76,7 @@ const interactiveCols = computed(() =>
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <pv-switch
       v-model="useCameraSettingsStore().currentPipelineSettings.cameraAutoExposure"
       label="Auto Exposure"
