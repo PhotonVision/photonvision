@@ -80,11 +80,11 @@ document.addEventListener("keydown", (e) => {
 
 <template>
   <pv-dialog v-model="useStateStore().showLogModal" :width="1500">
-    <pv-card class="dialog-container">
+    <pv-card class="dialog-container flex flex-col gap-3">
       <!-- Logs header -->
-      <div class="flex flex-wrap pb-3">
+      <div class="flex flex-wrap">
         <div class="w-1/3">
-          <div class="text-lg font-semibold">Program Logs</div>
+          <div class="text-xl font-semibold">Program Logs</div>
         </div>
         <div class="flex-1 self-center pl-3 text-right">
           <pv-button variant="text" size="sm" :icon="IconDownload" @click="handleLogExport">
@@ -108,63 +108,57 @@ document.addEventListener("keydown", (e) => {
         </div>
       </div>
 
-      <hr class="w-full border-t border-white/10" />
+      <hr class="w-full border-t border-white/20" />
 
-      <div class="dialog-data">
-        <!-- Log view options -->
-        <div class="flex flex-wrap justify-between pt-4 md:pt-0">
-          <div class="flex flex-1 items-center justify-start gap-4 pr-3">
-            <pv-input
-              v-model="searchQuery"
-              clearable
-              hide-details
-              :prepend-icon="IconMagnify"
-              label="Search"
-              :input-cols="9"
-            />
-            <pv-input
-              v-model="timeInput"
-              label="Minimum Time"
-              type="time"
-              step="1"
-              class="text-pv-on-surface pl-3"
-              :clearable="true"
-              :input-cols="7"
-            />
-          </div>
-          <div class="flex gap-1">
-            <div v-for="level in [0, 1, 2, 3]" :key="level" class="flex flex-1 items-center justify-center pr-1">
-              <div class="flex basis-[min-content] items-center pt-0 pb-0">
-                <pv-switch
-                  v-model="selectedLogLevels[level]"
-                  class="pl-2"
-                  :label="getLogLevelFromIndex(level)"
-                ></pv-switch>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Log entry list display -->
-        <div class="log-display">
-          <div
-            v-if="!logs.length"
-            class="flex h-full items-center justify-center text-center"
-            style="font-size: 18px; font-weight: 150"
-          >
-            No available logs
-          </div>
-          <virtual-list
-            v-else
-            ref="logList"
-            style="height: 100%; overflow-y: auto"
-            data-key="index"
-            :data-sources="logs"
-            :data-component="LogEntry"
-            :estimate-size="35"
-            :keeps="logKeeps"
+      <!-- Log view options -->
+      <div class="flex flex-wrap items-center gap-4">
+        <pv-input
+          v-model="searchQuery"
+          clearable
+          hide-details
+          :prepend-icon="IconMagnify"
+          label="Search"
+          class="grow basis-64"
+          :input-cols="12"
+        />
+        <pv-input
+          v-model="timeInput"
+          label="Minimum Time"
+          type="time"
+          step="1"
+          class="text-pv-on-surface"
+          :clearable="true"
+          :input-cols="12"
+        />
+        <div class="flex gap-4">
+          <pv-switch
+            v-for="level in [0, 1, 2, 3]"
+            :key="level"
+            v-model="selectedLogLevels[level]"
+            :label="getLogLevelFromIndex(level)"
           />
         </div>
+      </div>
+
+      <!-- Log entry list display -->
+      <div class="log-display min-h-0 flex-1">
+        <div
+          v-if="!logs.length"
+          class="flex h-full items-center justify-center text-center"
+          style="font-size: 18px; font-weight: 150"
+        >
+          No available logs
+        </div>
+        <virtual-list
+          v-else
+          ref="logList"
+          style="height: 100%; overflow-y: auto"
+          data-key="index"
+          :data-sources="logs"
+          :data-component="LogEntry"
+          :estimate-size="35"
+          :keeps="logKeeps"
+        />
       </div>
     </pv-card>
   </pv-dialog>
@@ -176,24 +170,10 @@ document.addEventListener("keydown", (e) => {
   min-height: 300px !important;
 }
 
-.dialog-data {
-  /* Dialog size - dialog padding - header - divider */
-  height: calc(max(90vh, 300px) - 48px - 48px - 1px);
-}
-
 .log-display {
-  /* Dialog data size - options */
-  height: calc(100% - 56px);
   padding: 10px;
   background-color: var(--color-pv-logs-background) !important;
   border-radius: 5px;
-}
-
-@media only screen and (max-width: 960px) {
-  .log-display {
-    /* Dialog data size - options */
-    height: calc(100% - 118px);
-  }
 }
 
 @media only screen and (max-width: 700px) {
