@@ -35,6 +35,14 @@ public class VisionModuleManager implements AutoCloseable {
         return visionModules;
     }
 
+    public synchronized void broadcastCalibrationState() {
+        for (var module : visionModules) {
+            if (module.pipelineManager.getCurrentPipelineIndex() == PipelineManager.CAL_3D_INDEX) {
+                module.pipelineManager.calibration3dPipeline.broadcastState();
+            }
+        }
+    }
+
     public VisionModule getModule(String uniqueName) {
         for (var module : visionModules) {
             if (module.getStateAsCameraConfig().uniqueName.equals(uniqueName)) return module;
