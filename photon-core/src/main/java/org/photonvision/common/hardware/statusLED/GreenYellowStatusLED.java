@@ -59,7 +59,10 @@ public class GreenYellowStatusLED implements StatusLED {
     protected PhotonStatus status = PhotonStatus.GENERIC_ERROR;
 
     public GreenYellowStatusLED(
-            NativeDeviceFactoryInterface deviceFactory, int greenPin, int yellowPin, boolean activeHigh) {
+            NativeDeviceFactoryInterface deviceFactory,
+            int greenPin,
+            int yellowPin,
+            boolean activeHigh) {
         // Outputs are active-low for a common-anode RGB LED
         greenLED = new LED(deviceFactory, greenPin, activeHigh, false);
         yellowLED = new LED(deviceFactory, yellowPin, activeHigh, false);
@@ -95,7 +98,11 @@ public class GreenYellowStatusLED implements StatusLED {
             case NT_DISCONNECTED_TARGETS_MISSING ->
                     // Green slow, yellow slow
                     setLEDs(slowBlink, slowBlink);
-            case GENERIC_ERROR ->
+            case CAMERA_DISCONNECTED,
+                    CAMERA_MISMATCH,
+                    NETWORK_CONFLICT,
+                    PIPELINE_ERROR,
+                    GENERIC_ERROR ->
                     // Extra slow alternating blink
                     setLEDs(errorBlink, !errorBlink);
         }
@@ -105,7 +112,7 @@ public class GreenYellowStatusLED implements StatusLED {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() {
         greenLED.close();
         yellowLED.close();
     }

@@ -26,6 +26,7 @@
 import math
 
 import swervemodule
+import telemetry
 import wpilib
 import wpilib.simulation
 import wpimath
@@ -51,7 +52,6 @@ class Drivetrain:
         self.backRight = swervemodule.SwerveModule(7, 8, 12, 13, 14, 15, 4)
 
         self.debugField = wpilib.Field2d()
-        wpilib.SmartDashboard.putData("Drivetrain Debug", self.debugField)
 
         self.gyro = wpilib.OnboardIMU(wpilib.OnboardIMU.MountOrientation.FLAT)
         self.simGyro = wpilib.simulation.OnboardIMUSim()
@@ -66,7 +66,7 @@ class Drivetrain:
 
         self.odometry = wpimath.SwerveDrive4Odometry(
             self.kinematics,
-            self.gyro.getRotation2d(),
+            self.gyro.get_rotation2d(),
             (
                 self.frontLeft.getPosition(),
                 self.frontRight.getPosition(),
@@ -77,7 +77,7 @@ class Drivetrain:
 
         self.targetChassisVelocities = wpimath.ChassisVelocities()
 
-        self.gyro.resetYaw()
+        self.gyro.reset_yaw()
 
     def drive(
         self,
@@ -97,27 +97,27 @@ class Drivetrain:
         """
         chassisVelocities = wpimath.ChassisVelocities(xSpeed, ySpeed, rot)
         if fieldRelative:
-            chassisVelocities = chassisVelocities.toRobotRelative(
-                self.gyro.getRotation2d()
+            chassisVelocities = chassisVelocities.to_robot_relative(
+                self.gyro.get_rotation2d()
             )
 
         chassisVelocities = chassisVelocities.discretize(periodSeconds)
-        swerveModuleStates = self.kinematics.desaturateWheelVelocities(
-            self.kinematics.toSwerveModuleVelocities(chassisVelocities), kMaxSpeed
+        swerveModuleStates = self.kinematics.desaturate_wheel_velocities(
+            self.kinematics.to_swerve_module_velocities(chassisVelocities), kMaxSpeed
         )
         self.frontLeft.setDesiredVelocity(swerveModuleStates[0])
         self.frontRight.setDesiredVelocity(swerveModuleStates[1])
         self.backLeft.setDesiredVelocity(swerveModuleStates[2])
         self.backRight.setDesiredVelocity(swerveModuleStates[3])
 
-        self.targetChassisVelocities = self.kinematics.toChassisVelocities(
+        self.targetChassisVelocities = self.kinematics.to_chassis_velocities(
             swerveModuleStates
         )
 
     def updateOdometry(self) -> None:
         """Updates the field relative position of the robot."""
         self.odometry.update(
-            self.gyro.getRotation2d(),
+            self.gyro.get_rotation2d(),
             (
                 self.frontLeft.getPosition(),
                 self.frontRight.getPosition(),
@@ -142,7 +142,7 @@ class Drivetrain:
         )
 
     def getModulePoses(self) -> list[wpimath.Pose2d]:
-        p = self.odometry.getPose()
+        p = self.odometry.get_pose()
         flTrans = wpimath.Transform2d(
             self.frontLeftLocation, self.frontLeft.getAbsoluteHeading()
         )
@@ -156,37 +156,31 @@ class Drivetrain:
             self.backRightLocation, self.backRight.getAbsoluteHeading()
         )
         return [
-            p.transformBy(flTrans),
-            p.transformBy(frTrans),
-            p.transformBy(blTrans),
-            p.transformBy(brTrans),
+            p.transform_by(flTrans),
+            p.transform_by(frTrans),
+            p.transform_by(blTrans),
+            p.transform_by(brTrans),
         ]
 
     def getChassisVelocities(self) -> wpimath.ChassisVelocities:
-        return self.kinematics.toChassisVelocities(self.getModuleVelocities())
+        return self.kinematics.to_chassis_velocities(self.getModuleVelocities())
 
     def log(self):
         table = "Drive/"
 
-        pose = self.odometry.getPose()
-        wpilib.SmartDashboard.putNumber(table + "X", pose.X())
-        wpilib.SmartDashboard.putNumber(table + "Y", pose.Y())
-        wpilib.SmartDashboard.putNumber(table + "Heading", pose.rotation().degrees())
+        pose = self.odometry.get_pose()
+        telemetry.log(table + "X", pose.x)
+        telemetry.log(table + "Y", pose.y)
+        telemetry.log(table + "Heading", pose.rotation().degrees())
 
         chassisSpeeds = self.getChassisVelocities()
-        wpilib.SmartDashboard.putNumber(table + "VX", chassisSpeeds.vx)
-        wpilib.SmartDashboard.putNumber(table + "VY", chassisSpeeds.vy)
-        wpilib.SmartDashboard.putNumber(
-            table + "Omega Degrees", chassisSpeeds.omega_dps
-        )
+        telemetry.log(table + "VX", chassisSpeeds.vx)
+        telemetry.log(table + "VY", chassisSpeeds.vy)
+        telemetry.log(table + "Omega Degrees", chassisSpeeds.omega_dps)
 
-        wpilib.SmartDashboard.putNumber(
-            table + "Target VX", self.targetChassisVelocities.vx
-        )
-        wpilib.SmartDashboard.putNumber(
-            table + "Target VY", self.targetChassisVelocities.vy
-        )
-        wpilib.SmartDashboard.putNumber(
+        telemetry.log(table + "Target VX", self.targetChassisVelocities.vx)
+        telemetry.log(table + "Target VY", self.targetChassisVelocities.vy)
+        telemetry.log(
             table + "Target Omega Degrees", self.targetChassisVelocities.omega_dps
         )
 
@@ -195,15 +189,16 @@ class Drivetrain:
         self.backLeft.log()
         self.backRight.log()
 
-        self.debugField.getRobotObject().setPose(self.odometry.getPose())
-        self.debugField.getObject("SwerveModules").setPoses(self.getModulePoses())
+        self.debugField.get_robot_object().set_pose(self.odometry.get_pose())
+        self.debugField.get_object("SwerveModules").set_poses(self.getModulePoses())
+        telemetry.log("Drivetrain Debug", self.debugField)
 
     def simulationPeriodic(self):
         self.frontLeft.simulationPeriodic()
         self.frontRight.simulationPeriodic()
         self.backLeft.simulationPeriodic()
         self.backRight.simulationPeriodic()
-        rate = -1.0 * self.getChassisVelocities().omega_dps
-        self.simGyro.setGyroRateZ(rate)
+        rate = self.getChassisVelocities().omega
+        self.simGyro.set_gyro_rate_z(rate)
         self._yaw += rate * 0.02
-        self.simGyro.setYaw(math.radians(self._yaw))
+        self.simGyro.set_yaw(self._yaw)

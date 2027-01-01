@@ -36,7 +36,7 @@ import org.photonvision.vision.pipeline.result.CVPipelineResult;
 import org.photonvision.vision.target.TrackedTarget;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 public class TestUtils {
     @SuppressWarnings("unused")
@@ -164,8 +164,8 @@ public class TestUtils {
 
         Translation2d getPose() {
             var names = this.toString().substring(1).split("_");
-            var x = Units.inchesToMeters(Integer.parseInt(names[0]));
-            var y = Units.inchesToMeters(Integer.parseInt(names[1]));
+            var x = UnitConversions.inchesToMeters(Integer.parseInt(names[0]));
+            var y = UnitConversions.inchesToMeters(Integer.parseInt(names[1]));
             return new Translation2d(x, y);
         }
 
@@ -176,8 +176,8 @@ public class TestUtils {
     }
 
     public enum WPI2022Image {
-        kTerminal12ft6in(Units.feetToMeters(12.5)),
-        kTerminal22ft6in(Units.feetToMeters(22.5));
+        kTerminal12ft6in(UnitConversions.feetToMeters(12.5)),
+        kTerminal22ft6in(UnitConversions.feetToMeters(22.5));
 
         public static final double FOV = 68.5;
 
@@ -256,8 +256,8 @@ public class TestUtils {
     public static Path getResourcesFolderPath(boolean testMode) {
         System.out.println("CWD: " + Path.of("").toAbsolutePath());
 
-        // VSCode likes to make this path relative to the wrong root directory, so a fun hack to tell
-        // if it's wrong
+        // VSCode likes to make this path relative to the wrong root directory, so a fun hack to
+        // tell if it's wrong
         Path ret = Path.of("test-resources").toAbsolutePath();
         if (Path.of("test-resources")
                 .toAbsolutePath()
@@ -349,7 +349,8 @@ public class TestUtils {
 
     public static CameraCalibrationCoefficients getCoeffs(String filename, boolean testMode) {
         try (var stream =
-                new FileInputStream(Path.of(getCalibrationPath(testMode).toString(), filename).toFile())) {
+                new FileInputStream(
+                        Path.of(getCalibrationPath(testMode).toString(), filename).toFile())) {
             return Jsonb.instance().type(CameraCalibrationCoefficients.class).fromJson(stream);
         } catch (IOException | IllegalStateException | JsonException e) {
             e.printStackTrace();
@@ -421,7 +422,9 @@ public class TestUtils {
         printTestResults(pipelineResult);
         System.out.println(
                 "Found targets at "
-                        + pipelineResult.targets.stream().map(TrackedTarget::getBestCameraToTarget3d).toList());
+                        + pipelineResult.targets.stream()
+                                .map(TrackedTarget::getBestCameraToTarget3d)
+                                .toList());
     }
 
     public static Path getTestMode2023ImagePath() {

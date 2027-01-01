@@ -1,12 +1,26 @@
 // Configure Native-Utils WPI Plugin
 nativeUtils.addWpiNativeUtils()
 nativeUtils.withCrossLinuxArm64()
-nativeUtils.withCrossSystemCore()
+nativeUtils.withCrossSystemcore()
 
 // Configure WPI dependencies.
 nativeUtils.wpi.configureDependencies {
     wpiVersion = wpilibVersion
     opencvVersion = openCVversion
+}
+
+// native-utils hard-codes mrclib_shared into its aggregate deps; strip it out
+def nativeDepContainer = nativeUtils.nativeDependencyContainer
+[
+    'wpilib_shared',
+    'wpilib_static',
+    'wpilib_jni',
+    'driver_shared',
+    'driver_static'
+].each { name ->
+    nativeDepContainer.named(name).configure {
+        it.dependencies.set(it.dependencies.get().findAll { it != 'mrclib_shared' })
+    }
 }
 
 // Configure warnings and errors

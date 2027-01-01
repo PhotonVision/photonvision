@@ -151,8 +151,12 @@ class PacketTest {
                                         2,
                                         -1,
                                         -1f,
-                                        new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                        new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                        new Transform3d(
+                                                new Translation3d(1, 2, 3),
+                                                new Rotation3d(1, 2, 3)),
+                                        new Transform3d(
+                                                new Translation3d(1, 2, 3),
+                                                new Rotation3d(1, 2, 3)),
                                         0.25,
                                         List.of(
                                                 new TargetCorner(1, 2),
@@ -172,8 +176,12 @@ class PacketTest {
                                         3,
                                         -1,
                                         -1f,
-                                        new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                        new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                        new Transform3d(
+                                                new Translation3d(4, 2, 3),
+                                                new Rotation3d(1, 5, 3)),
+                                        new Transform3d(
+                                                new Translation3d(4, 2, 3),
+                                                new Rotation3d(1, 5, 3)),
                                         0.25,
                                         List.of(
                                                 new TargetCorner(1, 2),
@@ -205,8 +213,12 @@ class PacketTest {
                                         2,
                                         -1,
                                         -1f,
-                                        new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                        new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                        new Transform3d(
+                                                new Translation3d(1, 2, 3),
+                                                new Rotation3d(1, 2, 3)),
+                                        new Transform3d(
+                                                new Translation3d(1, 2, 3),
+                                                new Rotation3d(1, 2, 3)),
                                         0.25,
                                         List.of(
                                                 new TargetCorner(1, 2),
@@ -226,8 +238,12 @@ class PacketTest {
                                         3,
                                         -1,
                                         -1f,
-                                        new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                        new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                        new Transform3d(
+                                                new Translation3d(4, 2, 3),
+                                                new Rotation3d(1, 5, 3)),
+                                        new Transform3d(
+                                                new Translation3d(4, 2, 3),
+                                                new Rotation3d(1, 5, 3)),
                                         0.25,
                                         List.of(
                                                 new TargetCorner(1, 2),
@@ -242,7 +258,10 @@ class PacketTest {
                         Optional.of(
                                 new MultiTargetPNPResult(
                                         new PnpResult(
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)), 0.1),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
+                                                0.1),
                                         List.of((short) 1, (short) 2, (short) 3))));
         var p3 = new Packet(10);
         PhotonPipelineResult.photonStruct.pack(p3, ret3);
@@ -250,6 +269,7 @@ class PacketTest {
         assertEquals(ret3, unpackedRet3);
     }
 
+    @Test
     public void VLASerde() {
         var ret1 =
                 List.of(
@@ -267,8 +287,12 @@ class PacketTest {
                                                 2,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -288,8 +312,12 @@ class PacketTest {
                                                 3,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -315,8 +343,12 @@ class PacketTest {
                                                 2,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -336,8 +368,12 @@ class PacketTest {
                                                 3,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -363,8 +399,12 @@ class PacketTest {
                                                 2,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -384,8 +424,12 @@ class PacketTest {
                                                 3,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -409,6 +453,36 @@ class PacketTest {
         assertEquals(ret2, unpackedRet2);
     }
 
+    @Test
+    public void testOptional() {
+        // Given a real corner
+        var corner = Optional.of(new TargetCorner(12.3, 45.67));
+
+        // When we encode into p1
+        var p1 = new Packet(17);
+        p1.encodeOptional(corner);
+
+        // Then the order is [optional flag, x, y]
+        assertEquals(1, p1.decodeByte());
+        assertEquals(12.3, p1.decodeDouble());
+        assertEquals(45.67, p1.decodeDouble());
+        // And the length is 17
+        assertEquals(17, p1.getWrittenDataCopy().length);
+
+        // And given a null optional
+        corner = Optional.empty();
+
+        // When we encode into p1
+        var p2 = new Packet(17);
+        p2.encodeOptional(corner);
+
+        // Then the order is [optional flag]
+        assertEquals(0, p2.decodeByte());
+        // And only one byte is written
+        assertEquals(1, p2.getWrittenDataCopy().length);
+    }
+
+    @Test
     public void optionalSerde() {
         var ret1 =
                 Optional.of(
@@ -426,8 +500,12 @@ class PacketTest {
                                                 2,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                                new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(1, 2, 3),
+                                                        new Rotation3d(1, 2, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -447,8 +525,12 @@ class PacketTest {
                                                 3,
                                                 -1,
                                                 -1f,
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                                new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
+                                                new Transform3d(
+                                                        new Translation3d(4, 2, 3),
+                                                        new Rotation3d(1, 5, 3)),
                                                 0.25,
                                                 List.of(
                                                         new TargetCorner(1, 2),
@@ -463,7 +545,7 @@ class PacketTest {
         var p1 = new Packet(10);
         p1.encodeOptional(ret1);
         var unpackedRet1 = p1.decodeOptional(PhotonPipelineResult.photonStruct);
-        assertEquals(p1, unpackedRet1);
+        assertEquals(ret1, unpackedRet1);
 
         Optional<PhotonPipelineResult> ret2 = Optional.empty();
         var p2 = new Packet(10);
@@ -488,8 +570,12 @@ class PacketTest {
                                         2,
                                         -1,
                                         -1f,
-                                        new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
-                                        new Transform3d(new Translation3d(1, 2, 3), new Rotation3d(1, 2, 3)),
+                                        new Transform3d(
+                                                new Translation3d(1, 2, 3),
+                                                new Rotation3d(1, 2, 3)),
+                                        new Transform3d(
+                                                new Translation3d(1, 2, 3),
+                                                new Rotation3d(1, 2, 3)),
                                         0.25,
                                         List.of(
                                                 new TargetCorner(1, 2),
@@ -509,8 +595,12 @@ class PacketTest {
                                         3,
                                         -1,
                                         -1f,
-                                        new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
-                                        new Transform3d(new Translation3d(4, 2, 3), new Rotation3d(1, 5, 3)),
+                                        new Transform3d(
+                                                new Translation3d(4, 2, 3),
+                                                new Rotation3d(1, 5, 3)),
+                                        new Transform3d(
+                                                new Translation3d(4, 2, 3),
+                                                new Rotation3d(1, 5, 3)),
                                         0.25,
                                         List.of(
                                                 new TargetCorner(1, 2),

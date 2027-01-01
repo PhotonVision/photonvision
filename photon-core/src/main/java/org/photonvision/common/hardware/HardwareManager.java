@@ -17,17 +17,20 @@
 
 package org.photonvision.common.hardware;
 
+import com.diozero.api.DeviceAlreadyOpenedException;
 import com.diozero.api.DeviceMode;
+import com.diozero.api.NoSuchDeviceException;
 import com.diozero.internal.spi.NativeDeviceFactoryInterface;
 import com.diozero.sbc.BoardPinInfo;
 import com.diozero.sbc.DeviceFactoryHelper;
 import java.io.IOException;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.configuration.HardwareConfig;
 import org.photonvision.common.configuration.HardwareSettings;
 import org.photonvision.common.configuration.StatusLedConfig;
@@ -42,15 +45,16 @@ import org.photonvision.common.util.ShellExec;
 import org.wpilib.networktables.IntegerPublisher;
 import org.wpilib.networktables.IntegerSubscriber;
 
-public class HardwareManager {
+public class HardwareManager implements AutoCloseable {
     private static HardwareManager instance;
 
     private final ShellExec shellExec = new ShellExec(true, false);
-    private final Logger logger = new Logger(HardwareManager.class, LogGroup.General);
+    private static final Logger logger = new Logger(HardwareManager.class, LogGroup.General);
 
     private final HardwareConfig hardwareConfig;
     private final HardwareSettings hardwareSettings;
 
+    private final LinkedHashMap<String, PhotonStatus> activeErrors;
     private final Optional<StatusLED> statusLED;
 
     private final IntegerSubscriber ledModeRequest;
@@ -71,8 +75,14 @@ public class HardwareManager {
                         .getIntegerTopic("ledModeRequest")
                         .subscribe(-1);
         ledModeState =
-                NetworkTablesManager.getInstance().kRootTable.getIntegerTopic("ledModeState").publish();
+                NetworkTablesManager.getInstance()
+                        .kRootTable
+                        .getIntegerTopic("ledModeState")
+                        .publish();
         ledModeState.set(VisionLEDMode.kDefault.value);
+
+        activeErrors = new LinkedHashMap<>();
+        activeErrors.put("Uninitialized", PhotonStatus.GENERIC_ERROR);
 
         // Device factory is lazy to prevent creating one if it will go unused.
         Supplier<NativeDeviceFactoryInterface> lazyDeviceFactory =
@@ -93,21 +103,48 @@ public class HardwareManager {
                     }
                 };
 
-        statusLED = hardwareConfig.statusLEDConfig.map(it -> it.create(lazyDeviceFactory.get()));
+        Optional<StatusLED> tempStatusLED = Optional.empty();
+        try {
+            tempStatusLED =
+                    hardwareConfig.statusLEDConfig.map(it -> it.create(lazyDeviceFactory.get()));
+        } catch (DeviceAlreadyOpenedException | NoSuchDeviceException e) {
+            logger.error("Status LED initialization failed, skipping", e);
+        }
+        statusLED = tempStatusLED;
+
+        if (statusLED.isPresent()) {
+            Runtime.getRuntime()
+                    .addShutdownHook(
+                            new Thread(
+                                    () -> {
+                                        HardwareManager.getInstance()
+                                                .setError("Shutdown", PhotonStatus.GENERIC_ERROR);
+                                    }));
+        }
 
         var hasBrightnessRange = hardwareConfig.ledBrightnessRange.size() == 2;
-        visionLED =
-                hardwareConfig.ledPins.isEmpty()
-                        ? Optional.empty()
-                        : Optional.of(
-                                new VisionLED(
-                                        lazyDeviceFactory.get(),
-                                        hardwareConfig.ledPins,
-                                        hardwareConfig.ledsCanDim,
-                                        hasBrightnessRange ? hardwareConfig.ledBrightnessRange.get(0) : 0,
-                                        hasBrightnessRange ? hardwareConfig.ledBrightnessRange.get(1) : 100,
-                                        hardwareConfig.ledPWMFrequency,
-                                        ledModeState::set));
+        Optional<VisionLED> tempVisionLED = Optional.empty();
+        try {
+            tempVisionLED =
+                    hardwareConfig.ledPins.isEmpty()
+                            ? Optional.empty()
+                            : Optional.of(
+                                    new VisionLED(
+                                            lazyDeviceFactory.get(),
+                                            hardwareConfig.ledPins,
+                                            hardwareConfig.ledsCanDim,
+                                            hasBrightnessRange
+                                                    ? hardwareConfig.ledBrightnessRange.get(0)
+                                                    : 0,
+                                            hasBrightnessRange
+                                                    ? hardwareConfig.ledBrightnessRange.get(1)
+                                                    : 100,
+                                            hardwareConfig.ledPWMFrequency,
+                                            ledModeState::set));
+        } catch (DeviceAlreadyOpenedException | NoSuchDeviceException e) {
+            logger.error("Vision LED initialization failed, skipping", e);
+        }
+        visionLED = tempVisionLED;
 
         ledModeListener =
                 visionLED.map(
@@ -131,21 +168,23 @@ public class HardwareManager {
 
     public static HardwareManager getInstance() {
         if (instance == null) {
-            throw new IllegalStateException("HardwareManager not initialized! Call initialize() first.");
+            throw new IllegalStateException(
+                    "HardwareManager not initialized! Call initialize() first.");
         }
         return instance;
     }
 
-    public static void initialize(HardwareConfig hardwareConfig, HardwareSettings hardwareSettings) {
-        if (instance == null) {
-            if (hardwareConfig == null || hardwareSettings == null) {
-                throw new IllegalArgumentException(
-                        "HardwareConfig and HardwareSettings must not be null when initializing HardwareManager.");
-            }
-            instance = new HardwareManager(hardwareConfig, hardwareSettings);
-        } else {
-            instance.logger.warn("HardwareManager already initialized!");
+    public static void initialize(
+            HardwareConfig hardwareConfig, HardwareSettings hardwareSettings) {
+        if (instance != null) {
+            logger.warn("HardwareManager already initialized, replacing!");
+            instance.close();
         }
+        if (hardwareConfig == null || hardwareSettings == null) {
+            throw new IllegalArgumentException(
+                    "HardwareConfig and HardwareSettings must not be null when initializing HardwareManager.");
+        }
+        instance = new HardwareManager(hardwareConfig, hardwareSettings);
     }
 
     public static NativeDeviceFactoryInterface configureCustomGPIO(HardwareConfig hardwareConfig) {
@@ -163,13 +202,17 @@ public class HardwareManager {
         // Populate pin info according to hardware config
         for (int pin : hardwareConfig.ledPins) {
             if (hardwareConfig.ledsCanDim) {
-                pinInfo.addGpioPinInfo(pin, pin, List.of(DeviceMode.PWM_OUTPUT, DeviceMode.DIGITAL_OUTPUT));
+                pinInfo.addGpioPinInfo(
+                        pin, pin, List.of(DeviceMode.PWM_OUTPUT, DeviceMode.DIGITAL_OUTPUT));
             } else {
                 pinInfo.addGpioPinInfo(pin, pin, List.of(DeviceMode.DIGITAL_OUTPUT));
             }
         }
         for (int pin :
-                hardwareConfig.statusLEDConfig.map(StatusLedConfig::pins).orElseGet(() -> new int[0])) {
+                hardwareConfig
+                        .statusLEDConfig
+                        .map(StatusLedConfig::pins)
+                        .orElseGet(() -> new int[0])) {
             pinInfo.addGpioPinInfo(pin, pin, List.of(DeviceMode.DIGITAL_OUTPUT));
         }
 
@@ -180,7 +223,7 @@ public class HardwareManager {
         if (percent != hardwareSettings.ledBrightnessPercentage) {
             hardwareSettings.ledBrightnessPercentage = percent;
             visionLED.ifPresent(visionLED -> visionLED.setBrightness(percent));
-            ConfigManager.getInstance().requestSave();
+            ConfigProvider.getInstance().requestSave();
             logger.info("Setting led brightness to " + percent + "%");
         }
     }
@@ -189,7 +232,7 @@ public class HardwareManager {
         logger.info("Shutting down LEDs...");
         visionLED.ifPresent(visionLED -> visionLED.setState(false));
 
-        ConfigManager.getInstance().onJvmExit();
+        ConfigProvider.getInstance().onJvmExit();
     }
 
     public boolean restartDevice() {
@@ -228,12 +271,22 @@ public class HardwareManager {
         updateStatus();
     }
 
-    public void setError(Optional<PhotonStatus> status) {
-        if (status.isEmpty() || !status.get().isError()) {
-            updateStatus();
+    public void setError(String id, boolean active, PhotonStatus status) {
+        if (active) {
+            setError(id, status);
         } else {
-            statusLED.ifPresent(statusLED -> statusLED.setStatus(status.get()));
+            clearError(id);
         }
+    }
+
+    public void setError(String id, PhotonStatus status) {
+        activeErrors.put(id, status);
+        updateStatus();
+    }
+
+    public void clearError(String id) {
+        activeErrors.remove(id);
+        updateStatus();
     }
 
     private void updateStatus() {
@@ -241,20 +294,35 @@ public class HardwareManager {
             return;
         }
         PhotonStatus status;
-        boolean anyTarget = !pipelineTargets.isEmpty();
-        if (ntConnected) {
-            if (anyTarget) {
-                status = PhotonStatus.NT_CONNECTED_TARGETS_VISIBLE;
+        if (activeErrors.isEmpty()) {
+            boolean anyTarget = !pipelineTargets.isEmpty();
+            if (ntConnected) {
+                if (anyTarget) {
+                    status = PhotonStatus.NT_CONNECTED_TARGETS_VISIBLE;
+                } else {
+                    status = PhotonStatus.NT_CONNECTED_TARGETS_MISSING;
+                }
             } else {
-                status = PhotonStatus.NT_CONNECTED_TARGETS_MISSING;
+                if (anyTarget) {
+                    status = PhotonStatus.NT_DISCONNECTED_TARGETS_VISIBLE;
+                } else {
+                    status = PhotonStatus.NT_DISCONNECTED_TARGETS_MISSING;
+                }
             }
         } else {
-            if (anyTarget) {
-                status = PhotonStatus.NT_DISCONNECTED_TARGETS_VISIBLE;
-            } else {
-                status = PhotonStatus.NT_DISCONNECTED_TARGETS_MISSING;
-            }
+            status = activeErrors.firstEntry().getValue();
         }
         statusLED.ifPresent(statusLED -> statusLED.setStatus(status));
+    }
+
+    public boolean hasStatusLed() {
+        return statusLED.isPresent();
+    }
+
+    public void close() {
+        ledModeRequest.close();
+        ledModeState.close();
+        visionLED.ifPresent(VisionLED::close);
+        statusLED.ifPresent(StatusLED::close);
     }
 }

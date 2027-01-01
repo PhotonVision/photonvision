@@ -31,18 +31,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junitpioneer.jupiter.cartesian.CartesianTest;
 import org.junitpioneer.jupiter.cartesian.CartesianTest.Enum;
 import org.junitpioneer.jupiter.cartesian.CartesianTest.Values;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.networktables.NetworkTablesManager;
 import org.photonvision.common.util.TestUtils;
 import org.photonvision.jni.LibraryLoader;
 import org.photonvision.vision.frame.provider.FileFrameProvider;
+import org.wpilib.backend.NetworkTablesTelemetryBackend;
 import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.internal.DriverStationBackend;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.telemetry.TelemetryRegistry;
 
 public class FileSaveFrameConsumerTest {
     NetworkTableInstance inst = null;
@@ -62,13 +63,14 @@ public class FileSaveFrameConsumerTest {
     public void setup() {
         assertNull(inst);
 
-        HAL.initialize(500, 0);
+        HAL.initialize();
 
         inst = NetworkTablesManager.getInstance().getNTInst();
         inst.stopClient();
         inst.stopServer();
         inst.startLocal();
-        SmartDashboard.setNetworkTableInstance(inst);
+        TelemetryRegistry.registerBackend(
+                "", new NetworkTablesTelemetryBackend(inst, "/Telemetry"));
 
         // DriverStation uses the default instance internally
         assertEquals(NetworkTableInstance.getDefault(), inst);
@@ -76,6 +78,8 @@ public class FileSaveFrameConsumerTest {
 
     @AfterEach
     public void teardown() {
+        TelemetryRegistry.reset();
+
         SimHooks.resumeTiming();
 
         HAL.shutdown();
@@ -83,7 +87,8 @@ public class FileSaveFrameConsumerTest {
 
     @CartesianTest
     public void testNoMatch(
-            @Enum(MatchType.class) MatchType matchType, @Values(ints = {0, 1, 0xffff}) int matchNumber) {
+            @Enum(MatchType.class) MatchType matchType,
+            @Values(ints = {0, 1, 0xffff}) int matchNumber) {
         String camNickname = "foobar";
         String cameraUniqueName = "some_unique";
         String streamPrefix = "input";
@@ -97,7 +102,8 @@ public class FileSaveFrameConsumerTest {
         Date currentTime;
         try (var frameProvider =
                 new FileFrameProvider(
-                        TestUtils.getWPIImagePath(TestUtils.WPI2019Image.kCargoSideStraightDark72in, false),
+                        TestUtils.getWPIImagePath(
+                                TestUtils.WPI2019Image.kCargoSideStraightDark72in, false),
                         TestUtils.WPI2019Image.FOV)) {
             // AND fake FMS data
             eventName = "CASJ";
@@ -117,7 +123,7 @@ public class FileSaveFrameConsumerTest {
 
         // THEN an image will be created on disk
         File expectedSnapshot =
-                ConfigManager.getInstance()
+                ConfigProvider.getInstance()
                         .getImageSavePath()
                         .resolve(cameraUniqueName)
                         .resolve(

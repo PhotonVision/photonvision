@@ -122,8 +122,8 @@ public class Packet {
     }
 
     /**
-     * Increases the capacity to ensure that it can hold at least the number of elements specified by
-     * the minimum capacity argument.
+     * Increases the capacity to ensure that it can hold at least the number of elements specified
+     * by the minimum capacity argument.
      *
      * <p>This logic is copied from ArrayList, which is licensed GPL V2
      *
@@ -289,8 +289,8 @@ public class Packet {
     }
 
     /**
-     * Encode an optional serializable struct. Lists are stored as [uint8 length, [length many] data
-     * structs]
+     * Encode an optional serializable struct. Optionals are stored as [bool present, [if present]
+     * data struct]
      *
      * @param <T> the class this optional will be packing
      * @param data
@@ -299,12 +299,12 @@ public class Packet {
         // Hack
         BiConsumer<Packet, T> encoder;
         if (data.isPresent()) {
+            encoder = data.get().getSerde()::pack;
+        } else {
             encoder =
                     (packet, value) -> {
                         ;
                     };
-        } else {
-            encoder = data.get().getSerde()::pack;
         }
 
         encodeOptionalImpl(data, encoder);
@@ -454,7 +454,8 @@ public class Packet {
         return decodeListImpl(serde::unpack);
     }
 
-    public <T extends PhotonStructSerializable<T>> Optional<T> decodeOptional(PacketSerde<T> serde) {
+    public <T extends PhotonStructSerializable<T>> Optional<T> decodeOptional(
+            PacketSerde<T> serde) {
         return decodeOptionalImpl(serde::unpack);
     }
 }

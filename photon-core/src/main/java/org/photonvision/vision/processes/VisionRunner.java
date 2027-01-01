@@ -24,22 +24,24 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import org.photonvision.common.configuration.ConfigManager;
+import org.photonvision.common.configuration.ConfigProvider;
 import org.photonvision.common.dataflow.DataChangeService;
 import org.photonvision.common.dataflow.events.OutgoingUIEvent;
 import org.photonvision.common.dataflow.websocket.UIPhotonConfiguration;
+import org.photonvision.common.hardware.HardwareManager;
+import org.photonvision.common.hardware.PhotonStatus;
 import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.vision.camera.QuirkyCamera;
 import org.photonvision.vision.frame.Frame;
 import org.photonvision.vision.frame.FrameProvider;
+import org.photonvision.vision.frame.FrameThresholdType;
 import org.photonvision.vision.pipe.impl.HSVPipe;
 import org.photonvision.vision.pipeline.AdvancedPipelineSettings;
+import org.photonvision.vision.pipeline.AprilTagPipelineSettings;
 import org.photonvision.vision.pipeline.CVPipeline;
+import org.photonvision.vision.pipeline.FiducialAlgorithm;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
-import org.wpilib.driverstation.Alert;
-import org.wpilib.driverstation.Alert.Level;
-import org.wpilib.smartdashboard.SmartDashboard;
 
 /**
  * VisionRunner has a frame supplier, a pipeline supplier, and a result consumer; it must be closed
@@ -54,15 +56,10 @@ public class VisionRunner implements AutoCloseable {
     private final Consumer<CVPipelineResult> pipelineResultConsumer;
     private final VisionModuleChangeSubscriber changeSubscriber;
     private final List<Runnable> runnableList = new ArrayList<Runnable>();
+    private final String cameraUniqueName;
     private final QuirkyCamera cameraQuirks;
     private final Supplier<Integer> fpsLimitSupplier;
     private final Supplier<Boolean> enabledSupplier;
-    private final Supplier<Boolean> inputStreamConsumedSupplier;
-
-    // Warns (on the driver station, via NetworkTables) while the raw stream is being watched with
-    // static cropping enabled: composing the uncropped preview costs extra processing per frame.
-    private final Alert croppedRawStreamAlert;
-    private boolean croppedRawStreamAlertShown = false;
 
     private long loopCount;
 
@@ -83,33 +80,57 @@ public class VisionRunner implements AutoCloseable {
             FrameProvider frameSupplier,
             Supplier<CVPipeline> pipelineSupplier,
             Consumer<CVPipelineResult> pipelineResultConsumer,
+            String cameraUniqueName,
             QuirkyCamera cameraQuirks,
             VisionModuleChangeSubscriber changeSubscriber,
             Supplier<Integer> fpsLimitSupplier,
-            Supplier<Boolean> enabledSupplier,
-            Supplier<Boolean> inputStreamConsumedSupplier) {
+            Supplier<Boolean> enabledSupplier) {
         this.frameSupplier = frameSupplier;
         this.pipelineSupplier = pipelineSupplier;
         this.pipelineResultConsumer = pipelineResultConsumer;
+        this.cameraUniqueName = cameraUniqueName;
         this.cameraQuirks = cameraQuirks;
         this.changeSubscriber = changeSubscriber;
         this.fpsLimitSupplier = fpsLimitSupplier;
         this.enabledSupplier = enabledSupplier;
-        this.inputStreamConsumedSupplier = inputStreamConsumedSupplier;
-
-        croppedRawStreamAlert =
-                new Alert(
-                        "PhotonAlerts",
-                        "Raw stream open with static cropping enabled on "
-                                + frameSupplier.getName()
-                                + " -- extra processing is used to compose the uncropped preview",
-                        Level.MEDIUM);
-        croppedRawStreamAlert.set(false);
 
         visionProcessThread = new Thread(this::update);
         visionProcessThread.setName("VisionRunner - " + frameSupplier.getName());
         logger = new Logger(VisionRunner.class, frameSupplier.getName(), LogGroup.VisionModule);
         changeSubscriber.processSettingChanges();
+    }
+
+    static void configureFrameProviderForPipeline(
+            FrameProvider frameSupplier, CVPipeline pipeline) {
+        var wantedProcessType = pipeline.getThresholdType();
+
+        frameSupplier.requestFrameThresholdType(wantedProcessType);
+        var settings = pipeline.getSettings();
+        if (settings instanceof AdvancedPipelineSettings advanced) {
+            var hsvParams =
+                    new HSVPipe.HSVParams(
+                            advanced.hsvHue,
+                            advanced.hsvSaturation,
+                            advanced.hsvValue,
+                            advanced.hueInverted);
+            frameSupplier.requestHsvSettings(hsvParams);
+        }
+
+        // Use the pipeline threshold type to determine whether a color image is required,
+        // so we can request the correct frame copies for CSI cameras.
+        boolean needsColor = wantedProcessType == FrameThresholdType.NONE;
+
+        if (settings instanceof AprilTagPipelineSettings at
+                && at.algorithm == FiducialAlgorithm.Aruco
+                && at.debugThreshold) {
+            needsColor = true;
+        }
+
+        frameSupplier.requestFrameRotation(settings.inputImageRotationMode);
+        frameSupplier.requestFrameCopies(
+                settings.inputShouldShow || needsColor,
+                settings.outputShouldShow || wantedProcessType != FrameThresholdType.NONE);
+        frameSupplier.requestBlockForFrames(settings.blockForFrames);
     }
 
     public void startProcess() {
@@ -166,7 +187,8 @@ public class VisionRunner implements AutoCloseable {
     }
 
     /**
-     * Waits until the next time this VisionRunner should run its pipeline, based on current FPS limit
+     * Waits until the next time this VisionRunner should run its pipeline, based on current FPS
+     * limit
      */
     private void waitUntilNextTick(long start) {
         int fpsLimit = fpsLimitSupplier.get();
@@ -187,18 +209,6 @@ public class VisionRunner implements AutoCloseable {
         }
     }
 
-    /**
-     * Raise or clear the alert, only touching NetworkTables when the state actually changes.
-     *
-     * @param shown Whether the alert should be active.
-     */
-    private void updateCroppedRawStreamAlert(boolean shown) {
-        if (shown == croppedRawStreamAlertShown) return;
-        croppedRawStreamAlertShown = shown;
-        croppedRawStreamAlert.set(shown);
-        SmartDashboard.updateValues();
-    }
-
     private void update() {
         // wait for the camera to connect
         while (!frameSupplier.isConnected() && !Thread.interrupted()) {
@@ -215,7 +225,8 @@ public class VisionRunner implements AutoCloseable {
                 .publishEvent(
                         new OutgoingUIEvent<>(
                                 "fullsettings",
-                                UIPhotonConfiguration.programStateToUi(ConfigManager.getInstance().getConfig())));
+                                UIPhotonConfiguration.programStateToUi(
+                                        ConfigProvider.getInstance().getConfig())));
 
         while (!Thread.interrupted()) {
             long start = System.currentTimeMillis();
@@ -233,42 +244,13 @@ public class VisionRunner implements AutoCloseable {
 
             var pipeline = pipelineSupplier.get();
 
-            // Tell our camera implementation here what kind of pre-processing we need it to
-            // be doing
-            // (pipeline-dependent). I kinda hate how much leak this has...
+            // Tell our camera implementation here what kind of pre-processing we need it to be
+            // doing (pipeline-dependent). I kinda hate how much leak this has...
             // TODO would a callback object be a better fit?
-            var wantedProcessType = pipeline.getThresholdType();
+            configureFrameProviderForPipeline(frameSupplier, pipeline);
 
-            frameSupplier.requestFrameThresholdType(wantedProcessType);
-            var settings = pipeline.getSettings();
-            boolean croppablePipeline = false;
-            if (settings instanceof AdvancedPipelineSettings advanced) {
-                var hsvParams =
-                        new HSVPipe.HSVParams(
-                                advanced.hsvHue, advanced.hsvSaturation, advanced.hsvValue, advanced.hueInverted);
-                // TODO who should deal with preventing this from happening _every single loop_?
-                frameSupplier.requestHsvSettings(hsvParams);
-
-                // setParams re-derives the crop rectangle, keeping it in step with the settings, which
-                // are mutated in place as the user adjusts them.
-                frameSupplier.setCropParams(advanced);
-                croppablePipeline = true;
-            }
-            frameSupplier.requestFrameRotation(settings.inputImageRotationMode);
-            frameSupplier.requestFrameCopies(settings.inputShouldShow, settings.outputShouldShow);
-            frameSupplier.requestBlockForFrames(settings.blockForFrames);
-
-            // Grab the new camera frame, and statically crop it (a no-op when cropping is disabled).
-            // The frame is already rotated, so the crop applies in the rotated coordinate space.
+            // Grab the new camera frame
             var frame = frameSupplier.get();
-            boolean keepContext = false;
-            if (croppablePipeline) {
-                // The dimmed full-frame context image exists only for the input stream's viewers --
-                // skip composing it when nothing is actually consuming that stream.
-                keepContext = settings.inputShouldShow && inputStreamConsumedSupplier.get();
-                frame = frameSupplier.cropFrame(frame, keepContext);
-            }
-            updateCroppedRawStreamAlert(keepContext);
 
             // Frame empty -- no point in trying to do anything more?
             if (frame.processedImage.getMat().empty() && frame.colorImage.getMat().empty()) {
@@ -279,9 +261,11 @@ public class VisionRunner implements AutoCloseable {
                 pipelineResultConsumer.accept(new CVPipelineResult(0l, 0, 0, null, new Frame()));
             } else if (pipeline == pipelineSupplier.get()) {
                 if (!enabledSupplier.get()) {
-                    // If we are skipping processing due to the camera being disabled, we still want to send a
-                    // result with the new frame and settings, just with a null pipeline result
-                    pipelineResultConsumer.accept(new CVPipelineResult(0l, 0, 0, null, new Frame()));
+                    // If we are skipping processing due to the camera being disabled, we still want
+                    // to send a result with the new frame and settings, just with a null pipeline
+                    // result
+                    pipelineResultConsumer.accept(
+                            new CVPipelineResult(0l, 0, 0, null, new Frame()));
                     frame.release();
                     continue;
                 }
@@ -292,8 +276,8 @@ public class VisionRunner implements AutoCloseable {
                 // There's no guarantee the processing type change will occur this tick, so
                 // pipelines should check themselves
 
-                // If we have an FPS limit, check if it's 0, in which case we skip processing and just send
-                // a blank frame, otherwise we sleep until the next tick
+                // If we have an FPS limit, check if it's 0, in which case we skip processing and
+                // just send a blank frame, otherwise we sleep until the next tick
                 waitUntilNextTick(start);
                 try {
                     var pipelineResult = pipeline.run(frame, cameraQuirks);
@@ -303,9 +287,12 @@ public class VisionRunner implements AutoCloseable {
                         logger.error("Exception on loop " + loopCount, ex);
                         pipelineResult.release();
                     }
+                    HardwareManager.getInstance().clearError(cameraUniqueName + " Pipeline");
                 } catch (Exception ex) {
                     logger.error("Pipeline exception on loop " + loopCount, ex);
                     frame.release();
+                    HardwareManager.getInstance()
+                            .setError(cameraUniqueName + " Pipeline", PhotonStatus.PIPELINE_ERROR);
                 }
                 loopCount++;
             }

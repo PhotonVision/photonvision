@@ -10,7 +10,7 @@ import type {
   VsmState
 } from "@/types/SettingTypes";
 import type { ActivePipelineSettings } from "@/types/PipelineTypes";
-import type { AprilTagFieldLayout, PipelineResult } from "@/types/PhotonTrackingTypes";
+import type { Field, PipelineResult } from "@/types/PhotonTrackingTypes";
 
 export interface WebsocketLogMessage {
   logMessage: {
@@ -22,7 +22,7 @@ export interface WebsocketSettingsUpdate {
   general: Required<GeneralSettings>;
   lighting: Required<LightingSettings>;
   networkSettings: NetworkSettings;
-  atfl: AprilTagFieldLayout;
+  field: Field;
 }
 
 export interface WebsocketNumberPair {
@@ -72,8 +72,8 @@ export interface WebsocketCameraSettingsUpdate {
 }
 export interface WebsocketNTUpdate {
   connected: boolean;
-  address?: string;
-  clients?: number;
+  address: string;
+  clients: number;
 }
 
 // key is the index of the camera, value is that camera's result
@@ -89,6 +89,8 @@ export interface WebsocketCalibrationData {
   patternHeight: number;
   squareSizeMm: number;
   markerSizeMm: number;
+  autoCalibrate?: boolean;
+  movedFarEnough?: boolean | null;
 }
 
 export interface IncomingWebsocketData {
@@ -115,6 +117,5 @@ export enum WebsocketPipelineType {
   Reflective = 0,
   ColoredShape = 1,
   AprilTag = 2,
-  Aruco = 3,
-  ObjectDetection = 4
+  ObjectDetection = 3
 }

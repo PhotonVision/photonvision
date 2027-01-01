@@ -126,10 +126,10 @@ compile_commands.json
 *.bin
 .gradle
 .gradle/*
-photonvision_config
-# Build output at repo root only
-/bin/
-/bin*/
+photonvision_config*
+bin*/
+# IPK overlay installs into /usr/local/bin, which is source, not build output
+!photon-sc-app/overlay/usr/local/bin/
 build*/
 
 # Runtime artifact (removed by build.sh)
@@ -143,8 +143,8 @@ photonlib-cpp-examples/*/vendordeps/*
 */networktables.json.bck
 photonlib-cpp-examples/*/networktables.json.bck
 photonlib-java-examples/*/networktables.json.bck
-*.sqlite
 venv
+
 .venv/*
 .venv
 networktables.json
@@ -180,3 +180,7 @@ photon-serde-tests/src/
 photon-serde-tests/py/
 
 /workspace
+
+# SQLite files, except those in test-resources
+*.sqlite*
+!test-resources/**/*.sqlite*
