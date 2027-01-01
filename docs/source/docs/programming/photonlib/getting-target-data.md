@@ -122,7 +122,7 @@ You can get a list of tracked targets using the `getTargets()`/`GetTargets()`/`g
    .. code-block:: c++
 
       // Get a list of currently tracked targets.
-      std::span<photonlib::PhotonTrackedTarget> targets = result.GetTargets();
+      std::span<const photon::PhotonTrackedTarget> targets = result.GetTargets();
 
    .. code-block:: python
 
@@ -144,7 +144,7 @@ You can get the {ref}`best target <docs/reflectiveAndShape/contour-filtering:Con
    .. code-block:: c++
 
       // Get the current best target.
-      photonlib::PhotonTrackedTarget target = result.GetBestTarget();
+      photon::PhotonTrackedTarget target = result.GetBestTarget();
 
    .. code-block:: python
 
@@ -158,8 +158,8 @@ You can get the {ref}`best target <docs/reflectiveAndShape/contour-filtering:Con
 - double `getPitch()`/`GetPitch()`/`getPitch()`: The pitch of the target in degrees (positive up).
 - double `getArea()`/`GetArea()`/`getArea()`: The area (how much of the camera feed the bounding box takes up) as a percent (0-100).
 - double `getSkew()`/`GetSkew()`/`getSkew()`: The skew of the target in degrees (counter-clockwise positive).
-- double\[\] `getCorners()`/`GetCorners()`/`getMinAreaRectCorners()`: The 4 corners of the minimum bounding box rectangle.
-- Transform2d `getCameraToTarget()`/`GetCameraToTarget()`: The camera to target transform (Java/C++). In Python use `getBestCameraToTarget()` for the 3d transform. See [2d transform documentation here](https://docs.wpilib.org/en/latest/docs/software/advanced-controls/geometry/transformations.html#transform2d-and-twist2d).
+- List of `TargetCorner` `getMinAreaRectCorners()`/`GetMinAreaRectCorners()`/`getMinAreaRectCorners()`: The 4 corners of the minimum bounding box rectangle.
+- Transform3d `getBestCameraToTarget()`/`GetBestCameraToTarget()`/`getBestCameraToTarget()`: The camera to target transform. For background on transforms, see [WPILib's documentation of the 2d equivalent](https://docs.wpilib.org/en/latest/docs/software/advanced-controls/geometry/transformations.html#transform2d-and-twist2d).
 
 ```{eval-rst}
 .. tab-set-code::
@@ -170,8 +170,8 @@ You can get the {ref}`best target <docs/reflectiveAndShape/contour-filtering:Con
       double pitch = target.getPitch();
       double area = target.getArea();
       double skew = target.getSkew();
-      Transform2d pose = target.getCameraToTarget();
-      List<TargetCorner> corners = target.getCorners();
+      Transform3d pose = target.getBestCameraToTarget();
+      List<TargetCorner> corners = target.getMinAreaRectCorners();
 
    .. code-block:: c++
 
@@ -180,8 +180,8 @@ You can get the {ref}`best target <docs/reflectiveAndShape/contour-filtering:Con
       double pitch = target.GetPitch();
       double area = target.GetArea();
       double skew = target.GetSkew();
-      wpi::math::Transform2d pose = target.GetCameraToTarget();
-      wpi::util::SmallVector<std::pair<double, double>, 4> corners = target.GetCorners();
+      wpi::math::Transform3d pose = target.GetBestCameraToTarget();
+      std::vector<photon::TargetCorner> corners = target.GetMinAreaRectCorners();
 
    .. code-block:: python
 
@@ -220,8 +220,8 @@ All of the data above (**except skew**) is available when using AprilTags.
       // Get information from target.
       int targetID = target.GetFiducialId();
       double poseAmbiguity = target.GetPoseAmbiguity();
-      wpi::math::Transform3d bestCameraToTarget = target.getBestCameraToTarget();
-      wpi::math::Transform3d alternateCameraToTarget = target.getAlternateCameraToTarget();
+      wpi::math::Transform3d bestCameraToTarget = target.GetBestCameraToTarget();
+      wpi::math::Transform3d alternateCameraToTarget = target.GetAlternateCameraToTarget();
 
    .. code-block:: python
 
