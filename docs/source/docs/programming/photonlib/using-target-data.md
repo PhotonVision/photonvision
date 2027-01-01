@@ -1,6 +1,6 @@
 # Using Target Data
 
-A `PhotonUtils` class with helpful common calculations is included within Java and C++ PhotonLib to aid teams in using AprilTag data in order to get positional information on the field. This class contains `calculateDistanceToTargetMeters()`/`CalculateDistanceToTarget()` and `estimateTargetTranslation2d()`/`EstimateTargetTranslation()` (Java and C++ respectively). photonlibpy does not ship `PhotonUtils`; the Python tabs below use the matching wpimath calls.
+A `PhotonUtils` class with helpful common calculations is included within Java and C++ PhotonLib to aid teams in using AprilTag data in order to get positional information on the field. This class contains `calculateDistanceToTargetMeters()`/`CalculateDistanceToTarget()` and `estimateCameraToTargetTranslation()`/`EstimateCameraToTargetTranslation()` (Java and C++ respectively). photonlibpy does not ship `PhotonUtils`; the Python tabs below use the matching wpimath calls.
 
 ## Estimating Field Relative Pose with AprilTags
 
@@ -21,7 +21,7 @@ A `PhotonUtils` class with helpful common calculations is included within Java a
    .. code-block:: python
 
       # Calculate robot's field relative pose
-      tagPose = aprilTagFieldLayout.getTagPose(target.getFiducialId())
+      tagPose = aprilTagFieldLayout.get_tag_pose(target.getFiducialId())
       if tagPose is not None:
           robotPose = tagPose + target.getBestCameraToTarget().inverse() + cameraToRobot
 ```
@@ -35,14 +35,14 @@ You can get your robot's `Pose2D` on the field using various camera data, target
    .. code-block:: java
 
       // Calculate robot's field relative pose
-      Pose2D robotPose = PhotonUtils.estimateFieldToRobot(
+      Pose2d robotPose = PhotonUtils.estimateFieldToRobot(
         kCameraHeight, kTargetHeight, kCameraPitch, kTargetPitch, Rotation2d.fromDegrees(-target.getYaw()), gyro.getRotation2d(), targetPose, cameraToRobot);
 
    .. code-block:: c++
 
       // Calculate robot's field relative pose
-      wpi::math::Pose2d robotPose = photonlib::EstimateFieldToRobot(
-        kCameraHeight, kTargetHeight, kCameraPitch, kTargetPitch, wpi::math::Rotation2d(wpi::units::degree_t(-target.GetYaw())), wpi::math::Rotation2d(wpi::units::degree_t(gyro.GetRotation2d)), targetPose, cameraToRobot);
+      wpi::math::Pose2d robotPose = photon::PhotonUtils::EstimateFieldToRobot(
+        kCameraHeight, kTargetHeight, kCameraPitch, kTargetPitch, wpi::math::Rotation2d(wpi::units::degree_t(-target.GetYaw())), gyro.GetRotation2d(), targetPose, cameraToRobot);
 
    .. code-block:: python
 
@@ -114,16 +114,16 @@ You can get a [translation](https://docs.wpilib.org/en/latest/docs/software/adva
    .. code-block:: c++
 
       // Calculate a translation from the camera to the target.
-      wpi::math::Translation2d translation = photonlib::PhotonUtils::EstimateCameraToTargetTranslation(
+      wpi::math::Translation2d translation = photon::PhotonUtils::EstimateCameraToTargetTranslation(
         distance, wpi::math::Rotation2d(wpi::units::degree_t(-target.GetYaw())));
 
    .. code-block:: python
 
-      from wpimath.geometry import Rotation2d, Translation2d
+      from wpimath import Rotation2d, Translation2d
 
       # Calculate a translation from the camera to the target.
       translation = Translation2d(
-          distanceMeters, Rotation2d.fromDegrees(-target.getYaw())
+          distanceMeters, Rotation2d.from_degrees(-target.getYaw())
       )
 
 ```
@@ -147,8 +147,8 @@ We are negating the yaw from the camera from CV (computer vision) conventions to
 
    .. code-block:: python
 
-      from wpimath.geometry import Rotation2d
+      from wpimath import Rotation2d
 
-      relative = targetPose.relativeTo(robotPose).translation()
-      targetYaw = Rotation2d(relative.X(), relative.Y())
+      relative = targetPose.relative_to(robotPose).translation()
+      targetYaw = Rotation2d(relative.x, relative.y)
 ```

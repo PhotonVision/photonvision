@@ -16,11 +16,13 @@ The API documentation can be found in here: [Java](https://github.wpilib.org/all
 .. tab-set-code::
    .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-java-examples/poseest/src/main/java/frc/robot/Constants.java
     :language: java
-    :lines: 48-49
+    :start-at: kTagLayout =
+    :end-at: );
 
    .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-cpp-examples/poseest/src/main/include/Constants.h
     :language: c++
-    :lines: 46-47
+    :start-at: kTagLayout{
+    :end-at: )};
 
    .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-python-examples/poseest/robot.py
     :language: python
@@ -39,7 +41,8 @@ Another necessary argument for creating a `PhotonPoseEstimator` is the `Transfor
 
     .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-cpp-examples/poseest/src/main/include/Constants.h
      :language: c++
-     :lines: 43-45
+     :start-at: kRobotToCam{
+     :end-at: }};
 
     .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-python-examples/poseest/robot.py
      :language: python
@@ -135,11 +138,13 @@ Once you have the `Optional<EstimatedRobotPose>`, you can check to see if there'
 .. tab-set-code::
    .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-java-examples/poseest/src/main/java/frc/robot/Robot.java
     :language: java
-    :lines: 49
+    :start-at: vision = new Vision(
+    :end-at: );
 
    .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-cpp-examples/poseest/src/main/include/Robot.h
     :language: c++
-    :lines: 54-57
+    :start-at: Vision vision{
+    :end-at: }};
 
    .. rli:: https://raw.githubusercontent.com/PhotonVision/photonvision/refs/heads/main/photonlib-python-examples/poseest/robot.py
      :language: python
