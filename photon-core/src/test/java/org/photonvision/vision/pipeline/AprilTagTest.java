@@ -18,15 +18,19 @@
 package org.photonvision.vision.pipeline;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.opencv.core.Core;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
+import org.opencv.core.Point;
 import org.opencv.core.Scalar;
 import org.opencv.core.Size;
 import org.opencv.objdetect.Objdetect;
@@ -55,15 +59,18 @@ import org.wpilib.math.util.UnitConversions;
 
 public class AprilTagTest {
     @BeforeEach
-    public void setup() {
+    public void setup() throws IOException {
         LoadJNI.loadLibraries();
+        LoadJNI.forceLoad(LoadJNI.JNITypes.NAPA);
         ConfigProvider.getInstance().load();
     }
 
-    @Test
-    public void testApriltagFacingCamera() {
+    @ParameterizedTest
+    @EnumSource(names = {"Umich", "Napa"})
+    public void testApriltagFacingCamera(FiducialAlgorithm algorithm) {
         Transform3d pose;
         try (var pipeline = new AprilTagPipeline()) {
+            pipeline.getSettings().algorithm = algorithm;
             pipeline.getSettings().inputShouldShow = true;
             pipeline.getSettings().outputShouldDraw = true;
             pipeline.getSettings().solvePNPEnabled = true;
@@ -132,9 +139,11 @@ public class AprilTagTest {
         assertEquals(1, new Translation3d(0, 0, 1).rotateBy(pose.getRotation()).getZ(), 0.1);
     }
 
-    @Test
-    public void testApriltagDistorted() {
+    @ParameterizedTest
+    @EnumSource(names = {"Umich", "Napa"})
+    public void testApriltagDistorted(FiducialAlgorithm algorithm) {
         try (var pipeline = new AprilTagPipeline()) {
+            pipeline.getSettings().algorithm = algorithm;
             pipeline.getSettings().inputShouldShow = true;
             pipeline.getSettings().outputShouldDraw = true;
             pipeline.getSettings().solvePNPEnabled = true;
@@ -217,7 +226,7 @@ public class AprilTagTest {
                                 TestUtils.WPI2020Image.FOV)) {
             frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
             var settings = pipeline.getSettings();
-            settings.decisionMargin = Integer.MAX_VALUE; // Only UMich uses this limit.
+            settings.decisionMargin = Integer.MAX_VALUE; // ArUco ignores this limit.
             settings.solvePNPEnabled = true;
 
             try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
@@ -232,11 +241,15 @@ public class AprilTagTest {
             try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
                 assertEquals(0, result.targets.size());
             }
+            settings.algorithm = FiducialAlgorithm.Napa;
+            try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
+                assertEquals(0, result.targets.size());
+            }
         }
     }
 
     @ParameterizedTest
-    @CsvSource({"Umich, false", "Aruco, false", "Aruco, true"})
+    @CsvSource({"Umich, false", "Aruco, false", "Aruco, true", "Napa, false"})
     public void testMultiTagPreservesTagOrientation(
             FiducialAlgorithm algorithm, boolean doSingleTargetAlways) {
         int width = 640;
@@ -348,6 +361,71 @@ public class AprilTagTest {
             }
         } finally {
             config.setFieldLayout(previousField);
+        }
+    }
+
+    @Test
+    public void testNapaLensChange() {
+        var family = AprilTagFamily.kTag16h5;
+        var image = TestUtils.ApriltagTestImages.kTag_corner_1280;
+        try (var calibration = TestUtils.getCoeffs(TestUtils.LIMELIGHT_480P_CAL_FILE, false);
+                var pipeline = new AprilTagPipeline()) {
+            pipeline.getSettings().algorithm = FiducialAlgorithm.Napa;
+            var calibrated = napaCorners(pipeline, family, image, calibration);
+            assertEquals(1, calibrated.size());
+
+            // a new family makes a new detector, which needs the lens again
+            napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration);
+            assertEquals(calibrated, napaCorners(pipeline, family, image, calibration));
+
+            var uncalibrated = napaCorners(pipeline, family, image, null);
+            assertNotEquals(calibrated, uncalibrated);
+            assertEquals(calibrated, napaCorners(pipeline, family, image, calibration));
+        }
+    }
+
+    @Test
+    public void testNapaFitTagEdges() {
+        try (var calibration = TestUtils.get2020LifeCamCoeffs(false);
+                var pipeline = new AprilTagPipeline()) {
+            var settings = pipeline.getSettings();
+            settings.algorithm = FiducialAlgorithm.Napa;
+            var image = TestUtils.ApriltagTestImages.kTag1_640_480;
+            var plain = napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration);
+            assertEquals(1, plain.size());
+
+            settings.napaFitTagEdges = true;
+            var fitted = napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration);
+            assertEquals(1, fitted.size());
+            assertNotEquals(plain, fitted);
+
+            var other = TestUtils.ApriltagTestImages.kTag_corner_1280;
+            assertEquals(
+                    1, napaCorners(pipeline, AprilTagFamily.kTag16h5, other, calibration).size());
+
+            assertEquals(
+                    fitted, napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration));
+            settings.napaFitTagEdges = false;
+            assertEquals(
+                    plain, napaCorners(pipeline, AprilTagFamily.kTag36h11, image, calibration));
+        }
+    }
+
+    private static List<List<Point>> napaCorners(
+            AprilTagPipeline pipeline,
+            AprilTagFamily family,
+            TestUtils.ApriltagTestImages image,
+            CameraCalibrationCoefficients calibration) {
+        pipeline.getSettings().tagFamily = family;
+        try (var frameProvider =
+                new FileFrameProvider(
+                        TestUtils.getApriltagImagePath(image, false),
+                        TestUtils.WPI2020Image.FOV,
+                        calibration)) {
+            frameProvider.requestFrameThresholdType(pipeline.getThresholdType());
+            try (var result = pipeline.run(frameProvider.get(), QuirkyCamera.DefaultCamera)) {
+                return result.targets.stream().map(t -> t.getTargetCorners()).toList();
+            }
         }
     }
 

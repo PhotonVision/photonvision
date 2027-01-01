@@ -58,7 +58,7 @@ Pipielines also have additional tabs that are specific to the pipeline type. Lis
 
 ### AprilTag Pipelines
 
-- AprilTag: Select the UMich or ArUco algorithm, set the target family, and tune the selected detector.
+- AprilTag: Select the UMich, NAPA, or ArUco algorithm, set the target family, and tune the selected detector.
 
 ### Object Detection Pipelines
 

@@ -2,7 +2,7 @@
 
 ## Tracking AprilTags
 
-After completing installation, wiring, and networking, open the Web UI and select the **AprilTag** pipeline type in the top-right card. In the **AprilTag** tab, use **Algorithm** to choose **UMich** (the default) or **ArUco**. You should see a screen similar to the one below.
+After completing installation, wiring, and networking, open the Web UI and select the **AprilTag** pipeline type in the top-right card. In the **AprilTag** tab, use **Algorithm** to choose **UMich** (the default), **NAPA**, or **ArUco**. You should see a screen similar to the one below.
 
 ```{image} images/apriltag.png
 :align: center
@@ -12,7 +12,7 @@ You are now able to detect and track AprilTags in 2D (yaw, pitch, roll, etc.). I
 
 ## Tuning AprilTags
 
-The **Target family** setting applies to both algorithms. The other controls in the **AprilTag** tab depend on the selected algorithm.
+The **Target family** setting applies to all algorithms. The other controls in the **AprilTag** tab depend on the selected algorithm.
 
 ```{image} images/apriltag-tune.png
 :align: center
@@ -56,6 +56,18 @@ We recommend a value of 0 for the 16h5 and at most 3 for the 36h11 family.
 ### Decision Margin Cutoff
 
 The decision margin cutoff is how much “margin” the detector has left before it rejects a tag; increasing this rejects poorer tags. We recommend you keep this value around a 30.
+
+## NAPA settings
+
+NAPA uses the **Threads**, **Pose Iterations**, and **Decision Margin Cutoff** settings described above.
+
+### Min Tag Size
+
+Min Tag Size is the smallest tag side length, in pixels, that NAPA looks for. It is not a hard cutoff, so NAPA may still find some smaller tags. Lower values find farther tags but reduce FPS. NAPA uses this setting in steps, so small changes may have no effect. We recommend keeping the default and lowering it only if you need to see farther tags and have FPS to spare.
+
+### Fit Tag Edges
+
+Fit Tag Edges is a NAPA-only setting that refits each tag's corners to all of its outer and inner edges. It is experimental, off by default, and only works with 36h11 tags. It can improve corners on blurred or overexposed tags, but it reduces FPS, more so with many tags in view. Calibrate the camera at the resolution you are using before turning it on, because lens distortion can otherwise make corners worse.
 
 ## ArUco settings
 
