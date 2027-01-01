@@ -187,7 +187,7 @@ const handleBulkImport = async () => {
             <span v-if="useSettingsStore().general.supportedBackends?.includes('RKNN')"
               >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY 640x640
               YOLOv5, YOLOv8, and YOLOv11 models trained and converted to `.rknn` format for RK3588 SOCs are currently
-              supporter!</span
+              supported!</span
             >
             <span v-else-if="useSettingsStore().general.supportedBackends?.includes('RUBIK')"
               >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY 640x640
