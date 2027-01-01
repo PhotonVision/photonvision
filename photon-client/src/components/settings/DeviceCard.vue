@@ -455,72 +455,61 @@ watch(metricsHistorySnapshot, () => {
       }
     "
   >
-    <pv-card>
-      <div class="pb-0 text-lg font-semibold">Import Settings</div>
-      <div>
-        Upload and apply previously saved or exported PhotonVision settings to this device
-        <div class="flex flex-col gap-4 pt-4">
-          <pv-select
-            v-model="importType"
-            label="Type"
-            tooltip="Select the type of settings file you are trying to upload"
-            :items="[
-              { value: ImportType.AllSettings, name: 'All Settings' },
-              { value: ImportType.HardwareConfig, name: 'Hardware Config' },
-              { value: ImportType.HardwareSettings, name: 'Hardware Settings' },
-              { value: ImportType.NetworkConfig, name: 'Network Config' },
-              { value: ImportType.FieldLayout, name: 'Field Layout' }
-            ]"
-            :select-cols="10"
-            style="width: 100%"
-          />
-          <pv-file-input
-            v-model="importFile"
-            label="File"
-            :disabled="importType === undefined"
-            :error-message="importType === undefined ? 'Settings type not selected' : ''"
-            :accept="importType === ImportType.AllSettings ? '.zip' : '.json'"
-          />
-          <pv-button
-            variant="primary"
-            :icon="IconImport"
-            block
-            :disabled="importFile === null"
-            @click="handleSettingsImport"
-          >
-            <span class="open-label">Import Settings</span>
-          </pv-button>
-        </div>
-      </div>
+    <pv-card class="flex flex-col gap-4">
+      <div class="text-lg font-semibold">Import Settings</div>
+      <div>Upload and apply previously saved or exported PhotonVision settings to this device</div>
+      <pv-select
+        v-model="importType"
+        label="Type"
+        tooltip="Select the type of settings file you are trying to upload"
+        :items="[
+          { value: ImportType.AllSettings, name: 'All Settings' },
+          { value: ImportType.HardwareConfig, name: 'Hardware Config' },
+          { value: ImportType.HardwareSettings, name: 'Hardware Settings' },
+          { value: ImportType.NetworkConfig, name: 'Network Config' },
+          { value: ImportType.FieldLayout, name: 'Field Layout' }
+        ]"
+        :select-cols="10"
+        style="width: 100%"
+      />
+      <pv-file-input
+        v-model="importFile"
+        label="File"
+        :input-cols="10"
+        :disabled="importType === undefined"
+        :error-message="importType === undefined ? 'Settings type not selected' : ''"
+        :accept="importType === ImportType.AllSettings ? '.zip' : '.json'"
+      />
+      <pv-button
+        variant="primary"
+        :icon="IconImport"
+        block
+        :disabled="importFile === null"
+        @click="handleSettingsImport"
+      >
+        <span class="open-label">Import Settings</span>
+      </pv-button>
     </pv-card>
   </pv-dialog>
 
   <pv-dialog v-model="offlineUpdateDialog.show" :width="700">
-    <pv-card>
+    <pv-card class="flex flex-col gap-4">
       <div class="text-center text-lg font-semibold">Offline Update</div>
-      <div class="pt-0 pb-3">
-        <span> {{ offlineUpdateDialog.confirmString }} </span>
-      </div>
-      <div class="pt-3">
-        <div class="text-pv-on-surface flex flex-wrap items-center">
-          <div class="w-full">
-            <pv-button
-              variant="primary"
-              :icon="IconUpload"
-              block
-              @click="
-                offlineUpdateDialog.show = false;
-                if (pendingOfflineUpdate) {
-                  handleOfflineUpdate(pendingOfflineUpdate);
-                  pendingOfflineUpdate = null;
-                }
-              "
-            >
-              <span class="open-label"> Confirm Update </span>
-            </pv-button>
-          </div>
-        </div>
-      </div>
+      <div>{{ offlineUpdateDialog.confirmString }}</div>
+      <pv-button
+        variant="primary"
+        :icon="IconUpload"
+        block
+        @click="
+          offlineUpdateDialog.show = false;
+          if (pendingOfflineUpdate) {
+            handleOfflineUpdate(pendingOfflineUpdate);
+            pendingOfflineUpdate = null;
+          }
+        "
+      >
+        <span class="open-label"> Confirm Update </span>
+      </pv-button>
     </pv-card>
   </pv-dialog>
 

@@ -221,6 +221,7 @@ const handleBulkImport = async () => {
             <pv-select
               v-model="importVersion"
               label="Model Version"
+              :select-cols="8"
               data-testid="import-version-select"
               :items="
                 useSettingsStore().general.supportedBackends?.includes('RKNN')

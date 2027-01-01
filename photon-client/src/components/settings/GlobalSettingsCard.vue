@@ -359,71 +359,70 @@ watchEffect(() => {
     >
       Save
     </pv-button>
-    <pv-dialog v-model="showThemeConfig" width="800">
-      <pv-card>
-        <div class="pb-3 text-center text-lg font-semibold">Theme Configuration</div>
-        <div class="pt-0 pb-3">
-          <div class="flex flex-wrap justify-center gap-4">
-            <div v-for="{ label, key } in themeColors" :key="key" class="flex w-45 flex-col items-center gap-2">
-              <div class="flex items-center gap-2">
-                <ColorSwatch
-                  :color="getHexColor(key)"
-                  class="h-5 w-5 rounded-sm border border-white/10"
-                  :style="{ backgroundColor: 'var(--reka-color-swatch-color)' }"
-                />
-                <span class="text-sm font-medium">{{ label }}</span>
-              </div>
+    <pv-dialog v-model="showThemeConfig" width="420">
+      <pv-card class="flex flex-col gap-4">
+        <div class="text-lg font-semibold">Theme Configuration</div>
+        <div class="grid grid-cols-2 gap-4">
+          <div v-for="{ label, key } in themeColors" :key="key" class="flex flex-col items-center gap-2">
+            <div class="flex items-center gap-2">
+              <ColorSwatch
+                :color="getHexColor(key)"
+                class="h-5 w-5 rounded-sm border border-white/10"
+                :style="{ backgroundColor: 'var(--reka-color-swatch-color)' }"
+              />
+              <span class="text-sm font-medium">{{ label }}</span>
+            </div>
 
-              <!-- 2D Color Area (Saturation/Lightness) -->
-              <ColorAreaRoot
-                v-slot="{ style }"
-                :model-value="colorObjects[key]"
-                color-space="hsl"
-                x-channel="saturation"
-                y-channel="lightness"
-                class="relative w-full"
-                @update:color="(c: Color) => handleColorUpdate(key, c)"
-              >
-                <ColorAreaArea class="relative h-30 w-full overflow-hidden rounded-md" :style="style">
-                  <ColorAreaThumb
-                    class="block h-4 w-4 cursor-pointer rounded-full border-2 border-white bg-white shadow-md"
-                  />
-                </ColorAreaArea>
-              </ColorAreaRoot>
-
-              <!-- Hue Slider -->
-              <ColorSliderRoot
-                :model-value="colorObjects[key]"
-                channel="hue"
-                color-space="hsl"
-                class="relative flex h-4 w-full items-center"
-                @update:color="(c: Color) => handleColorUpdate(key, c)"
-              >
-                <ColorSliderTrack class="relative h-2 flex-1 rounded-full">
-                  <div class="hue-gradient absolute inset-0 rounded-full" />
-                </ColorSliderTrack>
-                <ColorSliderThumb
+            <!-- 2D Color Area (Saturation/Lightness) -->
+            <ColorAreaRoot
+              v-slot="{ style }"
+              :model-value="colorObjects[key]"
+              color-space="hsl"
+              x-channel="saturation"
+              y-channel="lightness"
+              class="relative w-full"
+              @update:color="(c: Color) => handleColorUpdate(key, c)"
+            >
+              <ColorAreaArea class="relative h-30 w-full overflow-hidden rounded-md" :style="style">
+                <ColorAreaThumb
                   class="block h-4 w-4 cursor-pointer rounded-full border-2 border-white bg-white shadow-md"
                 />
-              </ColorSliderRoot>
+              </ColorAreaArea>
+            </ColorAreaRoot>
 
-              <!-- Hex Input -->
-              <ColorFieldRoot
-                :model-value="getHexColor(key)"
-                class="w-full"
-                @update:model-value="(hex: string) => handleHexUpdate(key, hex)"
-              >
-                <ColorFieldInput
-                  class="w-full rounded-md border border-gray-600 bg-transparent px-2 py-1 text-center font-mono text-sm"
-                  placeholder="#000000"
-                />
-              </ColorFieldRoot>
-            </div>
+            <!-- Hue Slider -->
+            <ColorSliderRoot
+              :model-value="colorObjects[key]"
+              channel="hue"
+              color-space="hsl"
+              class="relative flex h-4 w-full items-center"
+              @update:color="(c: Color) => handleColorUpdate(key, c)"
+            >
+              <ColorSliderTrack class="relative h-2 flex-1 rounded-full">
+                <div class="hue-gradient absolute inset-0 rounded-full" />
+              </ColorSliderTrack>
+              <ColorSliderThumb
+                class="block h-4 w-4 cursor-pointer rounded-full border-2 border-white bg-white shadow-md"
+              />
+            </ColorSliderRoot>
+
+            <!-- Hex Input -->
+            <ColorFieldRoot
+              :model-value="getHexColor(key)"
+              class="w-full"
+              @update:model-value="(hex: string) => handleHexUpdate(key, hex)"
+            >
+              <ColorFieldInput
+                class="w-full rounded-md border border-gray-600 bg-transparent px-2 py-1 text-center font-mono text-sm"
+                placeholder="#000000"
+              />
+            </ColorFieldRoot>
           </div>
         </div>
-        <div class="flex flex-wrap justify-end gap-3 pt-0">
-          <pv-button variant="passive" @click="showThemeConfig = false"> Close </pv-button>
+        <div class="flex gap-4">
+          <pv-button class="flex-1" variant="passive" @click="showThemeConfig = false"> Close </pv-button>
           <pv-button
+            class="flex-1"
             variant="primary"
             @click="
               () => {
