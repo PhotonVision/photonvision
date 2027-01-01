@@ -498,7 +498,7 @@ const updateCameraBlueGain = (value: number) => {
 <template>
   <div>
     <pv-card class="mb-3">
-      <div class="pb-2 text-lg font-semibold">Camera Calibration</div>
+      <div class="pb-2 text-xl font-semibold">Camera Calibration</div>
       <div class="flex flex-col gap-4">
         <div v-if="!isCalibrating">
           <div class="pb-3">

@@ -41,7 +41,7 @@ const performanceRecommendation = computed<string>(() => {
 <template>
   <pv-card class="flex h-full flex-col">
     <div class="flex items-center justify-between gap-3">
-      <span class="text-lg font-semibold">Cameras</span>
+      <span class="text-xl font-semibold">Cameras</span>
       <pv-chip
         v-if="useCameraSettingsStore().currentCameraSettings.isConnected"
         label
@@ -62,7 +62,7 @@ const performanceRecommendation = computed<string>(() => {
         label="Driver Mode"
       />
     </div>
-    <hr class="w-full border-t border-white/20 my-3" />
+    <hr class="my-3 w-full border-t border-white/20" />
     <div class="stream-viewer-container flex flex-1 flex-wrap items-center justify-between gap-2">
       <div v-if="value?.includes(0)" class="stream-view flex h-full flex-1 items-center justify-center">
         <photon-camera-stream
