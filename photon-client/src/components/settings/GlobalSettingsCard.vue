@@ -211,9 +211,9 @@ watchEffect(() => {
 </script>
 
 <template>
-  <pv-card class="mb-3">
-    <div class="flex items-center justify-between pb-2">
-      <div class="text-lg font-semibold">Global Settings</div>
+  <pv-card class="mb-3 flex flex-col gap-4">
+    <div class="flex items-center justify-between">
+      <div class="text-xl font-semibold">Global Settings</div>
       <pv-button
         variant="text"
         size="sm"
@@ -228,133 +228,137 @@ watchEffect(() => {
         Theme
       </pv-button>
     </div>
-    <div class="pt-0">
-      <div class="pb-3 text-base font-semibold">Networking</div>
-      <div>
-        <pv-input
-          v-model="tempSettingsStruct.ntServerAddress"
-          label="Team Number/NetworkTables Server Address"
-          tooltip="Enter the Team Number or the IP address of the NetworkTables Server"
-          :label-cols="4"
-          :disabled="tempSettingsStruct.runNTServer"
-          :rules="[
-            (v) =>
-              (typeof v === 'string' && isValidNetworkTablesIP(v)) ||
-              'The NetworkTables Server Address must be a valid Team Number, IP address, or Hostname'
-          ]"
-        />
-        <pv-alert
-          v-if="!isValidNetworkTablesIP(tempSettingsStruct.ntServerAddress) && !tempSettingsStruct.runNTServer"
-          class="pt-3 pb-3"
-          color="error"
-          text="The NetworkTables Server Address is not set or is invalid. NetworkTables is unable to connect."
-          :icon="IconAlertCircleOutline"
-        />
-        <pv-radio
-          v-show="!useSettingsStore().network.networkingDisabled"
-          v-model="tempSettingsStruct.connectionType"
-          label="IP Assignment Mode"
-          tooltip="DHCP will make the radio (router) automatically assign an IP address; this may result in an IP address that changes across reboots. Static IP assignment means that you pick the IP address and it won't change."
-          :input-cols="12 - 4"
-          :list="['DHCP', 'Static']"
-          :disabled="
-            !tempSettingsStruct.shouldManage ||
-            !useSettingsStore().network.canManage ||
-            useSettingsStore().network.networkingDisabled
-          "
-        />
-        <pv-input
-          v-show="!useSettingsStore().network.networkingDisabled"
-          v-if="tempSettingsStruct.connectionType === NetworkConnectionType.Static"
-          v-model="tempSettingsStruct.staticIp"
-          :input-cols="12 - 4"
-          label="Static IP"
-          :rules="[(v) => (typeof v === 'string' && isValidIPv4(v)) || 'Invalid IPv4 address']"
-          :disabled="
-            !tempSettingsStruct.shouldManage ||
-            !useSettingsStore().network.canManage ||
-            useSettingsStore().network.networkingDisabled
-          "
-        />
-        <pv-input
-          v-show="!useSettingsStore().network.networkingDisabled"
-          v-model="tempSettingsStruct.hostname"
-          label="Hostname"
-          :input-cols="12 - 4"
-          :rules="[(v) => (typeof v === 'string' && isValidHostname(v)) || 'Invalid hostname']"
-          :disabled="
-            !tempSettingsStruct.shouldManage ||
-            !useSettingsStore().network.canManage ||
-            useSettingsStore().network.networkingDisabled
-          "
-        />
-        <div class="pt-3 pb-3 text-base font-semibold">Advanced Networking</div>
-        <pv-switch
-          v-show="!useSettingsStore().network.networkingDisabled"
-          v-model="tempSettingsStruct.shouldManage"
-          :disabled="!useSettingsStore().network.canManage || useSettingsStore().network.networkingDisabled"
-          label="Manage Device Networking"
-          tooltip="If enabled, Photon will manage device hostname and network settings."
-        />
-        <pv-select
-          v-show="!useSettingsStore().network.networkingDisabled"
-          v-model="currentNetworkInterface"
-          label="NetworkManager interface"
-          :disabled="
-            !tempSettingsStruct.shouldManage ||
-            !useSettingsStore().network.canManage ||
-            useSettingsStore().network.networkingDisabled
-          "
-          :select-cols="12 - 4"
-          tooltip="Name of the interface PhotonVision should manage the IP address of"
-          :items="useSettingsStore().networkInterfaceNames"
-        />
-        <pv-alert
-          v-if="
-            !useSettingsStore().networkInterfaceNames.length &&
-            tempSettingsStruct.shouldManage &&
-            useSettingsStore().network.canManage &&
-            !useSettingsStore().network.networkingDisabled
-          "
-          class="pt-3 pb-3"
-          color="error"
-          text="Cannot detect any wired connections! Send program logs to the developers for help."
-          :icon="IconAlertCircleOutline"
-        />
-        <pv-switch
-          v-model="tempSettingsStruct.runNTServer"
-          label="Run NetworkTables Server (Debugging Only)"
-          tooltip="If enabled, this device will create a NT server. This is useful for home debugging, but should be disabled on-robot."
-        />
-        <pv-alert
-          v-if="tempSettingsStruct.runNTServer"
-          color="buttonActive"
-          text="This mode is intended for debugging and should be off for proper usage. PhotonLib will NOT work!"
-          :icon="IconInformationOutline"
-        />
-        <div class="pt-3 pb-3 text-base font-semibold">Miscellaneous</div>
-        <pv-switch
-          v-model="tempSettingsStruct.shouldPublishProto"
-          label="Also Publish Protobuf"
-          tooltip="If enabled, Photon will publish all pipeline results in both the Packet and Protobuf formats. This is useful for visualizing pipeline results from NT viewers such as glass and logging software such as AdvantageScope. Note: photon-lib will ignore this value and is not recommended on the field for performance."
-        />
-        <pv-alert
-          v-if="tempSettingsStruct.shouldPublishProto"
-          color="buttonActive"
-          text="This mode is intended for debugging and may reduce performance; it should be off for field use."
-          :icon="IconInformationOutline"
-        />
-      </div>
-      <pv-button
-        variant="primary"
-        class="mt-3"
-        block
-        :disabled="!settingsValid || !settingsHaveChanged()"
-        @click="saveGeneralSettings"
-      >
-        Save
-      </pv-button>
+    <div class="flex items-center gap-4">
+      <div class="text-lg font-semibold">Networking</div>
+      <hr class="grow border-t border-white/20" />
     </div>
+    <pv-input
+      v-model="tempSettingsStruct.ntServerAddress"
+      label="Team Number/NetworkTables Server Address"
+      tooltip="Enter the Team Number or the IP address of the NetworkTables Server"
+      :label-cols="4"
+      :disabled="tempSettingsStruct.runNTServer"
+      :rules="[
+        (v) =>
+          (typeof v === 'string' && isValidNetworkTablesIP(v)) ||
+          'The NetworkTables Server Address must be a valid Team Number, IP address, or Hostname'
+      ]"
+    />
+    <pv-alert
+      v-if="!isValidNetworkTablesIP(tempSettingsStruct.ntServerAddress) && !tempSettingsStruct.runNTServer"
+      class="pt-3 pb-3"
+      color="error"
+      text="The NetworkTables Server Address is not set or is invalid. NetworkTables is unable to connect."
+      :icon="IconAlertCircleOutline"
+    />
+    <pv-radio
+      v-show="!useSettingsStore().network.networkingDisabled"
+      v-model="tempSettingsStruct.connectionType"
+      label="IP Assignment Mode"
+      tooltip="DHCP will make the radio (router) automatically assign an IP address; this may result in an IP address that changes across reboots. Static IP assignment means that you pick the IP address and it won't change."
+      :input-cols="12 - 4"
+      :list="['DHCP', 'Static']"
+      :disabled="
+        !tempSettingsStruct.shouldManage ||
+        !useSettingsStore().network.canManage ||
+        useSettingsStore().network.networkingDisabled
+      "
+    />
+    <pv-input
+      v-show="!useSettingsStore().network.networkingDisabled"
+      v-if="tempSettingsStruct.connectionType === NetworkConnectionType.Static"
+      v-model="tempSettingsStruct.staticIp"
+      :input-cols="12 - 4"
+      label="Static IP"
+      :rules="[(v) => (typeof v === 'string' && isValidIPv4(v)) || 'Invalid IPv4 address']"
+      :disabled="
+        !tempSettingsStruct.shouldManage ||
+        !useSettingsStore().network.canManage ||
+        useSettingsStore().network.networkingDisabled
+      "
+    />
+    <pv-input
+      v-show="!useSettingsStore().network.networkingDisabled"
+      v-model="tempSettingsStruct.hostname"
+      label="Hostname"
+      :input-cols="12 - 4"
+      :rules="[(v) => (typeof v === 'string' && isValidHostname(v)) || 'Invalid hostname']"
+      :disabled="
+        !tempSettingsStruct.shouldManage ||
+        !useSettingsStore().network.canManage ||
+        useSettingsStore().network.networkingDisabled
+      "
+    />
+    <div class="flex items-center gap-4">
+      <div class="text-lg font-semibold">Advanced Networking</div>
+      <hr class="grow border-t border-white/20" />
+    </div>
+    <pv-switch
+      v-show="!useSettingsStore().network.networkingDisabled"
+      v-model="tempSettingsStruct.shouldManage"
+      :disabled="!useSettingsStore().network.canManage || useSettingsStore().network.networkingDisabled"
+      label="Manage Device Networking"
+      tooltip="If enabled, Photon will manage device hostname and network settings."
+    />
+    <pv-select
+      v-show="!useSettingsStore().network.networkingDisabled"
+      v-model="currentNetworkInterface"
+      label="NetworkManager interface"
+      :disabled="
+        !tempSettingsStruct.shouldManage ||
+        !useSettingsStore().network.canManage ||
+        useSettingsStore().network.networkingDisabled
+      "
+      :select-cols="12 - 4"
+      tooltip="Name of the interface PhotonVision should manage the IP address of"
+      :items="useSettingsStore().networkInterfaceNames"
+    />
+    <pv-alert
+      v-if="
+        !useSettingsStore().networkInterfaceNames.length &&
+        tempSettingsStruct.shouldManage &&
+        useSettingsStore().network.canManage &&
+        !useSettingsStore().network.networkingDisabled
+      "
+      class="pt-3 pb-3"
+      color="error"
+      text="Cannot detect any wired connections! Send program logs to the developers for help."
+      :icon="IconAlertCircleOutline"
+    />
+    <pv-switch
+      v-model="tempSettingsStruct.runNTServer"
+      label="Run NetworkTables Server (Debugging Only)"
+      tooltip="If enabled, this device will create a NT server. This is useful for home debugging, but should be disabled on-robot."
+    />
+    <pv-alert
+      v-if="tempSettingsStruct.runNTServer"
+      color="buttonActive"
+      text="This mode is intended for debugging and should be off for proper usage. PhotonLib will NOT work!"
+      :icon="IconInformationOutline"
+    />
+    <div class="flex items-center gap-4">
+      <div class="text-lg font-semibold">Miscellaneous</div>
+      <hr class="grow border-t border-white/20" />
+    </div>
+    <pv-switch
+      v-model="tempSettingsStruct.shouldPublishProto"
+      label="Also Publish Protobuf"
+      tooltip="If enabled, Photon will publish all pipeline results in both the Packet and Protobuf formats. This is useful for visualizing pipeline results from NT viewers such as glass and logging software such as AdvantageScope. Note: photon-lib will ignore this value and is not recommended on the field for performance."
+    />
+    <pv-alert
+      v-if="tempSettingsStruct.shouldPublishProto"
+      color="buttonActive"
+      text="This mode is intended for debugging and may reduce performance; it should be off for field use."
+      :icon="IconInformationOutline"
+    />
+    <pv-button
+      variant="primary"
+      block
+      :disabled="!settingsValid || !settingsHaveChanged()"
+      @click="saveGeneralSettings"
+    >
+      Save
+    </pv-button>
     <pv-dialog v-model="showThemeConfig" width="800">
       <pv-card>
         <div class="pb-3 text-center text-lg font-semibold">Theme Configuration</div>

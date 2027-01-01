@@ -62,7 +62,7 @@ const performanceRecommendation = computed<string>(() => {
         label="Driver Mode"
       />
     </div>
-    <hr class="w-full border-t border-white/10 my-3" />
+    <hr class="w-full border-t border-white/20 my-3" />
     <div class="stream-viewer-container flex flex-1 flex-wrap items-center justify-between gap-2">
       <div v-if="value?.includes(0)" class="stream-view flex h-full flex-1 items-center justify-center">
         <photon-camera-stream
