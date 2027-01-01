@@ -163,13 +163,13 @@ def local_ipv4_addresses(nt_server: str | None = None) -> list[str]:
     addresses: Set[str] = set()
     addresses.update(_system_ipv4_addresses())
     try:
-        addresses.update(
-            result[4][0]
-            for result in socket.getaddrinfo(
-                socket.gethostname(), None, family=socket.AF_INET
-            )
-            if not result[4][0].startswith("127.")
-        )
+        for result in socket.getaddrinfo(
+            socket.gethostname(), None, family=socket.AF_INET
+        ):
+            # typeshed types the host field as str | int; for AF_INET it is a str.
+            address = str(result[4][0])
+            if not address.startswith("127."):
+                addresses.add(address)
     except OSError as error:
         logger.debug("Could not resolve local interface addresses: %s", error)
 

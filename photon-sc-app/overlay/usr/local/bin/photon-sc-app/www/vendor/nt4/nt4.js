@@ -1,9 +1,9 @@
 import "./msgpack/msgpack.js";
 
 /**
- * nt4.js - Pure-javascript module implementation of the NetworkTables 4 spec 
+ * nt4.js - Pure-javascript module implementation of the NetworkTables 4 spec
  *          for the FIRST robotics Competition
- * 
+ *
  * See https://github.com/wpilibsuite/allwpilib/blob/main/ntcore/doc/networktables4.adoc
  * for the full spec.
  */
@@ -156,11 +156,11 @@ export class NT4_Client {
      * @param {function} onDisconnect_in User-supplied callback for when the client is disconnected from the server
      */
     constructor(serverAddr,
-        onTopicAnnounce_in,   
-        onTopicUnAnnounce_in, 
-        onNewTopicData_in,    
-        onConnect_in,         
-        onDisconnect_in) {    
+        onTopicAnnounce_in,
+        onTopicUnAnnounce_in,
+        onNewTopicData_in,
+        onConnect_in,
+        onDisconnect_in) {
 
         this.onTopicAnnounce = onTopicAnnounce_in;
         this.onTopicUnAnnounce = onTopicUnAnnounce_in;
@@ -260,7 +260,7 @@ export class NT4_Client {
     }
 
     /**
-     * Subscribe to topics, requesting the server send all value updates. 
+     * Subscribe to topics, requesting the server send all value updates.
      * @param {List<String>} topicPatterns wildcard-enabled list of patterns that this client wants data from.
      * @returns a NT4_Subscription object describing the subscription
      */
@@ -315,7 +315,7 @@ export class NT4_Client {
      * Publish a new topic from this client
      * @param {String} name Topic's full name
      * @param {NT4_TYPESTR} type Topic Type
-     * @returns 
+     * @returns
      */
     publishNewTopic(name, type) {
         var newTopic = new NT4_Topic();
@@ -328,7 +328,7 @@ export class NT4_Client {
     /**
      * Publish a new topic from this client
      * @param {NT4_Topic} topic the topic to publish
-     * @returns 
+     * @returns
      */
     publishTopic(topic) {
         topic.pubuid = this.getNewPubUID();
@@ -341,8 +341,8 @@ export class NT4_Client {
     /**
      * Un-Publish a previously-published topic from this client
      * @param {NT4_Topic} oldTopic the topic to un-publish
-     * @returns 
-     */    
+     * @returns
+     */
     unPublishTopic(oldTopic) {
         this.clientPublishedTopics.delete(oldTopic.name);
         if (this.serverConnectionActive) {
@@ -394,7 +394,7 @@ export class NT4_Client {
     /**
      * Gets the server time. This is equal to the client current time, offset
      * by the most recent results from running Cristian’s Algorithm with the server
-     * to synchronize timebases. 
+     * to synchronize timebases.
      * @returns The current time on the server, in microseconds
      */
     getServerTime_us() {
