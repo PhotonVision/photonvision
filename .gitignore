@@ -128,7 +128,13 @@ compile_commands.json
 .gradle/*
 photonvision_config*
 bin*/
+# IPK overlay installs into /usr/local/bin, which is source, not build output
+!photon-sc-app/overlay/usr/local/bin/
 build*/
+
+# Runtime artifact (removed by build.sh)
+photon-sc-app/overlay/usr/local/bin/photon-sc-app/www/discovery_status.json
+photon-sc-app/overlay/usr/local/bin/photon-sc-app/VERSION
 
 photonlib-java-examples/*/vendordeps/*
 photonlib-cpp-examples/*/vendordeps/*
@@ -149,6 +155,13 @@ dist
 dist-ssr
 components.d.ts
 photon-server/src/main/resources/web/index.html
+
+# photon-sc-app IPK build artifacts
+photon-sc-app/build/
+photon-sc-app/*.ipk
+
+# NT4 persist files
+photon-sc-app/*.json
 
 # Playwright
 photon-client/test-results/

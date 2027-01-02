@@ -409,6 +409,44 @@ jobs:
 
     steps: *build-package-steps
 
+  build-ipk:
+    needs: [validation]
+    runs-on: ubuntu-26.04
+    name: "Build photon-sc-app IPK"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Install Python test and lint tools
+        run: pip install pytest black isort mypy
+      - name: Run photon-sc-app tests
+        working-directory: photon-sc-app
+        run: python -m pytest tests/ -v
+      - name: Check formatting (black)
+        working-directory: photon-sc-app
+        run: black --check overlay/usr/local/bin/photon-sc-app/photon_sc_app.py overlay/usr/local/bin/photon-sc-app/discovery/network_scan_discovery.py tests/
+      - name: Check import sorting (isort)
+        working-directory: photon-sc-app
+        run: isort --check --profile black overlay/usr/local/bin/photon-sc-app/photon_sc_app.py overlay/usr/local/bin/photon-sc-app/discovery/network_scan_discovery.py tests/
+      - name: Type check (mypy)
+        working-directory: photon-sc-app
+        run: mypy --show-column-numbers overlay/usr/local/bin/photon-sc-app/photon_sc_app.py overlay/usr/local/bin/photon-sc-app/discovery/network_scan_discovery.py
+      - name: Make build script executable
+        run: chmod +x photon-sc-app/build.sh
+      - name: Build IPK
+        working-directory: photon-sc-app
+        run: ./build.sh
+      - name: Upload IPK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: build/sc-app/photon-sc-app_*.ipk
+          if-no-files-found: error
+
   run-smoketest-native:
     needs:
       - build-package-linux
@@ -648,6 +686,7 @@ jobs:
       # - build-package-macos
       - build-package-windows
       - run-smoketest-native
+      - build-ipk
     if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.repository == 'PhotonVision/photonvision'
     runs-on: ubuntu-26.04
     steps:
@@ -670,6 +709,11 @@ jobs:
         with:
           merge-multiple: true
           pattern: photonvision-*.xz
+      # Download IPK package
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          pattern: photon-sc-app_*.ipk
 
       - run: find
       # Push to dev release
@@ -685,6 +729,7 @@ jobs:
             **/*win*.jar
             **/photonlib*.json
             **/photonlib*.zip
+            **/*.ipk
         if: github.event_name == 'push'
       - name: Create Vendor JSON Repo PR
         uses: wpilibsuite/vendor-json-repo/.github/actions/add_vendordep@HEAD
