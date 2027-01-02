@@ -130,7 +130,7 @@ const getTabItems = (tabGroupData: ConfigOption[]): PvTabItem<string>[] =>
       >
         <pv-card class="h-full">
           <pv-tabs v-model="selectedTabs[tabGroupIndex]" :items="getTabItems(tabGroupData)" />
-          <div class="py-3">
+          <div class="pt-4">
             <KeepAlive>
               <Component :is="getSelectedComponent(tabGroupData, selectedTabs[tabGroupIndex])" />
             </KeepAlive>

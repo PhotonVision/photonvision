@@ -1,6 +1,6 @@
 # Controlling LEDs
 
-You can control the vision LEDs of supported hardware via PhotonLib using `setLED()`/`SetLED()`/`setLEDMode()` (Java, C++, and Python respectively) on a `PhotonCamera` instance. An `VisionLEDMode` enum is provided in all three languages. These values include `kOff`, `kOn`, `kBlink`, and `kDefault`. `kDefault` uses the default LED value from the selected pipeline.
+You can control the vision LEDs of supported hardware via PhotonLib using `setLED()`/`SetLEDMode()`/`setLEDMode()` (Java, C++, and Python respectively) on a `PhotonCamera` instance. The modes are provided by the `VisionLEDMode` enum in Java and Python, and by `photon::LEDMode` in C++. These values include `kOff`, `kOn`, `kBlink`, and `kDefault`. `kDefault` uses the default LED value from the selected pipeline.
 
 ```{eval-rst}
 .. tab-set-code::
@@ -12,7 +12,7 @@ You can control the vision LEDs of supported hardware via PhotonLib using `setLE
    .. code-block:: c++
 
       // Blink the LEDs.
-      camera.SetLED(photonlib::VisionLEDMode::kBlink);
+      camera.SetLEDMode(photon::LEDMode::kBlink);
 
    .. code-block:: python
 

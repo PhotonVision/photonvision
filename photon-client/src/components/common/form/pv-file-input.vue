@@ -76,11 +76,11 @@ const displayValue = computed(() => {
 
 <template>
   <div class="flex gap-2 sm:gap-3">
-    <div :class="labelWidthClass" class="flex items-center pt-3 pb-3 pl-0">
+    <div :class="labelWidthClass" class="flex shrink-0 items-center">
       <pv-tooltipped-label :tooltip="tooltip" :label="label" />
     </div>
 
-    <div :class="inputWidthClass" class="flex items-center pt-3 pr-0 pb-3">
+    <div :class="inputWidthClass" class="flex items-center">
       <div class="flex w-full flex-col gap-1">
         <div :class="fieldClass">
           <Label

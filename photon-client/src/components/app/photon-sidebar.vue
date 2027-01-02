@@ -191,7 +191,7 @@ const activeItemClass = "bg-white/5 text-pv-on-background font-semibold";
       </div>
 
       <div
-        class="text-pv-on-background/70 mt-2 flex items-start gap-3 rounded-xl px-3 py-2"
+        class="text-pv-on-background/70 mt-2 flex items-center gap-3 rounded-xl px-3 py-2"
         :class="renderCompact ? 'justify-center' : 'justify-between'"
       >
         <pv-icon
@@ -201,7 +201,7 @@ const activeItemClass = "bg-white/5 text-pv-on-background font-semibold";
           class="shrink-0"
         />
         <div
-          class="leading-snug transition-opacity duration-200"
+          class="text-end leading-snug transition-opacity duration-200"
           :class="renderCompact ? 'absolute h-0 w-0 overflow-hidden opacity-0' : 'opacity-100'"
         >
           {{ useStateStore().backendConnected ? "Backend connected" : "Trying to connect to backend..." }}

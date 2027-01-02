@@ -70,7 +70,7 @@ const selectedModel = computed<string>({
 </script>
 
 <template>
-  <div v-if="currentPipelineSettings.pipelineType === PipelineType.ObjectDetection">
+  <div v-if="currentPipelineSettings.pipelineType === PipelineType.ObjectDetection" class="flex flex-col gap-4">
     <pv-select
       v-model="selectedModel"
       label="Model"
@@ -81,7 +81,6 @@ const selectedModel = computed<string>({
 
     <pv-slider
       v-model="currentPipelineSettings.confidence"
-      class="pt-2"
       :slider-cols="interactiveCols"
       label="Confidence"
       tooltip="The minimum confidence for a detection to be considered valid. Bigger numbers mean fewer but more probable detections are allowed through."
@@ -94,7 +93,6 @@ const selectedModel = computed<string>({
     />
     <pv-slider
       v-model="currentPipelineSettings.nms"
-      class="pt-2"
       :slider-cols="interactiveCols"
       label="NMS Threshold"
       tooltip="The Non-Maximum Suppression threshold used to filter out overlapping detections. Higher values mean more detections are allowed through, but may result in false positives."

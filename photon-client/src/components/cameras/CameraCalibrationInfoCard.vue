@@ -216,7 +216,7 @@ const tabItems: TabItem[] = [
     <div>
       <div class="flex flex-wrap justify-between">
         <div class="w-full flex-1 p-0">
-          <div class="text-base font-semibold">Calibration Details</div>
+          <div class="text-xl font-semibold">Calibration Details</div>
         </div>
         <div v-if="!isCalibrating" class="mr-2 flex items-center">
           <pv-button variant="passive" :icon="IconImport" block @click="openUploadPhotonCalibJsonPrompt"
@@ -250,7 +250,7 @@ const tabItems: TabItem[] = [
       </div>
     </div>
 
-    <div class="flex flex-row pt-0 pb-4">
+    <div class="flex flex-row pt-0">
       <div class="w-1/3 p-0">
         <pv-tabs v-model="tab" :items="tabItems" class="mt-2" />
         <div class="pt-3">
