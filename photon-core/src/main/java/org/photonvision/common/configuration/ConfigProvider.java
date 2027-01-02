@@ -17,9 +17,6 @@
 
 package org.photonvision.common.configuration;
 
-import static org.photonvision.common.configuration.migrations.DbMigration.Columns;
-import static org.photonvision.common.configuration.migrations.DbMigration.Tables;
-
 import io.avaje.json.JsonException;
 import io.avaje.jsonb.Jsonb;
 import io.avaje.jsonb.jackson.JacksonAdapter;
@@ -75,6 +72,7 @@ public class ConfigProvider {
     private long saveRequestTimestamp = -1;
     private boolean flushOnShutdown = true;
     private boolean allowWriteTask = true;
+    private boolean closed;
 
     static class GlobalKeys {
         static final String NETWORK_CONFIG = "networkConfig";
@@ -279,6 +277,9 @@ public class ConfigProvider {
         saveRequestTimestamp = System.currentTimeMillis();
         if (settingsSaveThread == null) {
             synchronized (this) {
+                if (closed) {
+                    return;
+                }
                 if (settingsSaveThread == null) {
                     settingsSaveThread = new Thread(this::saveAndWriteTask);
                     settingsSaveThread.setDaemon(true);
@@ -312,6 +313,8 @@ public class ConfigProvider {
                 Thread.sleep(1000);
             } catch (InterruptedException e) {
                 logger.error("Exception waiting for settings semaphore", e);
+                Thread.currentThread().interrupt();
+                break;
             }
         }
     }
@@ -377,7 +380,7 @@ public class ConfigProvider {
     }
 
     public int getExpectedVersion() {
-        return migrations.getVersion();
+        return migrations.getLatestVersion();
     }
 
     private void initDatabase() {
@@ -798,5 +801,25 @@ public class ConfigProvider {
 
     public void setConfig(PhotonConfiguration config) {
         this.config = config;
+    }
+
+    /**
+     * Terminates the save thread to prevent it from continuing to run in the background. This is
+     * intended for use in testing only!
+     *
+     * @throws InterruptedException
+     */
+    void closeForTesting() throws InterruptedException {
+        Thread thread;
+        synchronized (this) {
+            closed = true;
+            thread = settingsSaveThread;
+            settingsSaveThread = null;
+        }
+
+        if (thread != null) {
+            thread.interrupt();
+            thread.join();
+        }
     }
 }

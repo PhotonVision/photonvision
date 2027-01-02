@@ -168,6 +168,9 @@ photon-serde-tests/py/
 
 /workspace
 
-# SQLite files, except those in test-resources
+# SQLite and JSON default files, except those in test-resources
 *.sqlite*
 !test-resources/**/*.sqlite*
+
+photon.json
+!test-resources/**/*.json
