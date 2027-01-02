@@ -37,7 +37,7 @@ const streamStyle = computed<StyleValue>(() => {
 
 const containerStyle = computed<StyleValue>(() => {
   if (props.cameraSettings.validVideoFormats.length === 0) {
-    return { aspectRatio: "1/1" };
+    return { aspectRatio: "16/9" };
   }
   const videoFormat =
     props.cameraSettings.validVideoFormats[props.cameraSettings.pipelineSettings.cameraVideoModeIndex];

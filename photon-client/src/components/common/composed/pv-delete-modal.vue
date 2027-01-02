@@ -26,21 +26,22 @@ const confirmationText = ref("");
 <template>
   <pv-dialog v-model="value" :width="props.width">
     <pv-card class="flex flex-col gap-4">
-      <div class="flex justify-center text-lg font-semibold">
+      <div class="text-lg font-semibold">
         {{ title }}
       </div>
-      <div class="pt-0 pb-2.5">
+      <div>
         <span> {{ description }} </span>
       </div>
-      <div v-if="expectedConfirmationText" class="pt-0 pb-0">
+      <div v-if="expectedConfirmationText">
         <pv-input
           v-model="confirmationText"
           :label="'Type &quot;' + expectedConfirmationText + '&quot;:'"
           :label-cols="6"
           :input-cols="6"
+          class="w-full"
         />
       </div>
-      <div class="pt-2.5">
+      <div>
         <div class="text-pv-on-surface -mx-3 flex flex-wrap items-center">
           <div v-if="onBackup" class="w-full px-3 sm:w-1/2">
             <pv-button variant="primary" :icon="IconExport" block @click="onBackup">

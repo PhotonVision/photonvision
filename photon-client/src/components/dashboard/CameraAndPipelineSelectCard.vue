@@ -2,7 +2,6 @@
 import { useStateStore } from "@/stores/StateStore";
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import type { SelectItem } from "@/components/common/form/pv-select.vue";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import { computed, ref } from "vue";
 
 import { PipelineType } from "@/types/PipelineTypes";
@@ -71,13 +70,13 @@ const pipelineNamesWrapper = computed(() => {
   const pipelineNames = useCameraSettingsStore().pipelineNames.map((name, index) => ({ name: name, value: index }));
 
   if (useCameraSettingsStore().isDriverMode) {
-    pipelineNames.push({ name: "Driver Mode", value: WebsocketPipelineType.DriverMode.valueOf() });
+    pipelineNames.push({ name: "Driver Mode", value: PipelineType.DriverMode.valueOf() });
   }
   if (useCameraSettingsStore().isFocusMode) {
-    pipelineNames.push({ name: "Focus Mode", value: WebsocketPipelineType.FocusCamera.valueOf() });
+    pipelineNames.push({ name: "Focus Mode", value: PipelineType.FocusCamera.valueOf() });
   }
   if (useCameraSettingsStore().isCalibrationMode) {
-    pipelineNames.push({ name: "3D Calibration Mode", value: WebsocketPipelineType.Calib3d.valueOf() });
+    pipelineNames.push({ name: "3D Calibration Mode", value: PipelineType.Calibrate3d.valueOf() });
   }
 
   return pipelineNames;
@@ -108,33 +107,34 @@ const cancelPipelineNameEdit = () => {
 // Pipeline Creation
 const showPipelineCreationDialog = ref(false);
 const newPipelineName = ref("");
-const newPipelineType = ref<WebsocketPipelineType>(useCameraSettingsStore().currentWebsocketPipelineType);
+const newPipelineType = ref<PipelineType>(useCameraSettingsStore().currentPipelineType);
 const validNewPipelineTypes = computed(() => {
   const pipelineTypes = [
-    { name: "Reflective", value: WebsocketPipelineType.Reflective },
-    { name: "Colored Shape", value: WebsocketPipelineType.ColoredShape },
-    { name: "AprilTag", value: WebsocketPipelineType.AprilTag }
+    { name: "Reflective", value: PipelineType.Reflective },
+    { name: "Colored Shape", value: PipelineType.ColoredShape },
+    { name: "AprilTag", value: PipelineType.AprilTag }
   ];
   if (useSettingsStore().general.supportedBackends.length > 0) {
-    pipelineTypes.push({ name: "Object Detection", value: WebsocketPipelineType.ObjectDetection });
+    pipelineTypes.push({ name: "Object Detection", value: PipelineType.ObjectDetection });
   }
   return pipelineTypes;
 });
 const showCreatePipelineDialog = () => {
   newPipelineName.value = "";
-  newPipelineType.value = useCameraSettingsStore().currentWebsocketPipelineType;
+  newPipelineType.value = useCameraSettingsStore().currentPipelineType;
   showPipelineCreationDialog.value = true;
 };
 const createNewPipeline = () => {
   const type = newPipelineType.value;
-  if (type === WebsocketPipelineType.DriverMode || type === WebsocketPipelineType.Calib3d) return;
+  if (type === PipelineType.DriverMode || type === PipelineType.Calibrate3d || type === PipelineType.FocusCamera)
+    return;
   useCameraSettingsStore().createNewPipeline(newPipelineName.value, type);
   showPipelineCreationDialog.value = false;
 };
 const cancelPipelineCreation = () => {
   showPipelineCreationDialog.value = false;
   newPipelineName.value = "";
-  newPipelineType.value = useCameraSettingsStore().currentWebsocketPipelineType;
+  newPipelineType.value = useCameraSettingsStore().currentPipelineType;
 };
 
 // Pipeline Deletion
@@ -148,32 +148,32 @@ const confirmDeleteCurrentPipeline = () => {
 const showPipelineTypeChangeDialog = ref(false);
 const pipelineTypesWrapper = computed<{ name: string; value: number }[]>(() => {
   const pipelineTypes = [
-    { name: "Reflective", value: WebsocketPipelineType.Reflective },
-    { name: "Colored Shape", value: WebsocketPipelineType.ColoredShape },
-    { name: "AprilTag", value: WebsocketPipelineType.AprilTag }
+    { name: "Reflective", value: PipelineType.Reflective },
+    { name: "Colored Shape", value: PipelineType.ColoredShape },
+    { name: "AprilTag", value: PipelineType.AprilTag }
   ];
   if (useSettingsStore().general.supportedBackends.length > 0) {
-    pipelineTypes.push({ name: "Object Detection", value: WebsocketPipelineType.ObjectDetection });
+    pipelineTypes.push({ name: "Object Detection", value: PipelineType.ObjectDetection });
   }
 
   if (useCameraSettingsStore().isDriverMode) {
-    pipelineTypes.push({ name: "Driver Mode", value: WebsocketPipelineType.DriverMode });
+    pipelineTypes.push({ name: "Driver Mode", value: PipelineType.DriverMode });
   }
   if (useCameraSettingsStore().isFocusMode) {
-    pipelineTypes.push({ name: "Focus Mode", value: WebsocketPipelineType.FocusCamera });
+    pipelineTypes.push({ name: "Focus Mode", value: PipelineType.FocusCamera });
   }
   if (useCameraSettingsStore().isCalibrationMode) {
-    pipelineTypes.push({ name: "3D Calibration Mode", value: WebsocketPipelineType.Calib3d });
+    pipelineTypes.push({ name: "3D Calibration Mode", value: PipelineType.Calibrate3d });
   }
 
   return pipelineTypes;
 });
-const pipelineType = ref<WebsocketPipelineType>(useCameraSettingsStore().currentWebsocketPipelineType);
-const currentPipelineType = computed<WebsocketPipelineType>({
+const pipelineType = ref<PipelineType>(useCameraSettingsStore().currentPipelineType);
+const currentPipelineType = computed<PipelineType>({
   get: () => {
-    if (useCameraSettingsStore().isDriverMode) return WebsocketPipelineType.DriverMode;
-    if (useCameraSettingsStore().isFocusMode) return WebsocketPipelineType.FocusCamera;
-    if (useCameraSettingsStore().isCalibrationMode) return WebsocketPipelineType.Calib3d;
+    if (useCameraSettingsStore().isDriverMode) return PipelineType.DriverMode;
+    if (useCameraSettingsStore().isFocusMode) return PipelineType.FocusCamera;
+    if (useCameraSettingsStore().isCalibrationMode) return PipelineType.Calibrate3d;
     return pipelineType.value;
   },
   set: (v) => {
@@ -182,12 +182,13 @@ const currentPipelineType = computed<WebsocketPipelineType>({
 });
 const confirmChangePipelineType = () => {
   const type = currentPipelineType.value;
-  if (type === WebsocketPipelineType.DriverMode || type === WebsocketPipelineType.Calib3d) return;
+  if (type === PipelineType.DriverMode || type === PipelineType.Calibrate3d || type === PipelineType.FocusCamera)
+    return;
   useCameraSettingsStore().changeCurrentPipelineType(type);
   showPipelineTypeChangeDialog.value = false;
 };
 const cancelChangePipelineType = () => {
-  pipelineType.value = useCameraSettingsStore().currentWebsocketPipelineType;
+  pipelineType.value = useCameraSettingsStore().currentPipelineType;
   showPipelineTypeChangeDialog.value = false;
 };
 
@@ -202,16 +203,16 @@ useCameraSettingsStore().$subscribe((mutation, state) => {
 
   switch (currentCameraSettings.pipelineSettings.pipelineType) {
     case PipelineType.Reflective:
-      pipelineType.value = WebsocketPipelineType.Reflective;
+      pipelineType.value = PipelineType.Reflective;
       break;
     case PipelineType.ColoredShape:
-      pipelineType.value = WebsocketPipelineType.ColoredShape;
+      pipelineType.value = PipelineType.ColoredShape;
       break;
     case PipelineType.AprilTag:
-      pipelineType.value = WebsocketPipelineType.AprilTag;
+      pipelineType.value = PipelineType.AprilTag;
       break;
     case PipelineType.ObjectDetection:
-      pipelineType.value = WebsocketPipelineType.ObjectDetection;
+      pipelineType.value = PipelineType.ObjectDetection;
       break;
   }
 });
@@ -223,20 +224,19 @@ const wrappedCameras = computed<SelectItem<string>[]>(() =>
 );
 const selectCamera = (cameraUniqueName: string) => {
   useCameraSettingsStore().setCurrentCameraUniqueName(cameraUniqueName, true);
-  pipelineType.value = useCameraSettingsStore().currentWebsocketPipelineType;
+  pipelineType.value = useCameraSettingsStore().currentPipelineType;
 };
 </script>
 
 <template>
-  <pv-card>
-    <div class="flex items-center gap-2 pb-1">
+  <pv-card class="flex flex-col gap-4">
+    <div class="flex items-center gap-2">
       <div class="min-w-0 flex-1">
         <pv-select
           v-if="!isCameraNameEdit"
           :model-value="useStateStore().currentCameraUniqueName"
           label="Camera"
           :items="wrappedCameras"
-          class="pt-0 pb-0"
           @update:modelValue="selectCamera"
         />
         <pv-input
@@ -275,7 +275,7 @@ const selectCamera = (cameraUniqueName: string) => {
         />
       </div>
     </div>
-    <div class="flex items-center gap-2 pb-1">
+    <div class="flex items-center gap-2">
       <div class="min-w-0 flex-1">
         <pv-select
           v-if="!isPipelineNameEdit"
@@ -289,7 +289,6 @@ const selectCamera = (cameraUniqueName: string) => {
             !useCameraSettingsStore().hasConnected
           "
           :items="pipelineNamesWrapper"
-          class="pt-0 pb-0"
           @update:modelValue="(args) => useCameraSettingsStore().changeCurrentPipelineIndex(args, true)"
         />
         <pv-input
@@ -375,16 +374,15 @@ const selectCamera = (cameraUniqueName: string) => {
             !useCameraSettingsStore().hasConnected
           "
           :items="pipelineTypesWrapper"
-          class="pt-0 pb-0"
           @update:modelValue="showPipelineTypeChangeDialog = true"
         />
       </div>
       <div class="min-w-9 shrink-0" />
     </div>
     <pv-dialog v-model="showPipelineCreationDialog" width="500">
-      <pv-card class="flex flex-col gap-3">
+      <pv-card class="flex flex-col gap-4">
         <div class="text-lg font-semibold">Create New Pipeline</div>
-        <div class="pt-0 pb-0">
+        <div class="flex flex-col gap-4">
           <pv-input
             v-model="newPipelineName"
             placeholder="Pipeline Name"
@@ -401,7 +399,7 @@ const selectCamera = (cameraUniqueName: string) => {
             :items="validNewPipelineTypes"
           />
         </div>
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="flex justify-end gap-3">
           <pv-button variant="passive" @click="cancelPipelineCreation"> Cancel </pv-button>
           <pv-button
             variant="primary"
@@ -421,14 +419,14 @@ const selectCamera = (cameraUniqueName: string) => {
       :on-confirm="confirmDeleteCurrentPipeline"
     />
     <pv-dialog v-model="showPipelineTypeChangeDialog" width="600" @update:modelValue="cancelChangePipelineType">
-      <pv-card class="flex flex-col gap-3">
+      <pv-card class="flex flex-col gap-4">
         <div class="text-lg font-semibold">Change Pipeline Type</div>
         <div>
           Are you sure you want to change the current pipeline type? This will cause all the pipeline settings to be
           overwritten and they will be lost. If this isn't what you want, duplicate this pipeline first or export
           settings.
         </div>
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="flex justify-end gap-3">
           <pv-button variant="passive" @click="cancelChangePipelineType"> Cancel </pv-button>
           <pv-button variant="danger" @click="confirmChangePipelineType"> Confirm </pv-button>
         </div>

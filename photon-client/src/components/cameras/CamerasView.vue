@@ -4,7 +4,6 @@ import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import { PipelineType } from "@/types/PipelineTypes";
 import { useStateStore } from "@/stores/StateStore";
 import { useSettingsStore } from "@/stores/settings/GeneralSettingsStore";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import IconImport from "~icons/mdi/import";
 import IconExport from "~icons/mdi/export";
 import IconCheckerboard from "~icons/mdi/checkerboard";
@@ -36,7 +35,7 @@ const driverMode = computed<boolean>({
   get: () => useCameraSettingsStore().isDriverMode,
   set: (v) =>
     useCameraSettingsStore().changeCurrentPipelineIndex(
-      v ? WebsocketPipelineType.DriverMode : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
+      v ? PipelineType.DriverMode : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
       true
     )
 });
@@ -73,12 +72,9 @@ const streamToggleModel = computed<string[]>({
 </script>
 
 <template>
-  <section
-    id="camera-settings-camera-view-card"
-    class="bg-pv-surface text-pv-on-surface rounded-xl shadow-lg shadow-black/10 min-[960px]:sticky min-[960px]:top-3"
-  >
-    <div class="flex flex-wrap items-center justify-between gap-3 p-4 pt-2">
-      <span class="mr-1 text-xl font-semibold whitespace-nowrap">Cameras</span>
+  <pv-card class="flex flex-col gap-4 min-[960px]:sticky min-[960px]:top-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-xl font-semibold whitespace-nowrap">Cameras</span>
       <span
         v-if="useCameraSettingsStore().currentCameraSettings.isConnected"
         class="inline-flex gap-1 rounded-full px-3 py-1 text-sm font-medium"
@@ -99,41 +95,26 @@ const streamToggleModel = computed<string[]>({
       >
         Focus: {{ Math.round(useStateStore().currentPipelineResults?.focus || 0) }}
       </span>
-      <div class=" ">
-        <pv-switch
-          v-model="driverMode"
-          :disabled="useCameraSettingsStore().isCalibrationMode || useCameraSettingsStore().pipelineNames.length === 0"
-          label="Driver Mode"
-        />
-      </div>
-    </div>
-    <div class="flex flex-col items-center justify-center gap-3 px-4 pb-4">
-      <div v-if="value.includes(0)" class="flex w-full flex-1 justify-center">
-        <photon-camera-stream
-          id="input-camera-stream"
-          :camera-settings="useCameraSettingsStore().currentCameraSettings"
-          stream-type="Raw"
-          style="max-width: 100%"
-        />
-      </div>
-      <div v-if="value.includes(1)" class="flex w-full flex-1 justify-center">
-        <photon-camera-stream
-          id="output-camera-stream"
-          :camera-settings="useCameraSettingsStore().currentCameraSettings"
-          stream-type="Processed"
-          style="max-width: 100%"
-        />
-      </div>
-    </div>
-    <div class="px-4 pt-0 pb-4">
-      <pv-toggle-group
-        v-model="streamToggleModel"
-        :items="streamToggleItems"
-        multiple
-        :disabled="streamToggleDisabled"
+      <pv-switch
+        v-model="driverMode"
+        :disabled="useCameraSettingsStore().isCalibrationMode || useCameraSettingsStore().pipelineNames.length === 0"
+        label="Driver Mode"
       />
     </div>
-    <div v-if="showAutoCalibrationHint" class="flex flex-col gap-2 px-5 pt-0 pb-5">
+    <photon-camera-stream
+      v-if="value.includes(0)"
+      id="input-camera-stream"
+      :camera-settings="useCameraSettingsStore().currentCameraSettings"
+      stream-type="Raw"
+    />
+    <photon-camera-stream
+      v-if="value.includes(1)"
+      id="output-camera-stream"
+      :camera-settings="useCameraSettingsStore().currentCameraSettings"
+      stream-type="Processed"
+    />
+    <pv-toggle-group v-model="streamToggleModel" :items="streamToggleItems" multiple :disabled="streamToggleDisabled" />
+    <div v-if="showAutoCalibrationHint" class="flex flex-col gap-2">
       <pv-alert
         color="warning"
         :icon="IconCheckerboard"
@@ -156,7 +137,7 @@ const streamToggleModel = computed<string[]>({
         Move the calibration board farther from where the last snapshot was taken
       </pv-alert>
     </div>
-  </section>
+  </pv-card>
 </template>
 
 <style scoped>

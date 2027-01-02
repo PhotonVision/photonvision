@@ -122,7 +122,7 @@ public class VisionModuleChangeSubscriber extends DataChangeSubscriber {
                         }
                     }
                     case "changePipelineType" -> {
-                        parentModule.changePipelineType((Integer) newPropValue);
+                        parentModule.changePipelineType((PipelineType) newPropValue);
                         parentModule.saveAndBroadcastAll();
                     }
                     case "isDriverMode" -> parentModule.setDriverMode((Boolean) newPropValue);

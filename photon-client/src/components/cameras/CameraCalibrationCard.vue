@@ -10,8 +10,7 @@ import {
 import MonoLogo from "@/assets/images/logoMono.png";
 import { useStateStore } from "@/stores/StateStore";
 
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
-import type { Calibration3dPipelineSettings } from "@/types/PipelineTypes";
+import { type Calibration3dPipelineSettings, PipelineType } from "@/types/PipelineTypes";
 import {
   arucoTagDictionaryFor,
   arucoTagFamilyNameFor,
@@ -305,7 +304,7 @@ const downloadCalibBoard = async () => {
 };
 
 const isCalibrating = computed(
-  () => useCameraSettingsStore().currentCameraSettings.currentPipelineIndex === WebsocketPipelineType.Calib3d.valueOf()
+  () => useCameraSettingsStore().currentCameraSettings.currentPipelineIndex === PipelineType.Calibrate3d.valueOf()
 );
 
 // Local preference for the calibration mode; while calibrating this is synced with the backend
@@ -338,7 +337,7 @@ const startCalibration = () => {
     autoCalibrate: autoCalibrationEnabled.value
   });
   // The Start PnP method already handles updating the backend so only a store update is required
-  useCameraSettingsStore().currentCameraSettings.currentPipelineIndex = WebsocketPipelineType.Calib3d;
+  useCameraSettingsStore().currentCameraSettings.currentPipelineIndex = PipelineType.Calibrate3d;
   calibCanceled.value = false;
   requestedVideoFormatIndex.value = useStateStore().calibrationData.videoFormatIndex;
   showCalDialog.value = false;
@@ -498,9 +497,9 @@ const updateCameraBlueGain = (value: number) => {
 <template>
   <div>
     <pv-card class="mb-3">
-      <div class="pb-2 text-lg font-semibold">Camera Calibration</div>
-      <div class="pt-0">
-        <div v-if="!isCalibrating" class="pb-0">
+      <div class="pb-2 text-xl font-semibold">Camera Calibration</div>
+      <div class="flex flex-col gap-4">
+        <div v-if="!isCalibrating">
           <div class="pb-3">
             <pv-tooltipped-label
               label="Current Calibrations"
@@ -542,9 +541,9 @@ const updateCameraBlueGain = (value: number) => {
             </tbody>
           </pv-table>
         </div>
-        <div v-if="useCameraSettingsStore().isConnected" class="flex flex-col">
-          <div class="pt-4 pb-3 pl-0 text-base font-semibold opacity-100">Configure New Calibration</div>
-          <div>
+        <div v-if="useCameraSettingsStore().isConnected" class="flex flex-col gap-4">
+          <div class="text-base font-semibold">Configure New Calibration</div>
+          <div class="flex flex-col gap-4">
             <pv-select
               v-model="uniqueVideoResolutionIndex"
               label="Resolution"
@@ -697,7 +696,6 @@ const updateCameraBlueGain = (value: number) => {
         </div>
         <pv-alert
           closable
-          class="mb-5"
           :color="useSettingsStore().general.mrCalWorking ? 'buttonPassive' : 'error'"
           :icon="useSettingsStore().general.mrCalWorking ? IconCheck : IconClose"
           :text="
@@ -706,7 +704,7 @@ const updateCameraBlueGain = (value: number) => {
               : 'MrCal failed to load, check journalctl logs for details.'
           "
         />
-        <div class="flex pb-5">
+        <div class="flex">
           <div class="w-1/2 p-0 pr-2">
             <pv-button
               v-if="!isCalibrating"
@@ -746,7 +744,7 @@ const updateCameraBlueGain = (value: number) => {
             </pv-button>
           </div>
         </div>
-        <div v-if="isCalibrating" class="pb-5">
+        <div v-if="isCalibrating">
           <pv-button
             size="sm"
             variant="passive"
@@ -773,20 +771,18 @@ const updateCameraBlueGain = (value: number) => {
         </div>
         <pv-alert
           v-if="tooManyPoints"
-          class="mt-5"
           color="error"
           text="Too many corners. Finish calibration now!"
           :icon="IconAlertCircleOutline"
         />
         <pv-alert
           v-if="isCalibrating && useStateStore().calibrationData.autoCalibrate"
-          class="mt-5"
           color="info"
           text="Hold the board still in view. Snapshots are taken automatically once the board has moved far enough from the last snapshot — or press Take Snapshot to capture the current board manually."
           :icon="IconInformationOutline"
         />
-        <div v-if="isCalibrating" class="pt-5">
-          <div class="flex flex-wrap items-center justify-between gap-4 pb-5">
+        <div v-if="isCalibrating" class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
             <pv-chip label :color="hasEnoughImages ? 'buttonPassive' : 'onSurface'">
               Snapshots: {{ useStateStore().calibrationData.imageCount }} of at least
               {{ minCount }}

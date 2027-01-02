@@ -109,13 +109,3 @@ export interface IncomingWebsocketData {
   calibrationData?: WebsocketCalibrationData;
   visionSourceManager?: VsmState;
 }
-
-export enum WebsocketPipelineType {
-  FocusCamera = -3,
-  Calib3d = -2,
-  DriverMode = -1,
-  Reflective = 0,
-  ColoredShape = 1,
-  AprilTag = 2,
-  ObjectDetection = 3
-}

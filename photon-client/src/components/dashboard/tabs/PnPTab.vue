@@ -14,7 +14,7 @@ const interactiveCols = computed(() =>
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <pv-select
       v-model="useCameraSettingsStore().currentPipelineSettings.targetModel"
       label="Target Model"
@@ -35,7 +35,6 @@ const interactiveCols = computed(() =>
     />
     <pv-slider
       v-model="useCameraSettingsStore().currentPipelineSettings.cornerDetectionAccuracyPercentage"
-      class="pt-2"
       :slider-cols="interactiveCols"
       label="Contour simplification Percentage"
       :min="0"

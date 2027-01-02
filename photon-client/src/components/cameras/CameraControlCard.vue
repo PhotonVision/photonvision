@@ -67,7 +67,7 @@ const expanded = ref([]);
 
 <template>
   <pv-card>
-    <div class="pb-2 text-base font-semibold">Camera Control</div>
+    <div class="pb-2 text-xl font-semibold">Camera Control</div>
     <div class="pt-1">
       <pv-button variant="passive" :icon="IconFolder" block @click="fetchSnapshots">
         <span class="open-label">Show Saved Snapshots</span>

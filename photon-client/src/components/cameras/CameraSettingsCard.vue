@@ -6,8 +6,8 @@ import { useStateStore } from "@/stores/StateStore";
 import { computed, ref, watchEffect } from "vue";
 import { PlaceholderCameraSettings, type CameraSettingsChangeRequest, ValidQuirks } from "@/types/SettingTypes";
 import { axiosPost } from "@/lib/PhotonUtils";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import type { SelectItem } from "@/components/common/form/pv-select.vue";
+import { PipelineType } from "@/types/PipelineTypes";
 
 const tempSettingsStruct = ref<CameraSettingsChangeRequest>({
   fov: useCameraSettingsStore().currentCameraSettings.fov.value,
@@ -17,7 +17,7 @@ const focusMode = computed<boolean>({
   get: () => useCameraSettingsStore().isFocusMode,
   set: (v) =>
     useCameraSettingsStore().changeCurrentPipelineIndex(
-      v ? WebsocketPipelineType.FocusCamera : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
+      v ? PipelineType.FocusCamera : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
       true
     )
 });
@@ -134,9 +134,9 @@ const wrappedCameras = computed<SelectItem<string>[]>(() =>
 </script>
 
 <template>
-  <pv-card class="mb-2">
-    <div class="pb-2 text-xl font-semibold">Camera Settings</div>
-    <div class="pt-1 pb-4">
+  <pv-card class="mb-3">
+    <div class="pb-4 text-xl font-semibold">Camera Settings</div>
+    <div class="flex flex-col gap-4">
       <pv-select
         v-model="useStateStore().currentCameraUniqueName"
         label="Camera"
@@ -171,20 +171,20 @@ const wrappedCameras = computed<SelectItem<string>[]>(() =>
         tooltip="Enable Focus Mode to start focusing the lens on your camera"
         label="Focus Mode"
       />
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <pv-button
-        variant="primary"
-        :icon="IconContentSave"
-        block
-        :disabled="!settingsHaveChanged()"
-        @click="saveCameraSettings"
-      >
-        Save Changes
-      </pv-button>
-      <pv-button variant="danger" :icon="IconTrashCanOutline" block @click="() => (showDeleteCamera = true)">
-        Delete Camera
-      </pv-button>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <pv-button
+          variant="primary"
+          :icon="IconContentSave"
+          block
+          :disabled="!settingsHaveChanged()"
+          @click="saveCameraSettings"
+        >
+          Save Changes
+        </pv-button>
+        <pv-button variant="danger" :icon="IconTrashCanOutline" block @click="() => (showDeleteCamera = true)">
+          Delete Camera
+        </pv-button>
+      </div>
     </div>
     <pv-delete-modal
       v-model="showDeleteCamera"
