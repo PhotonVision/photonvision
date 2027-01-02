@@ -19,7 +19,7 @@ sys.path.insert(
     ),
 )
 
-from discovery.network_scan_discovery import (  # noqa: E402
+from discovery.network_scan_discovery import (
     team_from_local_ips,
     team_subnet_from_number,
 )

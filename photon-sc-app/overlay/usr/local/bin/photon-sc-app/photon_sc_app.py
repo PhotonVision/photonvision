@@ -32,8 +32,8 @@ import sys
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from discovery.network_scan_discovery import (
@@ -72,9 +72,7 @@ class ServiceHandler(http.server.SimpleHTTPRequestHandler):
     the ability to serve static files from the 'www' directory.
     """
 
-    def __init__(
-        self, *args: Any, directory: Optional[str] = None, **kwargs: Any
-    ) -> None:
+    def __init__(self, *args: Any, directory: str | None = None, **kwargs: Any) -> None:
         """Initialize handler with www directory for static file serving.
 
         Args:
@@ -143,7 +141,7 @@ class ServiceHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
 
-        def write_event(event_name: str, event_data: Dict[str, object]) -> None:
+        def write_event(event_name: str, event_data: dict[str, object]) -> None:
             encoded = json.dumps(event_data, separators=(",", ":"))
             self.wfile.write(f"event: {event_name}\ndata: {encoded}\n\n".encode())
             self.wfile.flush()
@@ -158,7 +156,7 @@ class ServiceHandler(http.server.SimpleHTTPRequestHandler):
             },
         )
 
-        events: queue.Queue[tuple[str, Dict[str, object]]] = queue.Queue()
+        events: queue.Queue[tuple[str, dict[str, object]]] = queue.Queue()
         completed_probes = 0
         progress_lock = threading.Lock()
 
@@ -216,24 +214,24 @@ class ServiceHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-type", "application/json")
         self.end_headers()
 
-        response: Dict[str, Any] = {
+        response: dict[str, Any] = {
             "service": os.path.basename(os.path.dirname(__file__)),
             "status": "running",
             "socket_activated": SOCKET_ACTIVATED,
             "pid": os.getpid(),
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "version": VERSION,
         }
 
         self.wfile.write(json.dumps(response, indent=2).encode())
 
-    def send_json(self, status_code: int, payload: Dict[str, object]) -> None:
+    def send_json(self, status_code: int, payload: dict[str, object]) -> None:
         self.send_response(status_code)
         self.send_header("Content-type", "application/json")
         self.end_headers()
         self.wfile.write(json.dumps(payload, indent=2).encode())
 
-    def send_network_info(self, query: Dict[str, List[str]]) -> None:
+    def send_network_info(self, query: dict[str, list[str]]) -> None:
         requested_team = query.get("team", [None])[0]
         if requested_team == "":
             requested_team = None
@@ -241,7 +239,7 @@ class ServiceHandler(http.server.SimpleHTTPRequestHandler):
         # The Host header is the address the browser used to reach this server,
         # which is a reliable team signal even when hostname resolution on the
         # device only yields loopback addresses.
-        candidates: List[str] = []
+        candidates: list[str] = []
         host_address = parse_host_ipv4(self.headers.get("Host", ""))
         if host_address is not None:
             candidates.append(host_address)
@@ -255,7 +253,7 @@ class ServiceHandler(http.server.SimpleHTTPRequestHandler):
             if guessed_team is not None:
                 requested_team = guessed_team
 
-        network_info: Dict[str, object] = {
+        network_info: dict[str, object] = {
             "configured_team": None,
             "team_number": str(requested_team) if requested_team is not None else None,
             "subnet": None,
@@ -300,7 +298,7 @@ class SocketActivatedService:
 
         Args:
         """
-        self.httpd: Optional[socketserver.ThreadingTCPServer] = None
+        self.httpd: socketserver.ThreadingTCPServer | None = None
 
     def get_systemd_socket(self) -> socket.socket:
         """Retrieve and validate the socket passed by systemd.
@@ -409,7 +407,7 @@ class LocalService:
             host: Hostname to bind to. Defaults to '127.0.0.1'.
             port: Port to bind to. Defaults to 8080.
         """
-        self.httpd: Optional[http.server.ThreadingHTTPServer] = None
+        self.httpd: http.server.ThreadingHTTPServer | None = None
         self.host = host
         self.port = port
 

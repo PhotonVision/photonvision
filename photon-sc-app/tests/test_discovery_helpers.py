@@ -19,7 +19,7 @@ sys.path.insert(
     ),
 )
 
-from discovery.network_scan_discovery import (  # noqa: E402
+from discovery.network_scan_discovery import (
     parse_host_ipv4,
     parse_ip_addr_output,
     ping_command,

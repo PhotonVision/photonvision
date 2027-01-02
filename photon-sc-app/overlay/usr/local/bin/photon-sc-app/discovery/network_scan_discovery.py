@@ -23,8 +23,8 @@ import math
 import platform
 import socket
 import subprocess
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Callable, List, Optional, Set
 
 logger = logging.getLogger(__name__)
 PING_WORKERS = 10
@@ -37,12 +37,12 @@ PING_PROCESS_SLACK = 0.3
 def discover_network_scan(
     team_number: str | int,
     progress_callback: Callable[[str, bool], None],
-) -> Set[str]:
+) -> set[str]:
     """Ping all usable hosts in an explicitly selected FRC team /24."""
     network = team_subnet_from_number(team_number)
     base_ip = str(network.network_address).rsplit(".", 1)[0]
 
-    responding: Set[str] = set()
+    responding: set[str] = set()
 
     def _probe_host(host_id: int) -> tuple[str, bool]:
         ip = f"{base_ip}.{host_id}"
@@ -80,7 +80,7 @@ def team_subnet_from_number(team_number: str | int) -> ipaddress.IPv4Network:
     return ipaddress.IPv4Network(f"10.{te}.{am}.0/24")
 
 
-def team_from_local_ips(local_ips: Optional[list[str]] = None) -> Optional[str]:
+def team_from_local_ips(local_ips: list[str] | None = None) -> str | None:
     """Guess the FRC team number from local IP addresses.
 
     Looks for a local IP in the ``10.TE.AM.X`` range and reconstructs
@@ -104,7 +104,7 @@ def team_from_local_ips(local_ips: Optional[list[str]] = None) -> Optional[str]:
     return None
 
 
-def parse_host_ipv4(host_header: str) -> Optional[str]:
+def parse_host_ipv4(host_header: str) -> str | None:
     """Extract a non-loopback IPv4 literal from an HTTP ``Host`` header."""
     host = host_header.strip()
     if not host or host.startswith("["):
@@ -119,9 +119,9 @@ def parse_host_ipv4(host_header: str) -> Optional[str]:
     return str(parsed)
 
 
-def parse_ip_addr_output(output: str) -> Set[str]:
+def parse_ip_addr_output(output: str) -> set[str]:
     """Parse ``ip -4 -o addr show`` output into a set of IPv4 addresses."""
-    addresses: Set[str] = set()
+    addresses: set[str] = set()
     for line in output.splitlines():
         fields = line.split()
         if "inet" not in fields:
@@ -135,7 +135,7 @@ def parse_ip_addr_output(output: str) -> Set[str]:
     return addresses
 
 
-def _system_ipv4_addresses() -> Set[str]:
+def _system_ipv4_addresses() -> set[str]:
     """Enumerate interface IPv4 addresses using the ``ip`` command.
 
     Hostname resolution alone is unreliable on embedded Linux devices, where
@@ -145,8 +145,7 @@ def _system_ipv4_addresses() -> Set[str]:
     try:
         result = subprocess.run(
             ["ip", "-4", "-o", "addr", "show"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             timeout=5,
             check=False,
             text=True,
@@ -160,7 +159,7 @@ def _system_ipv4_addresses() -> Set[str]:
 
 def local_ipv4_addresses(nt_server: str | None = None) -> list[str]:
     """Return local IPv4 addresses known to the hostname and selected route."""
-    addresses: Set[str] = set()
+    addresses: set[str] = set()
     addresses.update(_system_ipv4_addresses())
     try:
         for result in socket.getaddrinfo(
@@ -186,7 +185,7 @@ def local_ipv4_addresses(nt_server: str | None = None) -> list[str]:
     return sorted(addresses)
 
 
-def ping_command(ip: str, timeout: float, system: str) -> List[str]:
+def ping_command(ip: str, timeout: float, system: str) -> list[str]:
     """Build a single-echo ping command for the given platform.
 
     Windows takes its reply wait in milliseconds. On Linux, busybox ping only
@@ -219,8 +218,7 @@ def _probe_ping(ip: str, timeout: float = 1.0) -> bool:
     try:
         result = subprocess.run(
             command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             timeout=timeout + PING_PROCESS_SLACK,
             check=False,
         )
