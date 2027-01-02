@@ -79,6 +79,7 @@ public class CscoreExtrasTest {
             long time =
                     CscoreExtras.grabRawSinkFrameTimeoutLastTime(
                             cvSink.getHandle(),
+                            frame,
                             frame.getNativeObj(),
                             CSCORE_DEFAULT_FRAME_TIMEOUT,
                             lastTime);
