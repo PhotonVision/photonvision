@@ -228,15 +228,14 @@ const selectCamera = (cameraUniqueName: string) => {
 </script>
 
 <template>
-  <pv-card>
-    <div class="flex items-center gap-2 pb-1">
+  <pv-card class="flex flex-col gap-4">
+    <div class="flex items-center gap-2">
       <div class="min-w-0 flex-1">
         <pv-select
           v-if="!isCameraNameEdit"
           :model-value="useStateStore().currentCameraUniqueName"
           label="Camera"
           :items="wrappedCameras"
-          class="pt-0 pb-0"
           @update:modelValue="selectCamera"
         />
         <pv-input
@@ -275,7 +274,7 @@ const selectCamera = (cameraUniqueName: string) => {
         />
       </div>
     </div>
-    <div class="flex items-center gap-2 pb-1">
+    <div class="flex items-center gap-2">
       <div class="min-w-0 flex-1">
         <pv-select
           v-if="!isPipelineNameEdit"
@@ -289,7 +288,6 @@ const selectCamera = (cameraUniqueName: string) => {
             !useCameraSettingsStore().hasConnected
           "
           :items="pipelineNamesWrapper"
-          class="pt-0 pb-0"
           @update:modelValue="(args) => useCameraSettingsStore().changeCurrentPipelineIndex(args, true)"
         />
         <pv-input
@@ -375,16 +373,15 @@ const selectCamera = (cameraUniqueName: string) => {
             !useCameraSettingsStore().hasConnected
           "
           :items="pipelineTypesWrapper"
-          class="pt-0 pb-0"
           @update:modelValue="showPipelineTypeChangeDialog = true"
         />
       </div>
       <div class="min-w-9 shrink-0" />
     </div>
     <pv-dialog v-model="showPipelineCreationDialog" width="500">
-      <pv-card class="flex flex-col gap-3">
+      <pv-card class="flex flex-col gap-4">
         <div class="text-lg font-semibold">Create New Pipeline</div>
-        <div class="pt-0 pb-0">
+        <div class="flex flex-col gap-4">
           <pv-input
             v-model="newPipelineName"
             placeholder="Pipeline Name"
@@ -401,7 +398,7 @@ const selectCamera = (cameraUniqueName: string) => {
             :items="validNewPipelineTypes"
           />
         </div>
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="flex justify-end gap-3">
           <pv-button variant="passive" @click="cancelPipelineCreation"> Cancel </pv-button>
           <pv-button
             variant="primary"
@@ -421,14 +418,14 @@ const selectCamera = (cameraUniqueName: string) => {
       :on-confirm="confirmDeleteCurrentPipeline"
     />
     <pv-dialog v-model="showPipelineTypeChangeDialog" width="600" @update:modelValue="cancelChangePipelineType">
-      <pv-card class="flex flex-col gap-3">
+      <pv-card class="flex flex-col gap-4">
         <div class="text-lg font-semibold">Change Pipeline Type</div>
         <div>
           Are you sure you want to change the current pipeline type? This will cause all the pipeline settings to be
           overwritten and they will be lost. If this isn't what you want, duplicate this pipeline first or export
           settings.
         </div>
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="flex justify-end gap-3">
           <pv-button variant="passive" @click="cancelChangePipelineType"> Cancel </pv-button>
           <pv-button variant="danger" @click="confirmChangePipelineType"> Confirm </pv-button>
         </div>

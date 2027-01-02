@@ -14,31 +14,22 @@ import { useStateStore } from "@/stores/StateStore";
 import { useCustomBreakpoints } from "@/lib/Breakpoints";
 const isTagPipeline = computed(() => useCameraSettingsStore().currentPipelineType === PipelineType.AprilTag);
 
-interface MetricItem {
-  header: string;
-  value?: string;
-}
+const offsetMode = computed(() => useCameraSettingsStore().currentPipelineSettings.offsetRobotOffsetMode);
 
-const offsetPoints = computed<MetricItem[]>(() => {
-  switch (useCameraSettingsStore().currentPipelineSettings.offsetRobotOffsetMode) {
-    case RobotOffsetPointMode.Single:
-      const value = Object.values(useCameraSettingsStore().currentPipelineSettings.offsetSinglePoint);
-      return [{ header: "Offset Point", value: `(${value[0].toFixed(2)}°, ${value[1].toFixed(2)}°)` }];
-    case RobotOffsetPointMode.Dual:
-      const firstPoint = Object.values(useCameraSettingsStore().currentPipelineSettings.offsetDualPointA);
-      const firstPointArea = useCameraSettingsStore().currentPipelineSettings.offsetDualPointAArea;
-      const secondPoint = Object.values(useCameraSettingsStore().currentPipelineSettings.offsetDualPointB);
-      const secondPointArea = useCameraSettingsStore().currentPipelineSettings.offsetDualPointBArea;
-      return [
-        { header: "First Offset Point", value: `(${firstPoint[0].toFixed(2)}°, ${firstPoint[1].toFixed(2)}°)` },
-        { header: "First Offset Point Area", value: `${firstPointArea.toFixed(2)}%` },
-        { header: "Second Offset Point", value: `(${secondPoint[0].toFixed(2)}°, ${secondPoint[1].toFixed(2)}°)` },
-        { header: "Second Offset Point Area", value: `${secondPointArea.toFixed(2)}%` }
-      ];
-    default:
-    case RobotOffsetPointMode.None:
-      return [];
+const formatPoint = ({ x, y }: { x: number; y: number }) => `(${x.toFixed(2)}°, ${y.toFixed(2)}°)`;
+
+const offsetTable = computed<{ headers: string[]; rows: string[][] }>(() => {
+  const settings = useCameraSettingsStore().currentPipelineSettings;
+  if (offsetMode.value === RobotOffsetPointMode.Single) {
+    return { headers: ["Offset Point"], rows: [[formatPoint(settings.offsetSinglePoint)]] };
   }
+  return {
+    headers: ["Point", "Offset", "Area"],
+    rows: [
+      ["First", formatPoint(settings.offsetDualPointA), `${settings.offsetDualPointAArea.toFixed(2)}%`],
+      ["Second", formatPoint(settings.offsetDualPointB), `${settings.offsetDualPointBArea.toFixed(2)}%`]
+    ]
+  };
 });
 
 // TODO fix pipeline typing in order to fix this, the store settings call should be able to infer that only valid pipeline type settings are exposed based on pre-checks for the entire config section
@@ -55,7 +46,7 @@ const interactiveCols = computed(() =>
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <pv-slider
       v-model="useCameraSettingsStore().currentPipelineSettings.outputMaximumTargets"
       label="Maximum Targets"
@@ -149,113 +140,52 @@ const interactiveCols = computed(() =>
           useCameraSettingsStore().changeCurrentPipelineSetting({ offsetRobotOffsetMode: value }, false)
       "
     />
-    <table
-      v-if="useCameraSettingsStore().currentPipelineSettings.offsetRobotOffsetMode !== RobotOffsetPointMode.None"
-      class="metrics-table mt-3 mb-3"
-    >
-      <thead>
-        <tr>
-          <th v-for="(item, itemIndex) in offsetPoints" :key="itemIndex" class="metric-item metric-item-title">
-            {{ item.header }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td v-for="(item, itemIndex) in offsetPoints" :key="itemIndex" class="metric-item">
-            {{ item.value }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <div
-      v-if="useCameraSettingsStore().currentPipelineSettings.offsetRobotOffsetMode !== RobotOffsetPointMode.None"
-      class="flex items-center"
-    >
-      <div
-        v-if="useCameraSettingsStore().currentPipelineSettings.offsetRobotOffsetMode === RobotOffsetPointMode.Single"
-        class="flex flex-wrap p-0"
-      >
-        <div class="w-1/2 pl-0">
+    <template v-if="offsetMode !== RobotOffsetPointMode.None">
+      <pv-table class="tabular-nums">
+        <thead>
+          <tr>
+            <th v-for="header in offsetTable.headers" :key="header">{{ header }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, rowIndex) in offsetTable.rows" :key="rowIndex">
+            <td v-for="(cell, cellIndex) in row" :key="cellIndex" class="text-center">{{ cell }}</td>
+          </tr>
+        </tbody>
+      </pv-table>
+      <div class="grid gap-3 sm:auto-cols-fr sm:grid-flow-col">
+        <pv-button
+          v-if="offsetMode === RobotOffsetPointMode.Single"
+          size="sm"
+          variant="primary"
+          @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.Single)"
+        >
+          Take Point
+        </pv-button>
+        <template v-else>
           <pv-button
             size="sm"
             variant="primary"
-            block
-            @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.Single)"
-          >
-            Take Point
-          </pv-button>
-        </div>
-        <div class="w-1/2 pr-0">
-          <pv-button
-            size="sm"
-            variant="danger"
-            block
-            @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.Clear)"
-          >
-            Clear All Points
-          </pv-button>
-        </div>
-      </div>
-      <div
-        v-else-if="useCameraSettingsStore().currentPipelineSettings.offsetRobotOffsetMode === RobotOffsetPointMode.Dual"
-        class="flex flex-wrap p-0"
-      >
-        <div class="w-1/2 pr-2 pl-0 lg:w-1/3">
-          <pv-button
-            size="sm"
-            variant="primary"
-            block
             @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.DualFirst)"
           >
             Take First Point
           </pv-button>
-        </div>
-        <div class="w-1/2 pr-0 pl-2 lg:w-1/3 lg:pr-2">
           <pv-button
             size="sm"
             variant="primary"
-            block
             @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.DualSecond)"
           >
             Take Second Point
           </pv-button>
-        </div>
-        <div class="w-full pr-0 pl-0 lg:w-1/3 lg:pl-2">
-          <pv-button
-            size="sm"
-            variant="danger"
-            block
-            @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.Clear)"
-          >
-            Clear All Points
-          </pv-button>
-        </div>
+        </template>
+        <pv-button
+          size="sm"
+          variant="danger"
+          @click="useCameraSettingsStore().takeRobotOffsetPoint(RobotOffsetType.Clear)"
+        >
+          Clear All Points
+        </pv-button>
       </div>
-    </div>
+    </template>
   </div>
 </template>
-
-<style scoped>
-.metrics-table {
-  border-collapse: separate;
-  border-spacing: 0;
-  border-radius: 5px;
-  border: 1px solid white;
-  width: 100%;
-  text-align: center;
-}
-
-.metric-item {
-  padding: 1px 15px 1px 10px;
-  border-right: 1px solid;
-  font-weight: normal;
-  color: white;
-}
-
-.metric-item-title {
-  font-size: 18px;
-  text-decoration: underline;
-  text-decoration-color: var(--color-pv-primary);
-}
-</style>

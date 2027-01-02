@@ -162,276 +162,249 @@ const handleBulkImport = async () => {
 </script>
 
 <template>
-  <pv-card class="mb-3">
-    <div class="pb-3 text-lg font-semibold">Object Detection</div>
-    <div class="pt-0">
-      <div class="flex items-center justify-between gap-3 pb-4 max-sm:flex-col max-sm:items-stretch">
-        <div class="flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-1">
-          <pv-button
-            variant="primary"
-            :icon="IconImport"
-            class="justify-center"
-            @click="() => (showImportDialog = true)"
-          >
-            <span class="max-[351px]:hidden">Import Model</span>
-          </pv-button>
-          <pv-dialog
-            v-model="showImportDialog"
-            :width="600"
-            @update:modelValue="
-              () => {
-                importModelFile = null;
-                importLabels = null;
-                importHeight = null;
-                importWidth = null;
-                importVersion = '';
-              }
-            "
-          >
-            <pv-card>
-              <div class="pb-2 text-lg font-semibold">Import New Object Detection Model</div>
-              <div>
-                <span v-if="useSettingsStore().general.supportedBackends?.includes('RKNN')"
-                  >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY
-                  640x640 YOLOv5, YOLOv8, and YOLOv11 models trained and converted to `.rknn` format for RK3588 SOCs are
-                  currently supporter!</span
-                >
-                <span v-else-if="useSettingsStore().general.supportedBackends?.includes('RUBIK')"
-                  >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY
-                  640x640 YOLOv8 and YOLOv11 models trained and converted to `.tflite` format for QCS6490 compatible
-                  backends are currently supported!
-                </span>
-                <span v-else>
-                  If you're seeing this, something broke; please file a ticket and tell us the details of your
-                  situation.</span
-                >
-                <div class="pt-4">
-                  <pv-file-input
-                    v-model="importModelFile"
-                    label="Model File"
-                    :accept="
-                      useSettingsStore().general.supportedBackends?.includes('RKNN')
-                        ? '.rknn'
-                        : useSettingsStore().general.supportedBackends?.includes('RUBIK')
-                          ? '.tflite'
-                          : ''
-                    "
-                  />
-                  <pv-text-field
-                    v-model="importLabels"
-                    label="Labels"
-                    placeholder="Comma separated labels, no spaces"
-                    type="text"
-                    variant="underlined"
-                  />
-                  <pv-text-field v-model="importWidth" variant="underlined" label="Width" type="number" />
-                  <pv-text-field v-model="importHeight" variant="underlined" label="Height" type="number" />
-                  <pv-select
-                    v-model="importVersion"
-                    label="Model Version"
-                    data-testid="import-version-select"
-                    :items="
-                      useSettingsStore().general.supportedBackends?.includes('RKNN')
-                        ? ['YOLOv5', 'YOLOv8', 'YOLO11']
-                        : ['YOLOv8', 'YOLO11']
-                    "
-                  />
-                  <pv-button
-                    variant="primary"
-                    :icon="IconImport"
-                    block
-                    :disabled="
-                      importModelFile === null ||
-                      importLabels === null ||
-                      importWidth === null ||
-                      importHeight === null ||
-                      importVersion === ''
-                    "
-                    @click="handleImport()"
-                  >
-                    <span class="max-[351px]:hidden">Import Object Detection Model</span>
-                  </pv-button>
-                </div>
-              </div>
-            </pv-card>
-          </pv-dialog>
-          <pv-button
-            variant="passive"
-            :icon="IconImport"
-            class="justify-center"
-            @click="() => (showBulkImportDialog = true)"
-          >
-            <span class="max-[351px]:hidden">Bulk Import</span>
-          </pv-button>
-          <pv-dialog v-model="showBulkImportDialog" width="600">
-            <pv-card>
-              <div class="pb-2 text-lg font-semibold">Import Multiple Object Detection Models</div>
-              <div>
-                Upload a zip file containing multiple object detection models to this device. Note this zip file should
-                only come from a previous export of object detection models.
-                <div class="pt-4">
-                  <pv-file-input v-model="importFile" label="Zip File" accept=".zip" />
-                  <pv-button
-                    variant="primary"
-                    :icon="IconImport"
-                    block
-                    :disabled="importFile === null"
-                    @click="handleBulkImport()"
-                  >
-                    <span class="max-[351px]:hidden">Bulk Import</span>
-                  </pv-button>
-                </div>
-              </div>
-            </pv-card>
-          </pv-dialog>
-          <pv-button variant="passive" :icon="IconExport" @click="openExportPrompt">
-            <span class="max-[351px]:hidden">Export Models</span>
-          </pv-button>
-          <a
-            ref="exportModels"
-            style="color: black; text-decoration: none; display: none"
-            :href="`http://${address}/api/objectdetection/export`"
-            download="photonvision-object-detection-models-export.zip"
-            target="_blank"
-          />
-        </div>
-        <div class="flex-none max-sm:grid max-sm:grid-cols-1">
-          <pv-button variant="danger" :icon="IconTrash" @click="() => (showNukeDialog = true)">
-            <span class="max-[351px]:hidden">Reset Models</span>
-          </pv-button>
-        </div>
+  <pv-card class="mb-3 flex flex-col gap-4">
+    <div class="text-xl font-semibold">Object Detection</div>
+    <div class="flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-stretch">
+      <div class="flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-1">
+        <pv-button variant="primary" :icon="IconImport" class="justify-center" @click="() => (showImportDialog = true)">
+          <span class="max-[351px]:hidden">Import Model</span>
+        </pv-button>
+        <pv-dialog
+          v-model="showImportDialog"
+          :width="600"
+          @update:modelValue="
+            () => {
+              importModelFile = null;
+              importLabels = null;
+              importHeight = null;
+              importWidth = null;
+              importVersion = '';
+            }
+          "
+        >
+          <pv-card class="flex flex-col gap-4">
+            <div class="text-lg font-semibold">Import New Object Detection Model</div>
+            <span v-if="useSettingsStore().general.supportedBackends?.includes('RKNN')"
+              >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY 640x640
+              YOLOv5, YOLOv8, and YOLOv11 models trained and converted to `.rknn` format for RK3588 SOCs are currently
+              supported!</span
+            >
+            <span v-else-if="useSettingsStore().general.supportedBackends?.includes('RUBIK')"
+              >Upload a new object detection model to this device that can be used in a pipeline. Note that ONLY 640x640
+              YOLOv8 and YOLOv11 models trained and converted to `.tflite` format for QCS6490 compatible backends are
+              currently supported!
+            </span>
+            <span v-else>
+              If you're seeing this, something broke; please file a ticket and tell us the details of your
+              situation.</span
+            >
+            <pv-file-input
+              v-model="importModelFile"
+              label="Model File"
+              :accept="
+                useSettingsStore().general.supportedBackends?.includes('RKNN')
+                  ? '.rknn'
+                  : useSettingsStore().general.supportedBackends?.includes('RUBIK')
+                    ? '.tflite'
+                    : ''
+              "
+            />
+            <pv-text-field
+              v-model="importLabels"
+              label="Labels"
+              placeholder="Comma separated labels, no spaces"
+              type="text"
+              variant="underlined"
+            />
+            <pv-text-field v-model="importWidth" variant="underlined" label="Width" type="number" />
+            <pv-text-field v-model="importHeight" variant="underlined" label="Height" type="number" />
+            <pv-select
+              v-model="importVersion"
+              label="Model Version"
+              :select-cols="8"
+              data-testid="import-version-select"
+              :items="
+                useSettingsStore().general.supportedBackends?.includes('RKNN')
+                  ? ['YOLOv5', 'YOLOv8', 'YOLO11']
+                  : ['YOLOv8', 'YOLO11']
+              "
+            />
+            <pv-button
+              variant="primary"
+              :icon="IconImport"
+              block
+              :disabled="
+                importModelFile === null ||
+                importLabels === null ||
+                importWidth === null ||
+                importHeight === null ||
+                importVersion === ''
+              "
+              @click="handleImport()"
+            >
+              <span class="max-[351px]:hidden">Import Object Detection Model</span>
+            </pv-button>
+          </pv-card>
+        </pv-dialog>
+        <pv-button
+          variant="passive"
+          :icon="IconImport"
+          class="justify-center"
+          @click="() => (showBulkImportDialog = true)"
+        >
+          <span class="max-[351px]:hidden">Bulk Import</span>
+        </pv-button>
+        <pv-dialog v-model="showBulkImportDialog" width="600">
+          <pv-card class="flex flex-col gap-4">
+            <div class="text-lg font-semibold">Import Multiple Object Detection Models</div>
+            <div>
+              Upload a zip file containing multiple object detection models to this device. Note this zip file should
+              only come from a previous export of object detection models.
+            </div>
+            <pv-file-input v-model="importFile" label="Zip File" accept=".zip" />
+            <pv-button
+              variant="primary"
+              :icon="IconImport"
+              block
+              :disabled="importFile === null"
+              @click="handleBulkImport()"
+            >
+              <span class="max-[351px]:hidden">Bulk Import</span>
+            </pv-button>
+          </pv-card>
+        </pv-dialog>
+        <pv-button variant="passive" :icon="IconExport" @click="openExportPrompt">
+          <span class="max-[351px]:hidden">Export Models</span>
+        </pv-button>
+        <a
+          ref="exportModels"
+          style="color: black; text-decoration: none; display: none"
+          :href="`http://${address}/api/objectdetection/export`"
+          download="photonvision-object-detection-models-export.zip"
+          target="_blank"
+        />
       </div>
-      <div class="flex flex-wrap">
-        <div class="flex-1">
-          <pv-table
-            fixed-header
-            height="100%"
-            dark
-            striped="odd"
-            class="h-full w-full text-left [&_table]:table-fixed [&_td]:!text-left [&_td]:!text-base [&_th]:!text-left [&_th]:!text-base"
-          >
-            <colgroup>
-              <col class="w-[clamp(9rem,22%,16rem)] max-sm:w-32" />
-              <col />
-              <col class="w-46 max-sm:w-17" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Labels</th>
-                <th class="!text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody data-testid="model-table">
-              <tr v-for="model in supportedModels" :key="model.modelPath">
-                <td class="font-semibold [overflow-wrap:anywhere]">{{ model.nickname }}</td>
-                <td>
-                  <div
-                    class="line-clamp-3 overflow-hidden leading-[1.4] [overflow-wrap:anywhere] text-[var(--pv-on-surface-muted)]"
-                    :title="model.labels.join(', ')"
-                  >
-                    {{ model.labels.join(", ") }}
-                  </div>
-                </td>
-                <td>
-                  <div class="flex justify-center gap-2 max-sm:flex-col max-sm:items-center">
-                    <pv-button
-                      size="icon"
-                      variant="danger"
-                      title="Delete Model"
-                      @click="() => (confirmDeleteDialog = { show: true, model })"
-                    >
-                      <IconTrashCanOutline class="size-5" aria-hidden="true" />
-                    </pv-button>
-                    <pv-button
-                      size="icon"
-                      variant="primary"
-                      title="Rename Model"
-                      @click="() => (showRenameDialog = { show: true, model, newName: '' })"
-                    >
-                      <IconPencil class="size-5" aria-hidden="true" />
-                    </pv-button>
-                    <pv-button
-                      size="icon"
-                      variant="passive"
-                      title="Model Info"
-                      @click="() => (showInfo = { show: true, model })"
-                    >
-                      <IconInformation class="size-5" aria-hidden="true" />
-                    </pv-button>
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="supportedModels.length === 0">
-                <td colspan="3" class="!p-8 !text-center text-[var(--pv-on-surface-muted)]">
-                  No compatible object detection models found.
-                </td>
-              </tr>
-            </tbody>
-          </pv-table>
-
-          <pv-delete-modal
-            v-model="confirmDeleteDialog.show"
-            :width="500"
-            :on-confirm="() => deleteModel(confirmDeleteDialog.model)"
-            title="Delete Object Detection Model"
-            :description="`Are you sure you want to delete the model ${confirmDeleteDialog.model.nickname}?`"
-            delete-text="Delete model"
-          />
-
-          <pv-dialog v-model="showRenameDialog.show" :width="600">
-            <pv-card>
-              <div class="pb-2 text-lg font-semibold">Rename Object Detection Model</div>
-              <div class="pt-0">
-                Enter a new name for the model "{{ showRenameDialog.model.nickname }}":
-                <div class="pt-4">
-                  <pv-text-field
-                    v-model="showRenameDialog.newName"
-                    hide-details
-                    label="New Name"
-                    variant="underlined"
-                  />
-                </div>
-                <div class="flex justify-end pt-5 pr-0 pb-0">
-                  <pv-button variant="danger" @click="showRenameDialog.show = false">Cancel</pv-button>
-                  <pv-button variant="primary" @click="renameModel(showRenameDialog.model, showRenameDialog.newName)"
-                    >Rename</pv-button
-                  >
-                </div>
-              </div>
-            </pv-card>
-          </pv-dialog>
-          <pv-dialog v-model="showInfo.show" width="600">
-            <pv-card>
-              <div class="pb-2 text-lg font-semibold">Object Detection Model Info</div>
-              <div class="pt-0">
-                <pv-button variant="passive" :icon="IconExport" block @click="openExportIndividualModelPrompt">
-                  <span class="max-[351px]:hidden">Export Model</span>
-                </pv-button>
-                <a
-                  ref="exportIndividualModel"
-                  style="color: black; text-decoration: none; display: none"
-                  :href="`http://${address}/api/objectdetection/exportIndividual?modelPath=${showInfo.model.modelPath.replace(
-                    'file:',
-                    ''
-                  )}`"
-                  :download="`${showInfo.model.nickname}_${showInfo.model.family}_${showInfo.model.version}_${showInfo.model.resolutionWidth}x${showInfo.model.resolutionHeight}_${showInfo.model.labels.join('_')}.${showInfo.model.family.toLowerCase()}`"
-                  target="_blank"
-                />
-                <div class="pt-5">
-                  <p>Model Path: {{ showInfo.model.modelPath }}</p>
-                  <p>Model Nickname: {{ showInfo.model.nickname }}</p>
-                  <p>Model Family: {{ showInfo.model.family }}</p>
-                  <p>Model Version: {{ showInfo.model.version }}</p>
-                  <p>Model Label(s): {{ showInfo.model.labels.join(", ") }}</p>
-                  <p>Model Resolution: {{ showInfo.model.resolutionWidth }} x {{ showInfo.model.resolutionHeight }}</p>
-                </div>
-              </div>
-            </pv-card>
-          </pv-dialog>
-        </div>
+      <div class="flex-none max-sm:grid max-sm:grid-cols-1">
+        <pv-button variant="danger" :icon="IconTrash" @click="() => (showNukeDialog = true)">
+          <span class="max-[351px]:hidden">Reset Models</span>
+        </pv-button>
       </div>
     </div>
+    <pv-table
+      fixed-header
+      height="100%"
+      dark
+      striped="odd"
+      class="h-full w-full text-left [&_table]:table-fixed [&_td]:!text-left [&_td]:!text-base [&_th]:!text-left [&_th]:!text-base"
+    >
+      <colgroup>
+        <col class="w-[clamp(9rem,22%,16rem)] max-sm:w-32" />
+        <col />
+        <col class="w-46 max-sm:w-17" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Labels</th>
+          <th class="!text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody data-testid="model-table">
+        <tr v-for="model in supportedModels" :key="model.modelPath">
+          <td class="font-semibold [overflow-wrap:anywhere]">{{ model.nickname }}</td>
+          <td>
+            <div
+              class="line-clamp-3 overflow-hidden leading-[1.4] [overflow-wrap:anywhere] text-[var(--pv-on-surface-muted)]"
+              :title="model.labels.join(', ')"
+            >
+              {{ model.labels.join(", ") }}
+            </div>
+          </td>
+          <td>
+            <div class="flex justify-center gap-2 max-sm:flex-col max-sm:items-center">
+              <pv-button
+                size="icon"
+                variant="danger"
+                title="Delete Model"
+                @click="() => (confirmDeleteDialog = { show: true, model })"
+              >
+                <IconTrashCanOutline class="size-5" aria-hidden="true" />
+              </pv-button>
+              <pv-button
+                size="icon"
+                variant="primary"
+                title="Rename Model"
+                @click="() => (showRenameDialog = { show: true, model, newName: '' })"
+              >
+                <IconPencil class="size-5" aria-hidden="true" />
+              </pv-button>
+              <pv-button
+                size="icon"
+                variant="passive"
+                title="Model Info"
+                @click="() => (showInfo = { show: true, model })"
+              >
+                <IconInformation class="size-5" aria-hidden="true" />
+              </pv-button>
+            </div>
+          </td>
+        </tr>
+        <tr v-if="supportedModels.length === 0">
+          <td colspan="3" class="!text-center text-[var(--pv-on-surface-muted)]">
+            No compatible object detection models found.
+          </td>
+        </tr>
+      </tbody>
+    </pv-table>
+
+    <pv-delete-modal
+      v-model="confirmDeleteDialog.show"
+      :width="500"
+      :on-confirm="() => deleteModel(confirmDeleteDialog.model)"
+      title="Delete Object Detection Model"
+      :description="`Are you sure you want to delete the model ${confirmDeleteDialog.model.nickname}?`"
+      delete-text="Delete model"
+    />
+
+    <pv-dialog v-model="showRenameDialog.show" :width="600">
+      <pv-card class="flex flex-col gap-4">
+        <div class="text-lg font-semibold">Rename Object Detection Model</div>
+        <div>Enter a new name for the model "{{ showRenameDialog.model.nickname }}":</div>
+        <pv-text-field v-model="showRenameDialog.newName" hide-details label="New Name" variant="underlined" />
+        <div class="flex justify-end gap-4">
+          <pv-button variant="danger" @click="showRenameDialog.show = false">Cancel</pv-button>
+          <pv-button variant="primary" @click="renameModel(showRenameDialog.model, showRenameDialog.newName)"
+            >Rename</pv-button
+          >
+        </div>
+      </pv-card>
+    </pv-dialog>
+    <pv-dialog v-model="showInfo.show" width="600">
+      <pv-card class="flex flex-col gap-4">
+        <div class="text-lg font-semibold">Object Detection Model Info</div>
+        <pv-button variant="passive" :icon="IconExport" block @click="openExportIndividualModelPrompt">
+          <span class="max-[351px]:hidden">Export Model</span>
+        </pv-button>
+        <a
+          ref="exportIndividualModel"
+          style="color: black; text-decoration: none; display: none"
+          :href="`http://${address}/api/objectdetection/exportIndividual?modelPath=${showInfo.model.modelPath.replace(
+            'file:',
+            ''
+          )}`"
+          :download="`${showInfo.model.nickname}_${showInfo.model.family}_${showInfo.model.version}_${showInfo.model.resolutionWidth}x${showInfo.model.resolutionHeight}_${showInfo.model.labels.join('_')}.${showInfo.model.family.toLowerCase()}`"
+          target="_blank"
+        />
+        <div>
+          <p>Model Path: {{ showInfo.model.modelPath }}</p>
+          <p>Model Nickname: {{ showInfo.model.nickname }}</p>
+          <p>Model Family: {{ showInfo.model.family }}</p>
+          <p>Model Version: {{ showInfo.model.version }}</p>
+          <p>Model Label(s): {{ showInfo.model.labels.join(", ") }}</p>
+          <p>Model Resolution: {{ showInfo.model.resolutionWidth }} x {{ showInfo.model.resolutionHeight }}</p>
+        </div>
+      </pv-card>
+    </pv-dialog>
 
     <pv-delete-modal
       v-model="showNukeDialog"

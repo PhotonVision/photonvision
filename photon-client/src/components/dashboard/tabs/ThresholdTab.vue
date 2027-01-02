@@ -137,7 +137,7 @@ const interactiveCols = computed(() =>
 </script>
 
 <template>
-  <div class="threshold-modifiers" :style="{ '--averageHue': averageHue }">
+  <div class="threshold-modifiers flex flex-col gap-4" :style="{ '--averageHue': averageHue }">
     <pv-range-slider
       id="hue-slider"
       v-model="hsvHue"
@@ -193,7 +193,7 @@ const interactiveCols = computed(() =>
       "
     />
     <div>
-      <div class="text-pv-on-surface pt-3">Color Picker</div>
+      <div class="text-pv-on-surface">Color Picker</div>
       <div class="flex pt-3">
         <template v-if="!useStateStore().colorPickingMode">
           <div class="w-1/3 pr-2 pl-0">
@@ -225,7 +225,7 @@ const interactiveCols = computed(() =>
           </div>
         </template>
         <template v-else>
-          <div class="p-0 pt-3 pb-3">
+          <div>
             <pv-button size="sm" variant="primary" block @click="disableColorPicking"> Cancel </pv-button>
           </div>
         </template>

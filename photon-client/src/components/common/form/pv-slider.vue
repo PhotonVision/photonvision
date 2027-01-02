@@ -82,7 +82,7 @@ const updateFromInput = (rawValue: string) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:gap-3">
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
     <div class="sm:shrink-0" :style="{ flexBasis: labelWidth }">
       <pv-tooltipped-label :tooltip="tooltip" :label="label" :target-id="inputId" />
     </div>
