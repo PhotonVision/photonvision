@@ -4,7 +4,7 @@ Default values for configuring a coprocessor can be defined in a {code}`photon.j
 
 ## File Location
 
-The {code}`photon.json` file must be stored in the {code}`conf.d` directory under the root PhotonVision folder, which is typically {code}`/opt/photonvision`. If a {code}`photon.sqlite` file is also stored in this directory, it will take precedence and be tried first. If initializing the database using the sqlite file fails, then the JSON file will be used. If this also fails, an empty database will be created.
+The {code}`photon.json` file must be stored in the {code}`conf.d` directory under the root PhotonVision folder, which for PhotonVision images and install scripts, will be {code}`/opt/photonvision/conf.d/photon.json`. If a {code}`photon.sqlite` file is also stored in this directory, it will take precedence and be tried first. If initializing the database using the sqlite file fails, then the JSON file will be used. If this also fails, an empty database will be created.
 
 ## Creating and modifying a photon.json file
 
