@@ -189,8 +189,8 @@ public class SwerveDrive {
             for (int i = 0; i < swerveMods.length; i++) {
                 swerveMods[i].simulationUpdate(0, 0, 0, 0, 0, 0);
             }
-            OnboardIMUSim.setYaw(-pose.getRotation().getDegrees());
-            OnboardIMUSim.setGyroRateZ(0);
+            OnboardIMUSim.setYaw(pose.getRotation().getRadians());
+            OnboardIMUSim.setGyroRateZ(getChassisSpeeds().omega);
         }
 
         poseEstimator.resetPosition(getGyroYaw(), getModulePositions(), pose);
@@ -313,8 +313,8 @@ public class SwerveDrive {
                     drivePos, driveRate, driveCurrents[i], steerPos, steerRate, steerCurrents[i]);
         }
 
-        OnboardIMUSim.setGyroRateZ(-swerveDriveSim.getOmegaRadsPerSec());
-        OnboardIMUSim.setYaw(-swerveDriveSim.getPose().getRotation().getDegrees());
+        OnboardIMUSim.setGyroRateZ(swerveDriveSim.getOmegaRadsPerSec());
+        OnboardIMUSim.setYaw(swerveDriveSim.getPose().getRotation().getRadians());
     }
 
     /**
