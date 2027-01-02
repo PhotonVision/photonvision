@@ -26,28 +26,26 @@
 
 #include <photon/PhotonUtils.h>
 #include <wpi/simulation/BatterySim.hpp>
-#include <wpi/simulation/RoboRioSim.hpp>
-
-void Robot::RobotInit() {}
+#include <wpi/simulation/SystemcoreSim.hpp>
 
 void Robot::RobotPeriodic() {
   drivetrain.Periodic();
   drivetrain.Log();
 }
 
-void Robot::DisabledInit() {}
+void Robot::DisabledStart() {}
 
 void Robot::DisabledPeriodic() { drivetrain.Stop(); }
 
-void Robot::DisabledExit() {}
+void Robot::DisabledEnd() {}
 
-void Robot::AutonomousInit() {}
+void Robot::AutonomousStart() {}
 
 void Robot::AutonomousPeriodic() {}
 
-void Robot::AutonomousExit() {}
+void Robot::AutonomousEnd() {}
 
-void Robot::TeleopInit() {
+void Robot::TeleopStart() {
   wpi::math::Pose2d pose{1_m, 1_m, wpi::math::Rotation2d{}};
   drivetrain.ResetPose(pose, true);
 }
@@ -102,13 +100,13 @@ void Robot::TeleopPeriodic() {
   drivetrain.Drive(forward, strafe, turn);
 }
 
-void Robot::TeleopExit() {}
+void Robot::TeleopEnd() {}
 
-void Robot::TestInit() {}
+void Robot::UtilityStart() {}
 
-void Robot::TestPeriodic() {}
+void Robot::UtilityPeriodic() {}
 
-void Robot::TestExit() {}
+void Robot::UtilityEnd() {}
 
 void Robot::SimulationPeriodic() {
   drivetrain.SimulationPeriodic();
@@ -124,10 +122,10 @@ void Robot::SimulationPeriodic() {
       wpi::sim::BatterySim::Calculate({totalCurrent});
   // Using max(0.1, voltage) here isn't a *physically correct* solution,
   // but it avoids problems with battery voltage measuring 0.
-  wpi::sim::RoboRioSim::SetVInVoltage(
+  wpi::sim::SystemcoreSim::SetVInVoltage(
       wpi::units::math::max(0.1_V, loadedBattVolts));
 }
 
-#ifndef RUNNING_FRC_TESTS
+#ifndef RUNNING_WPILIB_TESTS
 int main() { return wpi::StartRobot<Robot>(); }
 #endif

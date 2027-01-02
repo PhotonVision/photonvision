@@ -26,17 +26,17 @@ package frc.robot.subsystems.drivetrain;
 
 import static frc.robot.Constants.Swerve.*;
 
-import org.wpilib.hardware.motor.PWMSparkMax;
-import org.wpilib.hardware.rotation.Encoder;
+import org.wpilib.drivers.motor.PWMSparkMax;
+import org.wpilib.hardware.rotation.QuadratureEncoder;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
-import org.wpilib.math.kinematics.SwerveModuleState;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.util.UnitConversions;
-import org.wpilib.simulation.EncoderSim;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.simulation.QuadratureEncoderSim;
 import org.wpilib.system.RobotController;
+import org.wpilib.telemetry.Telemetry;
 
 public class SwerveModule {
     // --- Module Constants
@@ -44,12 +44,12 @@ public class SwerveModule {
 
     // --- Hardware
     private final PWMSparkMax driveMotor;
-    private final Encoder driveEncoder;
+    private final QuadratureEncoder driveEncoder;
     private final PWMSparkMax steerMotor;
-    private final Encoder steerEncoder;
+    private final QuadratureEncoder steerEncoder;
 
     // --- Control
-    private SwerveModuleState desiredState = new SwerveModuleState();
+    private SwerveModuleVelocity desiredState = new SwerveModuleVelocity();
     private boolean openLoop = false;
 
     // Simple PID feedback controllers run on the roborio
@@ -58,26 +58,28 @@ public class SwerveModule {
     private PIDController steerPidController = new PIDController(kSteerKP, kSteerKI, kSteerKD);
 
     // --- Simulation
-    private final EncoderSim driveEncoderSim;
+    private final QuadratureEncoderSim driveEncoderSim;
     private double driveCurrentSim = 0;
-    private final EncoderSim steerEncoderSim;
+    private final QuadratureEncoderSim steerEncoderSim;
     private double steerCurrentSim = 0;
 
     public SwerveModule(ModuleConstants moduleConstants) {
         this.moduleConstants = moduleConstants;
 
         driveMotor = new PWMSparkMax(moduleConstants.driveMotorID);
-        driveEncoder = new Encoder(moduleConstants.driveEncoderA, moduleConstants.driveEncoderB);
+        driveEncoder =
+                new QuadratureEncoder(moduleConstants.driveEncoderA, moduleConstants.driveEncoderB);
         driveEncoder.setDistancePerPulse(kDriveDistPerPulse);
         steerMotor = new PWMSparkMax(moduleConstants.steerMotorID);
-        steerEncoder = new Encoder(moduleConstants.steerEncoderA, moduleConstants.steerEncoderB);
+        steerEncoder =
+                new QuadratureEncoder(moduleConstants.steerEncoderA, moduleConstants.steerEncoderB);
         steerEncoder.setDistancePerPulse(kSteerRadPerPulse);
 
         steerPidController.enableContinuousInput(-Math.PI, Math.PI);
 
         // --- Simulation
-        driveEncoderSim = new EncoderSim(driveEncoder);
-        steerEncoderSim = new EncoderSim(steerEncoder);
+        driveEncoderSim = new QuadratureEncoderSim(driveEncoder);
+        steerEncoderSim = new QuadratureEncoderSim(steerEncoder);
     }
 
     public void periodic() {
@@ -88,11 +90,11 @@ public class SwerveModule {
         steerMotor.setVoltage(steerPid);
 
         // Use feedforward model to translate target drive velocities into voltages
-        double driveFF = kDriveFF.calculate(desiredState.speed);
+        double driveFF = kDriveFF.calculate(desiredState.velocity);
         double drivePid = 0;
         if (!openLoop) {
             // Perform PID feedback control to compensate for disturbances
-            drivePid = drivePidController.calculate(driveEncoder.getRate(), desiredState.speed);
+            drivePid = drivePidController.calculate(driveEncoder.getRate(), desiredState.velocity);
         }
 
         driveMotor.setVoltage(driveFF + drivePid);
@@ -104,10 +106,10 @@ public class SwerveModule {
      * @param steerInPlace If modules should steer to target angle when target velocity is 0
      */
     public void setDesiredState(
-            SwerveModuleState desiredState, boolean openLoop, boolean steerInPlace) {
+            SwerveModuleVelocity desiredState, boolean openLoop, boolean steerInPlace) {
         Rotation2d currentRotation = getAbsoluteHeading();
         // Avoid turning more than 90 degrees by inverting speed on large angle changes
-        desiredState.optimize(currentRotation);
+        desiredState = desiredState.optimize(currentRotation);
 
         this.desiredState = desiredState;
     }
@@ -118,11 +120,11 @@ public class SwerveModule {
     }
 
     /**
-     * {@link SwerveModuleState} describing absolute module rotation and velocity in meters per
+     * {@link SwerveModuleVelocity} describing absolute module rotation and velocity in meters per
      * second.
      */
-    public SwerveModuleState getState() {
-        return new SwerveModuleState(driveEncoder.getRate(), getAbsoluteHeading());
+    public SwerveModuleVelocity getState() {
+        return new SwerveModuleVelocity(driveEncoder.getRate(), getAbsoluteHeading());
     }
 
     /** {@link SwerveModulePosition} describing absolute module rotation and position in meters. */
@@ -132,12 +134,12 @@ public class SwerveModule {
 
     /** Voltage of the drive motor */
     public double getDriveVoltage() {
-        return driveMotor.get() * RobotController.getBatteryVoltage();
+        return driveMotor.getThrottle() * RobotController.getBatteryVoltage();
     }
 
     /** Voltage of the steer motor */
     public double getSteerVoltage() {
-        return steerMotor.get() * RobotController.getBatteryVoltage();
+        return steerMotor.getThrottle() * RobotController.getBatteryVoltage();
     }
 
     /**
@@ -152,18 +154,17 @@ public class SwerveModule {
         var state = getState();
 
         String table = "Module " + moduleConstants.moduleNum + "/";
-        SmartDashboard.putNumber(
+        Telemetry.log(
                 table + "Steer Degrees",
                 Math.toDegrees(MathUtil.angleModulus(state.angle.getRadians())));
-        SmartDashboard.putNumber(
+        Telemetry.log(
                 table + "Steer Target Degrees", Math.toDegrees(steerPidController.getSetpoint()));
-        SmartDashboard.putNumber(
-                table + "Drive Velocity Feet", UnitConversions.metersToFeet(state.speed));
-        SmartDashboard.putNumber(
+        Telemetry.log(table + "Drive Velocity Feet", UnitConversions.metersToFeet(state.velocity));
+        Telemetry.log(
                 table + "Drive Velocity Target Feet",
-                UnitConversions.metersToFeet(desiredState.speed));
-        SmartDashboard.putNumber(table + "Drive Current", driveCurrentSim);
-        SmartDashboard.putNumber(table + "Steer Current", steerCurrentSim);
+                UnitConversions.metersToFeet(desiredState.velocity));
+        Telemetry.log(table + "Drive Current", driveCurrentSim);
+        Telemetry.log(table + "Steer Current", steerCurrentSim);
     }
 
     // ----- Simulation

@@ -24,12 +24,12 @@
 
 #pragma once
 
-#include <wpi/hardware/motor/PWMSparkMax.hpp>
-#include <wpi/hardware/rotation/Encoder.hpp>
+#include <wpi/drivers/motor/PWMSparkMax.hpp>
+#include <wpi/hardware/rotation/QuadratureEncoder.hpp>
 #include <wpi/math/controller/PIDController.hpp>
-#include <wpi/math/kinematics/wpi/math/kinematics/SwerveModulePosition.hpppp>
-#include <wpi/math/kinematics/wpi/math/kinematics/SwerveModuleState.hpppp>
-#include <wpi/simulation/EncoderSim.hpp>
+#include <wpi/math/kinematics/SwerveModulePosition.hpp>
+#include <wpi/math/kinematics/SwerveModuleVelocity.hpp>
+#include <wpi/simulation/QuadratureEncoderSim.hpp>
 #include <wpi/units/current.hpp>
 
 #include "Constants.h"
@@ -38,10 +38,10 @@ class SwerveModule {
  public:
   explicit SwerveModule(const constants::Swerve::ModuleConstants& consts);
   void Periodic();
-  void SetDesiredState(wpi::math::SwerveModuleState newState,
+  void SetDesiredState(wpi::math::SwerveModuleVelocity newState,
                        bool shouldBeOpenLoop, bool steerInPlace);
   wpi::math::Rotation2d GetAbsoluteHeading() const;
-  wpi::math::SwerveModuleState GetState() const;
+  wpi::math::SwerveModuleVelocity GetState() const;
   wpi::math::SwerveModulePosition GetPosition() const;
   wpi::units::volt_t GetDriveVoltage() const;
   wpi::units::volt_t GetSteerVoltage() const;
@@ -60,11 +60,11 @@ class SwerveModule {
   const constants::Swerve::ModuleConstants moduleConstants;
 
   wpi::PWMSparkMax driveMotor;
-  wpi::Encoder driveEncoder;
+  wpi::QuadratureEncoder driveEncoder;
   wpi::PWMSparkMax steerMotor;
-  wpi::Encoder steerEncoder;
+  wpi::QuadratureEncoder steerEncoder;
 
-  wpi::math::SwerveModuleState desiredState{};
+  wpi::math::SwerveModuleVelocity desiredState{};
   bool openLoop{false};
 
   wpi::math::PIDController drivePIDController{constants::Swerve::kDriveKP,
@@ -74,8 +74,8 @@ class SwerveModule {
                                               constants::Swerve::kSteerKI,
                                               constants::Swerve::kSteerKD};
 
-  wpi::sim::EncoderSim driveEncoderSim;
+  wpi::sim::QuadratureEncoderSim driveEncoderSim;
   wpi::units::ampere_t driveCurrentSim{0};
-  wpi::sim::EncoderSim steerEncoderSim;
+  wpi::sim::QuadratureEncoderSim steerEncoderSim;
   wpi::units::ampere_t steerCurrentSim{0};
 };

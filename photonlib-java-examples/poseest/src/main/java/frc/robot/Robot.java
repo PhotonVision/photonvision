@@ -27,13 +27,13 @@ package frc.robot;
 import frc.robot.subsystems.GamepieceLauncher;
 import frc.robot.subsystems.drivetrain.SwerveDrive;
 import org.wpilib.driverstation.XboxController;
+import org.wpilib.framework.TimedRobot;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.opmode.TimedRobot;
 import org.wpilib.simulation.BatterySim;
-import org.wpilib.simulation.RoboRioSim;
+import org.wpilib.simulation.SystemcoreSim;
 
 public class Robot extends TimedRobot {
     private SwerveDrive drivetrain;
@@ -43,8 +43,7 @@ public class Robot extends TimedRobot {
 
     private XboxController controller;
 
-    @Override
-    public void robotInit() {
+    public Robot() {
         drivetrain = new SwerveDrive();
         vision = new Vision(drivetrain::addVisionMeasurement);
 
@@ -84,7 +83,7 @@ public class Robot extends TimedRobot {
     }
 
     @Override
-    public void teleopInit() {
+    public void teleopStart() {
         resetPose();
     }
 
@@ -126,7 +125,7 @@ public class Robot extends TimedRobot {
 
         // Using max(0.1, voltage) here isn't a *physically correct* solution,
         // but it avoids problems with battery voltage measuring 0.
-        RoboRioSim.setVInVoltage(Math.max(0.1, batteryVoltage));
+        SystemcoreSim.setVInVoltage(Math.max(0.1, batteryVoltage));
     }
 
     public void resetPose() {

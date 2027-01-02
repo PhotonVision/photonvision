@@ -26,7 +26,7 @@
 
 #include <numbers>
 
-#include <wpi/apriltag/AprilTagFields.hpp>
+#include <wpi/fields/fields.hpp>
 #include <wpi/math/controller/SimpleMotorFeedforward.hpp>
 #include <wpi/math/geometry/Transform3d.hpp>
 #include <wpi/math/geometry/Translation2d.hpp>
@@ -42,15 +42,14 @@ inline constexpr std::string_view kCameraName{"YOUR CAMERA NAME"};
 inline const wpi::math::Transform3d kRobotToCam{
     wpi::math::Translation3d{0.5_m, 0.0_m, 0.5_m},
     wpi::math::Rotation3d{0_rad, -30_deg, 0_rad}};
-inline const wpi::apriltag::AprilTagFieldLayout kTagLayout{
-    wpi::apriltag::AprilTagFieldLayout::LoadField(
-        wpi::apriltag::AprilTagField::kDefaultField)};
+inline const wpi::fields::Field kTagLayout{
+    wpi::fields::GetField(wpi::fields::FieldId::DEFAULT_FIELD)};
 
 inline const Eigen::Matrix<double, 3, 1> kSingleTagStdDevs{4, 4, 8};
 inline const Eigen::Matrix<double, 3, 1> kMultiTagStdDevs{0.5, 0.5, 1};
 }  // namespace Vision
 namespace Swerve {
-using namespace units;
+using namespace wpi::units;
 
 inline constexpr wpi::units::meter_t kTrackWidth{18.5_in};
 inline constexpr wpi::units::meter_t kTrackLength{18.5_in};
@@ -79,7 +78,7 @@ inline constexpr double kSteerKP = 20.0;
 inline constexpr double kSteerKI = 0.0;
 inline constexpr double kSteerKD = 0.25;
 
-using namespace units;
+using namespace wpi::units;
 
 inline const wpi::math::SimpleMotorFeedforward<wpi::units::meters> kDriveFF{
     0.25_V, 2.5_V / 1_mps, 0.3_V / 1_mps_sq};
