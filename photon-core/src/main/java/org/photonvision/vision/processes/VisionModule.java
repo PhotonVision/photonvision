@@ -58,6 +58,7 @@ import org.photonvision.vision.frame.consumer.FileSaveFrameConsumer;
 import org.photonvision.vision.frame.consumer.MJPGFrameConsumer;
 import org.photonvision.vision.pipeline.AdvancedPipelineSettings;
 import org.photonvision.vision.pipeline.OutputStreamPipeline;
+import org.photonvision.vision.pipeline.PipelineType;
 import org.photonvision.vision.pipeline.ReflectivePipelineSettings;
 import org.photonvision.vision.pipeline.UICalibrationData;
 import org.photonvision.vision.pipeline.result.CVPipelineResult;
@@ -381,7 +382,7 @@ public class VisionModule implements AutoCloseable {
         return changeSubscriber;
     }
 
-    void changePipelineType(int newType) {
+    void changePipelineType(PipelineType newType) {
         pipelineManager.changePipelineType(newType);
         setPipeline(pipelineManager.getRequestedIndex());
         saveAndBroadcastAll();
@@ -702,8 +703,10 @@ public class VisionModule implements AutoCloseable {
         ret.isCSICamera = config.matchedCameraInfo.type() == CameraType.ZeroCopyPicam;
         ret.nickname = visionSource.getSettables().getConfiguration().nickname;
         ret.uniqueName = visionSource.getSettables().getConfiguration().uniqueName;
-        ret.currentPipelineSettings =
-                SerializationUtils.objectToHashMap(pipelineManager.getCurrentPipelineSettings());
+        var currentPipelineSettings = pipelineManager.getCurrentPipelineSettings();
+        ret.currentPipelineSettings = SerializationUtils.objectToHashMap(currentPipelineSettings);
+        ret.currentPipelineSettings.put(
+                "pipelineType", currentPipelineSettings.pipelineType.baseIndex);
         ret.currentPipelineIndex = pipelineManager.getRequestedIndex();
         ret.pipelineNicknames = pipelineManager.getPipelineNicknames();
         ret.cameraQuirks = visionSource.getSettables().getConfiguration().cameraQuirks;

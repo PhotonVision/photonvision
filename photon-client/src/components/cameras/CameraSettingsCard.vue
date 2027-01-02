@@ -6,8 +6,8 @@ import { useStateStore } from "@/stores/StateStore";
 import { computed, ref, watchEffect } from "vue";
 import { PlaceholderCameraSettings, type CameraSettingsChangeRequest, ValidQuirks } from "@/types/SettingTypes";
 import { axiosPost } from "@/lib/PhotonUtils";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import type { SelectItem } from "@/components/common/form/pv-select.vue";
+import { PipelineType } from "@/types/PipelineTypes";
 
 const tempSettingsStruct = ref<CameraSettingsChangeRequest>({
   fov: useCameraSettingsStore().currentCameraSettings.fov.value,
@@ -17,7 +17,7 @@ const focusMode = computed<boolean>({
   get: () => useCameraSettingsStore().isFocusMode,
   set: (v) =>
     useCameraSettingsStore().changeCurrentPipelineIndex(
-      v ? WebsocketPipelineType.FocusCamera : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
+      v ? PipelineType.FocusCamera : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
       true
     )
 });
