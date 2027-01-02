@@ -707,7 +707,7 @@ public class VisionModule implements AutoCloseable {
                 SerializationUtils.objectToHashMap(pipelineManager.getCurrentPipelineSettings());
         ret.currentPipelineSettings.put(
                 "pipelineType",
-                pipelineManager.getCurrentPipelineSettings().pipelineType.baseIndex);
+                ret.currentPipelineSettings.pipelineType.baseIndex);
         ret.currentPipelineIndex = pipelineManager.getRequestedIndex();
         ret.pipelineNicknames = pipelineManager.getPipelineNicknames();
         ret.cameraQuirks = visionSource.getSettables().getConfiguration().cameraQuirks;
