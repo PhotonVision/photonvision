@@ -61,7 +61,7 @@ public class DataChangeService {
     @SuppressWarnings("FieldCanBeLocal")
     private final Thread dispatchThread;
 
-    private final BlockingQueue<DataChangeEvent> eventQueue = new LinkedBlockingQueue<>();
+    private final BlockingQueue<DataChangeEvent<?>> eventQueue = new LinkedBlockingQueue<>();
 
     private DataChangeService() {
         subscribers = new CopyOnWriteArrayList<>();

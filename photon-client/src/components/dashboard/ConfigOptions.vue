@@ -14,8 +14,8 @@ import OutputTab from "@/components/dashboard/tabs/OutputTab.vue";
 import TargetsTab from "@/components/dashboard/tabs/TargetsTab.vue";
 import PnPTab from "@/components/dashboard/tabs/PnPTab.vue";
 import Map3DTab from "@/components/dashboard/tabs/Map3DTab.vue";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import { useCustomBreakpoints } from "@/lib/Breakpoints";
+import { PipelineType } from "@/types/PipelineTypes";
 
 interface ConfigOption {
   tabName: string;
@@ -70,9 +70,8 @@ const tabGroups = computed<ConfigOption[][]>(() => {
   if (useCameraSettingsStore().isDriverMode) return [[allTabs.inputTab]];
 
   const allow3d = useCameraSettingsStore().currentPipelineSettings.solvePNPEnabled;
-  const isAprilTag = useCameraSettingsStore().currentWebsocketPipelineType === WebsocketPipelineType.AprilTag;
-  const isObjectDetection =
-    useCameraSettingsStore().currentWebsocketPipelineType === WebsocketPipelineType.ObjectDetection;
+  const isAprilTag = useCameraSettingsStore().currentPipelineType === PipelineType.AprilTag;
+  const isObjectDetection = useCameraSettingsStore().currentPipelineType === PipelineType.ObjectDetection;
 
   return getTabGroups()
     .map((tabGroup) =>

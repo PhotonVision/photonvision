@@ -2,7 +2,6 @@
 import PhotonCalibrationVisualizer from "@/components/app/photon-calibration-visualizer.vue";
 
 import type { CameraCalibrationResult, VideoFormat } from "@/types/SettingTypes";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import { useStateStore } from "@/stores/StateStore";
 import { computed, inject, ref, useTemplateRef, watch } from "vue";
@@ -19,6 +18,7 @@ import IconExport from "~icons/mdi/export";
 import IconEye from "~icons/mdi/eye";
 import IconAlertCircleOutline from "~icons/mdi/alert-circle-outline";
 import PhotonUncertaintyVisualizer from "@/components/app/photon-uncertainty-visualizer.vue";
+import { PipelineType } from "@/types/PipelineTypes";
 
 const props = defineProps<{
   videoFormat: VideoFormat;
@@ -26,7 +26,7 @@ const props = defineProps<{
 
 // While a calibration session is active this card only ever shows the pending calibration
 const isCalibrating = computed(
-  () => useCameraSettingsStore().currentCameraSettings.currentPipelineIndex === WebsocketPipelineType.Calib3d.valueOf()
+  () => useCameraSettingsStore().currentCameraSettings.currentPipelineIndex === PipelineType.Calibrate3d.valueOf()
 );
 
 // The full calibration (with observations) for this resolution.

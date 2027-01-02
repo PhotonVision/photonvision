@@ -4,7 +4,6 @@ import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import { PipelineType } from "@/types/PipelineTypes";
 import { useStateStore } from "@/stores/StateStore";
 import { useSettingsStore } from "@/stores/settings/GeneralSettingsStore";
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
 import IconImport from "~icons/mdi/import";
 import IconExport from "~icons/mdi/export";
 import IconCheckerboard from "~icons/mdi/checkerboard";
@@ -35,8 +34,8 @@ const value = defineModel<number[]>({ required: true });
 const driverMode = computed<boolean>({
   get: () => useCameraSettingsStore().isDriverMode,
   set: (v) =>
-    useCameraSettingsStore().changeCurrentPipelineIndex(
-      v ? WebsocketPipelineType.DriverMode : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
+    useCameraSettingsStore().selectPipelineByIndex(
+      v ? PipelineType.DriverMode : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
       true
     )
 });

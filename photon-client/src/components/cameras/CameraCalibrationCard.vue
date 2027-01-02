@@ -10,8 +10,7 @@ import {
 import MonoLogo from "@/assets/images/logoMono.png";
 import { useStateStore } from "@/stores/StateStore";
 
-import { WebsocketPipelineType } from "@/types/WebsocketDataTypes";
-import type { Calibration3dPipelineSettings } from "@/types/PipelineTypes";
+import { type Calibration3dPipelineSettings, PipelineType } from "@/types/PipelineTypes";
 import {
   arucoTagDictionaryFor,
   arucoTagFamilyNameFor,
@@ -305,7 +304,7 @@ const downloadCalibBoard = async () => {
 };
 
 const isCalibrating = computed(
-  () => useCameraSettingsStore().currentCameraSettings.currentPipelineIndex === WebsocketPipelineType.Calib3d.valueOf()
+  () => useCameraSettingsStore().currentCameraSettings.currentPipelineIndex === PipelineType.Calibrate3d.valueOf()
 );
 
 // Local preference for the calibration mode; while calibrating this is synced with the backend
@@ -327,7 +326,7 @@ const autoCalibration = computed<boolean>({
 
 const startCalibration = () => {
   useStateStore().calibrationData.autoCalibrate = autoCalibrationEnabled.value;
-  useCameraSettingsStore().startPnPCalibration({
+  useCameraSettingsStore().startCalibration({
     squareSizeMeters: length[dimensionUnit.value](squareSize.value).m.value,
     markerSizeMeters: length[dimensionUnit.value](markerSize.value).m.value,
     patternHeight: patternHeight.value,
@@ -338,7 +337,7 @@ const startCalibration = () => {
     autoCalibrate: autoCalibrationEnabled.value
   });
   // The Start PnP method already handles updating the backend so only a store update is required
-  useCameraSettingsStore().currentCameraSettings.currentPipelineIndex = WebsocketPipelineType.Calib3d;
+  useCameraSettingsStore().currentCameraSettings.currentPipelineIndex = PipelineType.Calibrate3d;
   calibCanceled.value = false;
   requestedVideoFormatIndex.value = useStateStore().calibrationData.videoFormatIndex;
   showCalDialog.value = false;
