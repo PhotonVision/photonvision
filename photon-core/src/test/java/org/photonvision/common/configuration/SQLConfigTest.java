@@ -232,10 +232,12 @@ public class SQLConfigTest {
         common2025p3p1Assertions(cfgManager.getConfig());
 
         // And we now see two models
-        NeuralNetworkModelManager.getInstance();
-        // force us to allow RKNN
-        NeuralNetworkModelManager.getInstance().supportedBackends.add(Family.RKNN);
-        NeuralNetworkModelManager.getInstance().discoverModels();
+        // CI is Linux x64, which enables NCNN first. This fixture only has RKNN models,
+        // and getDefaultModel() uses the first supported backend.
+        var nnmm = NeuralNetworkModelManager.getInstance(true);
+        nnmm.supportedBackends.clear();
+        nnmm.supportedBackends.add(Family.RKNN);
+        nnmm.discoverModels();
         assertEquals(5, NeuralNetworkModelManager.getInstance().models.get(Family.RKNN).size());
 
         ConfigProvider.getInstance().saveToDisk();

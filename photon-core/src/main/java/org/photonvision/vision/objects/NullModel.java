@@ -25,14 +25,16 @@ import org.photonvision.common.configuration.NeuralNetworkModelsSettings.ModelPr
 import org.photonvision.vision.pipe.impl.NeuralNetworkPipeResult;
 
 /**
- * A 'null' implementation of the {@link Model} and {@link ObjectDetector} interfaces. This is used
- * when no model is available to load.
+ * A 'null' implementation of the {@link Model} base class and {@link ObjectDetector} interface.
+ * This is used when no model is available to load.
  */
-public class NullModel implements Model, ObjectDetector {
+public class NullModel extends Model implements ObjectDetector {
     // Singleton instance
     public static final NullModel INSTANCE = new NullModel();
 
-    private NullModel() {}
+    private NullModel() {
+        super(null);
+    }
 
     public static NullModel getInstance() {
         return INSTANCE;

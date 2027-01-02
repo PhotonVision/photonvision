@@ -20,19 +20,11 @@ package org.photonvision.common.configuration;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
+import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.photonvision.common.configuration.NeuralNetworkModelsSettings.ModelProperties;
 import org.photonvision.common.hardware.Platform;
@@ -40,6 +32,7 @@ import org.photonvision.common.logging.LogGroup;
 import org.photonvision.common.logging.Logger;
 import org.photonvision.tflite.TFLiteJNI.TFLiteSource;
 import org.photonvision.vision.objects.Model;
+import org.photonvision.vision.objects.NcnnModel;
 import org.photonvision.vision.objects.RknnModel;
 import org.photonvision.vision.objects.TFLiteModel;
 
@@ -190,6 +183,16 @@ public class NeuralNetworkModelManager {
                         Family.RUBIK,
                         Version.YOLOV11));
 
+        nnProps.addModelProperties(
+                new ModelProperties(
+                        Path.of(modelsDirectory.getAbsolutePath(), "yolov8-320.ncnn.param"),
+                        "COCO",
+                        cocoLabels,
+                        640,
+                        640,
+                        Family.NCNN,
+                        Version.YOLOV8));
+
         return nnProps;
     }
 
@@ -202,6 +205,8 @@ public class NeuralNetworkModelManager {
         switch (Platform.getCurrentPlatform()) {
             case LINUX_QCS6490 -> supportedBackends.add(Family.RUBIK);
             case LINUX_RK3588_64 -> supportedBackends.add(Family.RKNN);
+            case LINUX_AARCH64, LINUX_ARM64, LINUX_64, LINUX_RASPBIAN64 ->
+                    supportedBackends.add(Family.NCNN);
             default -> {
                 logger.warn(
                         "No supported neural network backends found for this platform: "
@@ -241,7 +246,9 @@ public class NeuralNetworkModelManager {
 
     public enum Family {
         RKNN(".rknn"),
-        RUBIK(".tflite");
+        RUBIK(".tflite"),
+        /** Canonical discovery file for an NCNN pair; matching `.ncnn.bin` must sit beside it. */
+        NCNN(NcnnModel.PARAM_EXTENSION);
 
         private final String fileExtension;
 
@@ -267,6 +274,16 @@ public class NeuralNetworkModelManager {
      */
     public List<String> getSupportedBackends() {
         return supportedBackends.stream().map(Enum::toString).toList();
+    }
+
+    /**
+     * Query the list of supported backends to find one that satisfies the predicate
+     *
+     * @param familyPredicate
+     * @return The first backend that satisfies the predicate
+     */
+    public Optional<Family> findBackendSatisfying(Predicate<Family> familyPredicate) {
+        return supportedBackends.stream().filter(familyPredicate).findFirst();
     }
 
     /**
@@ -308,7 +325,7 @@ public class NeuralNetworkModelManager {
 
     /** The default model when no model is specified. */
     public Optional<Model> getDefaultModel() {
-        if (models == null || supportedBackends.isEmpty()) {
+        if (models == null || models.isEmpty() || supportedBackends.isEmpty()) {
             return Optional.empty();
         }
 
@@ -370,6 +387,9 @@ public class NeuralNetworkModelManager {
                     models.get(properties.family())
                             .add(new TFLiteModel(properties, TFLiteSource.RUBIK));
                 }
+                case NCNN -> {
+                    models.get(properties.family()).add(new NcnnModel(properties));
+                }
             }
             logger.info(
                     "Loaded model "
@@ -430,7 +450,7 @@ public class NeuralNetworkModelManager {
     }
 
     /**
-     * Extracts models from the JAR and copies them to disk. Also copies properties into the
+     * Extracts supported model resources from the classpath and copies properties into the
      * database.
      */
     public void extractModels() {
@@ -446,70 +466,59 @@ public class NeuralNetworkModelManager {
         }
 
         // Used for checking if the model to be extracted is supported for this architecture
-        ArrayList<String> supportedModelFileNames = new ArrayList<String>();
+        Set<String> supportedModelFileNames = new HashSet<>();
         for (ModelProperties model : supportedProperties.getModels()) {
+            logger.debug("Adding supported model: " + model.modelPath().getFileName());
+
             supportedModelFileNames.add(model.modelPath().getFileName().toString());
+            if (model.family() == Family.NCNN) {
+                logger.debug(
+                        "Adding paired NCNN bin file: "
+                                + NcnnModel.pairedBinPath(model.modelPath()));
+                supportedModelFileNames.add(
+                        NcnnModel.pairedBinPath(model.modelPath()).getFileName().toString());
+            }
         }
 
         if (!modelsDirectory.exists() && !modelsDirectory.mkdirs()) {
             throw new RuntimeException("Failed to create directory: " + modelsDirectory);
         }
 
-        String resource = "models";
-
-        try {
-            String jarPath =
-                    getClass()
-                            .getProtectionDomain()
-                            .getCodeSource()
-                            .getLocation()
-                            .toURI()
-                            .getPath();
-            try (JarFile jarFile = new JarFile(jarPath)) {
-                Enumeration<JarEntry> entries = jarFile.entries();
-                while (entries.hasMoreElements()) {
-                    JarEntry entry = entries.nextElement();
-                    if (!entry.getName().startsWith(resource + "/") || entry.isDirectory()) {
-                        continue;
-                    }
-                    Path outputPath =
-                            modelsDirectory
-                                    .toPath()
-                                    .resolve(entry.getName().substring(resource.length() + 1));
-
-                    // Check if the file already exists or if it is a supported model file
-                    if ((Files.exists(outputPath))
-                            || !(entry.getName().endsWith("txt")
-                                    || supportedModelFileNames.contains(
-                                            entry.getName()
-                                                    .substring(
-                                                            entry.getName().lastIndexOf('/')
-                                                                    + 1)))) {
-                        logger.info("Skipping extraction of DNN resource: " + entry.getName());
-                        continue;
-                    }
-
-                    Files.createDirectories(outputPath.getParent());
-                    try (InputStream inputStream = jarFile.getInputStream(entry)) {
-                        Files.copy(inputStream, outputPath, StandardCopyOption.REPLACE_EXISTING);
-                        logger.info("Extracted DNN resource: " + entry.getName());
-                    } catch (IOException e) {
-                        logger.error("Failed to extract DNN resource: " + entry.getName(), e);
-                    }
-                }
-            }
-        } catch (IOException | URISyntaxException e) {
-            logger.error("Error extracting models", e);
-        }
+        extractModelResources(
+                getClass().getClassLoader(), modelsDirectory.toPath(), supportedModelFileNames);
 
         // Combine with existing properties
-        ConfigProvider.getInstance()
+        ConfigProvider configProvider = ConfigProvider.getInstance();
+        configProvider
                 .getConfig()
                 .setNeuralNetworkProperties(
                         supportedProperties.sum(
-                                ConfigProvider.getInstance()
-                                        .getConfig()
-                                        .getNeuralNetworkProperties()));
+                                configProvider.getConfig().getNeuralNetworkProperties()));
+        configProvider.requestSave();
+    }
+
+    static void extractModelResources(
+            ClassLoader classLoader, Path modelsDirectory, Set<String> supportedModelFileNames) {
+        Set<String> resourceNames = new HashSet<>(supportedModelFileNames);
+        resourceNames.add("AGPL-LICENSE.txt");
+        for (String fileName : resourceNames) {
+            Path outputPath = modelsDirectory.resolve(fileName);
+            if (Files.exists(outputPath)) {
+                continue;
+            }
+
+            String resourceName = "models/" + fileName;
+            try (InputStream inputStream = classLoader.getResourceAsStream(resourceName)) {
+                if (inputStream == null) {
+                    logger.warn("Missing shipped " + resourceName);
+                    continue;
+                }
+                Files.copy(inputStream, outputPath, StandardCopyOption.REPLACE_EXISTING);
+                logger.info("Extracted DNN resource: " + resourceName);
+            } catch (IOException e) {
+                logger.error("Failed to extract " + resourceName, e);
+            }
+        }
     }
 
     public boolean clearModels() {
