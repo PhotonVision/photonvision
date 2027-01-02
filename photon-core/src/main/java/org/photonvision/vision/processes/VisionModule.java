@@ -703,11 +703,10 @@ public class VisionModule implements AutoCloseable {
         ret.isCSICamera = config.matchedCameraInfo.type() == CameraType.ZeroCopyPicam;
         ret.nickname = visionSource.getSettables().getConfiguration().nickname;
         ret.uniqueName = visionSource.getSettables().getConfiguration().uniqueName;
-        ret.currentPipelineSettings =
-                SerializationUtils.objectToHashMap(pipelineManager.getCurrentPipelineSettings());
+        var currentPipelineSettings = pipelineManager.getCurrentPipelineSettings();
+        ret.currentPipelineSettings = SerializationUtils.objectToHashMap(currentPipelineSettings);
         ret.currentPipelineSettings.put(
-                "pipelineType",
-                ret.currentPipelineSettings.pipelineType.baseIndex);
+                "pipelineType", currentPipelineSettings.pipelineType.baseIndex);
         ret.currentPipelineIndex = pipelineManager.getRequestedIndex();
         ret.pipelineNicknames = pipelineManager.getPipelineNicknames();
         ret.cameraQuirks = visionSource.getSettables().getConfiguration().cameraQuirks;
